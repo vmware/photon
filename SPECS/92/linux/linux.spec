@@ -80,7 +80,7 @@
 Summary:        Kernel
 Name:           linux
 Version:        6.12.121
-Release:        2%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
+Release:        3%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
 URL:            http://www.kernel.org/
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -214,6 +214,8 @@ Patch30: 0001-sched_info_enqueue-don-t-update-last_queued-on-delay.patch
 # Improve small copy_to/from_user performance on CPUs without FSRM
 Patch31: 0001-x86-bring-back-unrolled-loop-for-small-sizes-without.patch
 Patch32: 0001-x86-only-clobber-registers-in-the-unrolled-case.patch
+# sched/debug: Fix avg_vruntime() usage
+Patch33: 0001-sched-debug-Fix-avg_vruntime-usage.patch
 
 %ifarch x86_64
 # VMW: [50..60]
@@ -1024,6 +1026,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %endif
 
 %changelog
+* Fri Dec 11 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 6.12.121-3
+- sched/debug: Fix avg_vruntime() usage
 * Thu Dec 10 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 6.12.121-2
 - Fix aarch64 build
 * Wed Dec 09 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 6.12.121-1
