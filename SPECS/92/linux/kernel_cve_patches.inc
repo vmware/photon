@@ -80,3 +80,7 @@ Patch3141: 0001-nvme-fix-command-effects-log-lifetime-for-multipath-.patch
 Patch3142: 0001-block-move-blk_mq_add_queue_tag_set-after-blk_mq_map.patch
 Patch3143: 0002-blk-mq-set-up-a-queue-under-tag_list_lock.patch
 # END CVE-2026-139120
+# BEGIN CVE-2026-52953
+Patch3144: 0001-iommu-vt-d-Consolidate-the-struct-dev_pasid_info-add.patch
+Patch3145: 0002-iommu-vt-d-Fix-oops-due-to-out-of-scope-access.patch
+# END CVE-2026-52953

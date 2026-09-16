@@ -80,7 +80,7 @@
 Summary:        Kernel
 Name:           linux
 Version:        6.12.122
-Release:        3%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
+Release:        4%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
 URL:            http://www.kernel.org/
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -1026,6 +1026,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %endif
 
 %changelog
+* Fri Dec 18 2026 Srinidhi Rao <srinidhi.rao@broadcom.com> 6.12.122-4
+- Fixes CVE-2026-52953
 * Fri Dec 18 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.12.122-3
 - Fixes CVE-2026-139120
 * Thu Dec 17 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 6.12.122-2
