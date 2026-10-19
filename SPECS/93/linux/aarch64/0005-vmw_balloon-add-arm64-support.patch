@@ -1,0 +1,112 @@
+From 75d887c2fc2dd7b44e8259d5ce0b8d5e3b7c83ea Mon Sep 17 00:00:00 2001
+From: Cyprien Laplace <claplace@vmware.com>
+Date: Sat, 30 Nov 2019 11:20:24 -0500
+Subject: [PATCH 5/6] vmw_balloon: add arm64 support
+
+Use the HVC 0x86 to trigger vmballoon I/O port interface with its backdoor
+ABI.
+
+Disable driver if 16KB or 64KB pages are selected as the VMware hypervisor
+assumes 4KB pages at the moment.
+
+Signed-off-by: Cyprien Laplace <claplace@vmware.com>
+Reviewed-by: Nadav Amit <namit@vmware.com>
+
+[ Bo: Simplify the patch and port to v7.3
+  The vmware.h header is already moved to arch/arm64/include/asm
+  by the previous patch; Put arm64 extended asm in the same function; ]
+Signed-off-by: Bo Gan <bo.gan@broadcom.com>
+---
+ drivers/misc/Kconfig       |  3 ++-
+ drivers/misc/vmw_balloon.c | 34 ++++++++++++++++++++++++++++++++++
+ 2 files changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/misc/Kconfig b/drivers/misc/Kconfig
+index 7364931dad3a..bcacffa17089 100644
+--- a/drivers/misc/Kconfig
++++ b/drivers/misc/Kconfig
+@@ -344,7 +344,8 @@ config DS1682
+ 
+ config VMWARE_BALLOON
+ 	tristate "VMware Balloon Driver"
+-	depends on VMWARE_VMCI && X86 && HYPERVISOR_GUEST
++	depends on VMWARE_VMCI && ((X86 && HYPERVISOR_GUEST) || ARM64)
++	depends on !ARM64_16K_PAGES && !ARM64_64K_PAGES && !CPU_BIG_ENDIAN
+ 	select BALLOON
+ 	help
+ 	  This is VMware physical memory management driver which acts
+diff --git a/drivers/misc/vmw_balloon.c b/drivers/misc/vmw_balloon.c
+index 3edb934dd7fd..d7109b40f12c 100644
+--- a/drivers/misc/vmw_balloon.c
++++ b/drivers/misc/vmw_balloon.c
+@@ -33,6 +33,7 @@
+ #include <linux/vmw_vmci_defs.h>
+ #include <linux/vmw_vmci_api.h>
+ #include <asm/hypervisor.h>
++#include <asm/vmware.h>
+ 
+ MODULE_AUTHOR("VMware, Inc.");
+ MODULE_DESCRIPTION("VMware Memory Control (Balloon) Driver");
+@@ -455,6 +456,7 @@ __vmballoon_cmd(struct vmballoon *b, unsigned long cmd, unsigned long arg1,
+ 
+ 	vmballoon_stats_op_inc(b, cmd, VMW_BALLOON_OP_STAT);
+ 
++#if defined(CONFIG_X86)
+ 	asm volatile ("inl %%dx" :
+ 		"=a"(status),
+ 		"=c"(dummy1),
+@@ -467,6 +469,36 @@ __vmballoon_cmd(struct vmballoon *b, unsigned long cmd, unsigned long arg1,
+ 		"3"(arg1),
+ 		"4"(arg2) :
+ 		"memory");
++#elif defined(CONFIG_ARM64)
++	{
++		/* x0 -> AX */
++		register u64 x0 asm("x0") = VMW_BALLOON_HV_MAGIC;
++		/* x2 -> CX */
++		register u32 x2 asm("x2") = cmd;
++		/* x3 -> DX */
++		register u32 x3 asm("x3") = VMW_BALLOON_HV_PORT;
++		/* x1 -> BX */
++		register u64 x1 asm("x1") = arg1;
++		/* x4 -> SI */
++		register u32 x4 asm("x4") = arg2;
++		/* x7 -> indication of the corresponding x86 IO instruction */
++		register u32 x7 asm("x7") = X86_IO_W7_WITH |
++					    X86_IO_W7_DIR |
++					    (2 << X86_IO_W7_SIZE_SHIFT);
++		asm volatile ("hvc %6"
++			: "+r" (x0), "+r" (x1), "+r" (x2), "+r" (x3)
++			: "r" (x4), "r" (x7), "i" (X86_IO_MAGIC)
++			: "memory");
++
++		status = x0;
++		dummy1 = x2;
++		dummy2 = x3;
++		dummy3 = x4;
++		local_result = x1;
++	}
++#else
++#error Unknown architecture
++#endif
+ 
+ 	/* update the result if needed */
+ 	if (result)
+@@ -1813,12 +1845,14 @@ static int __init vmballoon_init(void)
+ {
+ 	int error;
+ 
++#ifdef CONFIG_X86
+ 	/*
+ 	 * Check if we are running on VMware's hypervisor and bail out
+ 	 * if we are not.
+ 	 */
+ 	if (x86_hyper_type != X86_HYPER_VMWARE)
+ 		return -ENODEV;
++#endif
+ 
+ 	INIT_DELAYED_WORK(&balloon.dwork, vmballoon_work);
+ 
+-- 
+2.43.0
+

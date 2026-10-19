@@ -1,0 +1,38 @@
+From 88e0d1a847b49444827a728a69653f187d894232 Mon Sep 17 00:00:00 2001
+From: Bo Gan <bo.gan@broadcom.com>
+Date: Sat, 24 Oct 2026 06:27:20 +0000
+Subject: [PATCH 4/6] arm64: move vmwgfx_msg_arm64.h into arch/arm64
+
+Make this generic header usable by other kernel components (on arm64)
+
+Signed-off-by: Bo Gan <bo.gan@broadcom.com>
+---
+ .../vmwgfx_msg_arm64.h => arch/arm64/include/asm/vmware.h      | 0
+ drivers/gpu/drm/vmwgfx/vmwgfx_msg.c                            | 3 +--
+ 2 files changed, 1 insertion(+), 2 deletions(-)
+ rename drivers/gpu/drm/vmwgfx/vmwgfx_msg_arm64.h => arch/arm64/include/asm/vmware.h (100%)
+
+diff --git a/drivers/gpu/drm/vmwgfx/vmwgfx_msg_arm64.h b/arch/arm64/include/asm/vmware.h
+similarity index 100%
+rename from drivers/gpu/drm/vmwgfx/vmwgfx_msg_arm64.h
+rename to arch/arm64/include/asm/vmware.h
+diff --git a/drivers/gpu/drm/vmwgfx/vmwgfx_msg.c b/drivers/gpu/drm/vmwgfx/vmwgfx_msg.c
+index fd77ab6568cb..9ad63dd7585f 100644
+--- a/drivers/gpu/drm/vmwgfx/vmwgfx_msg.c
++++ b/drivers/gpu/drm/vmwgfx/vmwgfx_msg.c
+@@ -31,11 +31,10 @@
+ #include <linux/cc_platform.h>
+ 
+ #include <asm/hypervisor.h>
++#include <asm/vmware.h>
+ #include <drm/drm_ioctl.h>
+ 
+ #include "vmwgfx_drv.h"
+-#include "vmwgfx_msg_x86.h"
+-#include "vmwgfx_msg_arm64.h"
+ #include "vmwgfx_mksstat.h"
+ 
+ #define MESSAGE_STATUS_SUCCESS  0x0001
+-- 
+2.43.0
+

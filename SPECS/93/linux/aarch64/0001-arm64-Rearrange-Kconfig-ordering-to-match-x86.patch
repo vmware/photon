@@ -1,0 +1,44 @@
+From 81e471dd163cf6d3a9908eb3d40f504e2a6ac09c Mon Sep 17 00:00:00 2001
+From: Bo Gan <ganb@broadcom.com>
+Date: Thu, 22 Oct 2026 22:16:57 +0000
+Subject: [PATCH 1/6] arm64: Rearrange Kconfig ordering to match x86
+
+This helps cross-comparing amd64/arm64 .configs
+
+Signed-off-by: Bo Gan <bo.gan@broadcom.com>
+---
+ arch/arm64/Kconfig | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/arch/arm64/Kconfig b/arch/arm64/Kconfig
+index cab741a695f5..01e5e5e1ed99 100644
+--- a/arch/arm64/Kconfig
++++ b/arch/arm64/Kconfig
+@@ -2600,6 +2600,8 @@ menu "Power management options"
+ 
+ source "kernel/power/Kconfig"
+ 
++source "drivers/acpi/Kconfig"
++
+ config ARCH_HIBERNATION_POSSIBLE
+ 	def_bool y
+ 	depends on CPU_PM
+@@ -2615,13 +2617,11 @@ endmenu # "Power management options"
+ 
+ menu "CPU Power Management"
+ 
+-source "drivers/cpuidle/Kconfig"
+-
+ source "drivers/cpufreq/Kconfig"
+ 
+-endmenu # "CPU Power Management"
++source "drivers/cpuidle/Kconfig"
+ 
+-source "drivers/acpi/Kconfig"
++endmenu # "CPU Power Management"
+ 
+ source "arch/arm64/kvm/Kconfig"
+ 
+-- 
+2.43.0
+

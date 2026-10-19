@@ -1,0 +1,94 @@
+From b677dd28763ec279a7021e9b6347a563489d39c8 Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <amakhalov@vmware.com>
+Date: Fri, 3 Feb 2023 16:20:24 -0800
+Subject: [PATCH] Performance over security model
+
+Upstream Linux choice is security first at the cost of performance.
+Example: IBRS enablement on Skylake CPUs as a Spectre v2 mitigation
+against RETBleed attacks. It degrades performance by up to 70% on some
+workloads.
+
+Some Photon OS consumers prefer performance over security as such attack
+is not possible or the score is lower for their application.
+
+We offer a solution where kernel picks the best performance while not
+compromizing security much. Introducing a new kernel parameter
+pos=<value>, where <value> is a bit mask (in any base)
+This commit adds support for bit #0, defining PoS decision for RETBleed
+mitigation. The decision logic is:
+1. If EIBRS feature supported by CPU - use it (default kernel behavior)
+2. Else if IBRS supported, then do not use IBRS and fallback to retpoline
+   technique. It will keep the CPU vulnerable to RETBleed attacks (PoS)
+3. Else use retpoline, vulnerable but no other techniques available for
+   given CPU type (default kernel behavior)
+
+pos=1 works only if spectre_v2= and retbleed= set to auto (or not set)
+
+Skylake users will observe the following kernel errors is pos=1 set:
+[    0.147757] Spectre V2 : IBRS supported, but not enabled. The system is vulnerable to RETBleed attacks! (pos=1)
+...
+[    0.147773] RETBleed: WARNING: Spectre v2 mitigation leaves CPU vulnerable to RETBleed attacks, data leaks possible!
+[    0.147777] RETBleed: Vulnerable
+
+Signed-off-by: Alexey Makhalov <amakhalov@vmware.com>
+
+[Bo: ported to 7.3 and cleanups]
+Signed-off-by: Bo Gan <bo.gan@broadcom.com>
+---
+ arch/x86/kernel/cpu/bugs.c | 28 +++++++++++++++++++++++++++-
+ 1 file changed, 27 insertions(+), 1 deletion(-)
+
+diff --git a/arch/x86/kernel/cpu/bugs.c b/arch/x86/kernel/cpu/bugs.c
+index a2a087a797ae..5644b32edc48 100644
+--- a/arch/x86/kernel/cpu/bugs.c
++++ b/arch/x86/kernel/cpu/bugs.c
+@@ -252,6 +252,24 @@ static void x86_amd_ssb_disable(void)
+ 		wrmsrq(MSR_AMD64_LS_CFG, msrval);
+ }
+ 
++/* Bitmask of switches for security mitigations to follow PoS model. */
++static unsigned int __ro_after_init performance_over_security;
++/* Ignore IBRS (Skylake and older CPUs) and use other techniques instead. */
++#define POS_RETBLEED (1 << 0)
++#define POS_RETBLEED_IBRS_MSG "IBRS supported, but not enabled. The system is vulnerable to RETBleed attacks!"
++
++static int __init pos_parse_cmdline(char *str)
++{
++	if (!str)
++		return -EINVAL;
++
++	if (kstrtouint(str, 0, &performance_over_security))
++		return -EINVAL;
++
++	return 0;
++}
++early_param("pos", pos_parse_cmdline);
++
+ #undef pr_fmt
+ #define pr_fmt(fmt)	"MDS: " fmt
+ 
+@@ -2237,13 +2255,21 @@ static void __init spectre_v2_update_mitigation(void)
+ {
+ 	if (spectre_v2_cmd == SPECTRE_V2_CMD_AUTO &&
+ 	    !spectre_v2_in_eibrs_mode(spectre_v2_enabled)) {
++		/* spectre_v2_enabled = spectre_v2_select_retpoline(); branch above */
+ 		if (IS_ENABLED(CONFIG_MITIGATION_IBRS_ENTRY) &&
+ 		    boot_cpu_has_bug(X86_BUG_RETBLEED) &&
+ 		    retbleed_mitigation != RETBLEED_MITIGATION_NONE &&
+ 		    retbleed_mitigation != RETBLEED_MITIGATION_STUFF &&
+ 		    boot_cpu_has(X86_FEATURE_IBRS) &&
+ 		    boot_cpu_data.x86_vendor == X86_VENDOR_INTEL) {
+-			spectre_v2_enabled = SPECTRE_V2_IBRS;
++			/*
++			 * When spectre_v2_cmd is auto, do not upgrade
++			 * spectre_v2_enabled to IBRS, if allowed by pos=1
++			 */
++			if (performance_over_security & POS_RETBLEED)
++				pr_err(POS_RETBLEED_IBRS_MSG);
++			else
++				spectre_v2_enabled = SPECTRE_V2_IBRS;
+ 		}
+ 	}
+ 
+--
+2.35.5

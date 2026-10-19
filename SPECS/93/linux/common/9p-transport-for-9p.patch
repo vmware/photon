@@ -1,0 +1,141 @@
+From d3cff911bf187e1432cbf3f403158bfbc5a1f4e0 Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <amakhalov@vmware.com>
+Date: Fri, 22 Dec 2017 15:13:17 -0800
+Subject: [PATCH 04/12] 9p: vsock transport for 9p
+
+This second and correct implementation of 9p support over vsock.
+Second implementation addresses the issue, described in PR 2007859.
+
+Author: Adrian Drzewiecki <adriand@vmware.com>
+
+Here's a patch which adds a new transport type instead, following the
+methods that are used for others. That is, instead of doing
+
+$ mount -t9p -ovsock=1234 fubar /mnt
+
+One would do:
+
+$ mount -t9p -otrans=vsock 1234 /mnt
+
+Signed-off-by: Him Kalyan Bordoloi <bordoloih@vmware.com>
+Signed-off-by: Bo Gan <bo.gan@broadcom.com>
+
+ [ Bo: port to v7.3 ]
+---
+ net/9p/trans_fd.c | 72 +++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 72 insertions(+)
+
+diff --git a/net/9p/trans_fd.c b/net/9p/trans_fd.c
+index e758978b44be..260cdcdb313b 100644
+--- a/net/9p/trans_fd.c
++++ b/net/9p/trans_fd.c
+@@ -20,6 +20,8 @@
+ #include <linux/fs_context.h>
+ #include <linux/slab.h>
+ #include <linux/seq_file.h>
++#include <linux/vmw_vmci_defs.h>
++#include <uapi/linux/vm_sockets.h>
+ #include <net/9p/9p.h>
+ #include <net/9p/client.h>
+ #include <net/9p/transport.h>
+@@ -961,6 +963,59 @@ static int p9_bind_privport(struct socket *sock)
+ 	return err;
+ }
+ 
++static int
++p9_fd_create_vsock(struct p9_client *client, struct fs_context *fc)
++{
++	const char *addr = fc->source;
++	struct v9fs_context *ctx = fc->fs_private;
++	int err;
++	struct socket *csocket;
++	struct sockaddr_vm vsock_server = { .svm_family = AF_VSOCK };
++	struct p9_fd_opts opts;
++
++	/* opts are already parsed in context */
++	opts = ctx->fd_opts;
++
++	csocket = NULL;
++
++	vsock_server.svm_port = opts.port;
++
++	err = kstrtou32(addr, 0, &vsock_server.svm_cid);
++	if (err < 0)
++		return err;
++
++	err = __sock_create(current->nsproxy->net_ns, PF_VSOCK,
++			    SOCK_STREAM, 0, &csocket, 1);
++	if (err) {
++		pr_err("%s (%d): problem creating socket\n",
++		       __func__, task_pid_nr(current));
++		return err;
++	}
++
++	/* XXX: applicable? */
++	if (opts.privport) {
++		err = p9_bind_privport(csocket);
++		if (err < 0) {
++			pr_err("%s (%d): problem binding to privport\n",
++			       __func__, task_pid_nr(current));
++			sock_release(csocket);
++			return err;
++		}
++	}
++
++	err = READ_ONCE(csocket->ops)->connect(csocket,
++					       (struct sockaddr_unsized *)&vsock_server,
++					       sizeof(struct sockaddr_vm), 0);
++	if (err < 0) {
++		pr_err("%s (%d): problem connecting vmware vsock addr %s\n",
++		       __func__, task_pid_nr(current), addr);
++		sock_release(csocket);
++		return err;
++	}
++
++	return p9_socket_open(client, csocket);
++}
++
+ static int
+ p9_fd_create_tcp(struct p9_client *client, struct fs_context *fc)
+ {
+@@ -990,6 +1045,21 @@ p9_fd_create(struct p9_client *client, struct fs_context *fc)
+ 	return 0;
+ }
+ 
++static struct p9_trans_module p9_vsock_trans = {
++	.name = "vsock",
++	.maxsize = MAX_SOCK_BUF,
++	.def = false,
++	.supports_vmalloc = true,
++	.create = p9_fd_create_vsock,
++	.close = p9_fd_close,
++	.request = p9_fd_request,
++	.cancel = p9_fd_cancel,
++	.cancelled = p9_fd_cancelled,
++	.show_options = p9_fd_show_options,
++	.owner = THIS_MODULE,
++};
++MODULE_ALIAS_9P("vsock");
++
+ static struct p9_trans_module p9_tcp_trans = {
+ 	.name = "tcp",
+ 	.maxsize = MAX_SOCK_BUF,
+@@ -1155,6 +1222,7 @@ static void p9_poll_workfn(struct work_struct *work)
+ 
+ static int __init p9_trans_fd_init(void)
+ {
++	v9fs_register_trans(&p9_vsock_trans);
+ 	v9fs_register_trans(&p9_tcp_trans);
+ 	v9fs_register_trans(&p9_unix_trans);
+ 	v9fs_register_trans(&p9_fd_trans);
+@@ -1080,6 +1151,7 @@ static int __init p9_trans_fd_init(void)
+ static void __exit p9_trans_fd_exit(void)
+ {
+ 	flush_work(&p9_poll_work);
++	v9fs_unregister_trans(&p9_vsock_trans);
+ 	v9fs_unregister_trans(&p9_tcp_trans);
+ 	v9fs_unregister_trans(&p9_unix_trans);
+ 	v9fs_unregister_trans(&p9_fd_trans);
+-- 
+2.17.1
+

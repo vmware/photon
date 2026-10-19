@@ -1,0 +1,140 @@
+sources:
+- archive: linux-7.3.9.tar.xz
+  archive_type: upstream
+  version: 7.3.9
+  name: linux-7.3.9
+  url: https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.9.tar.xz
+  repo_url: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
+  commit_id: d88db0afbbce4f1e9d73fcd16ec4ed872b6a5bc5
+  skip_list: []
+  missing: []
+  archive_sha512sum: 
+    69b2e991c5343886a690e254f6621514cac09b8d9be33941105cf9d094c21eec184529937c0cbaac2ab36008694d915daa99a30ba91a1d15b9112e7e20b7118d
+  skip_validation: false
+  license_manual_review:
+  # sspl/SSPL used as part of a variable name, falsely detected by scanner as a license
+  - file_paths:
+    - linux-7.3.9/drivers/pci/controller/pci-mvebu.c
+    sha256sum: 9d0e3ace59d86dc0c7381cd75bd28eb7381a699537b1f46911810fd281a18985
+    spdx_exp: GPL-2.0-only
+  # CC-BY-SA-2.0 mentioned as license for external resource (Linux device drivers, 3rd edition)
+  - file_paths:
+    - linux-7.3.9/Documentation/process/kernel-docs.rst
+    sha256sum: ff2592625129e914e5db3464d6c32bd2bbc9e0901afa86164cf981d8645d0c3e
+    spdx_exp: ''
+  - file_paths:
+    - linux-7.3.9/drivers/gpu/drm/amd/display/dc/dc.h
+    sha256sum: 84d957fa4d49b1decbd79074ba54b24a81ce5aacde37004d502c245f0ad4866a
+    spdx_exp: MIT
+  spdx:
+    package:
+      detailed_description: The Linux package contains the Linux kernel.
+      home_page: http://www.kernel.org
+      license_concluded: (Apache-2.0 OR BSD-2-Clause) AND (Apache-2.0 OR CC0-1.0
+        OR OpenSSL) AND (Apache-2.0 OR GPL-2.0-only) AND (Apache-2.0 OR MIT) AND
+        (Artistic-2.0 OR GPL-2.0-only) AND (BSD-2-Clause OR GPL-2.0-only OR 
+        Linux-OpenIB) AND (BSD-2-Clause OR GPL-2.0-only WITH Linux-syscall-note)
+        AND (BSD-2-Clause OR GPL-2.0-only) AND (BSD-2-Clause OR 
+        GPL-2.0-or-later) AND (BSD-2-Clause OR GPL-2.0-or-later) AND 
+        (BSD-2-Clause OR LGPL-2.0-or-later) AND (BSD-2-Clause OR LGPL-2.1-only) 
+        AND (BSD-3-Clause OR GPL-1.0-or-later OR OpenSSL) AND (BSD-3-Clause OR 
+        GPL-1.0-or-later) AND (BSD-3-Clause OR GPL-1.0-or-later) AND 
+        (BSD-3-Clause OR GPL-2.0-only WITH Linux-syscall-note) AND (BSD-3-Clause
+        OR GPL-2.0-only) AND (BSD-3-Clause OR GPL-2.0-only) AND (BSD-3-Clause OR
+        GPL-2.0-or-later WITH Linux-syscall-note) AND (BSD-3-Clause OR 
+        GPL-2.0-or-later) AND (BSD-3-Clause OR GPL-2.0-or-later) AND 
+        (BSD-3-Clause OR OpenSSL) AND (BSD-3-Clause-acpica OR GPL-2.0-only) AND 
+        (CC-BY-4.0 OR GPL-2.0-or-later) AND (CDDL-1.0 OR GPL-2.0-only WITH 
+        Linux-syscall-note) AND (CDDL-1.0 OR GPL-2.0-only) AND 
+        (GFDL-1.1-no-invariants-only OR GPL-2.0-only) AND 
+        (GFDL-1.1-no-invariants-or-later OR GPL-2.0-only) AND 
+        (GFDL-1.1-no-invariants-or-later OR GPL-2.0-only) AND 
+        (GFDL-1.2-no-invariants-only OR GPL-2.0-only) AND 
+        (GFDL-1.2-no-invariants-or-later OR GPL-2.0-only) AND (GFDL-1.2-only OR 
+        GPL-2.0-only) AND (GPL-1.0-only OR GPL-2.0-only) AND (GPL-1.0-or-later 
+        OR MIT) AND (GPL-2.0-only OR GPL-3.0-only) AND (GPL-2.0-only OR 
+        Linux-OpenIB) AND (GPL-2.0-only OR MIT) AND (GPL-2.0-only OR MIT) AND 
+        (GPL-2.0-only OR MPL-1.1) AND (GPL-2.0-only OR MPL-1.1) AND 
+        (GPL-2.0-only OR MPL-2.0) AND (GPL-2.0-only OR OSL-1.1) AND 
+        (GPL-2.0-only OR X11) AND (GPL-2.0-only WITH Linux-syscall-note OR 
+        Linux-OpenIB) AND (GPL-2.0-only WITH Linux-syscall-note OR MIT) AND 
+        (GPL-2.0-or-later OR LGPL-3.0-or-later) AND (GPL-2.0-or-later OR MIT) 
+        AND (GPL-2.0-or-later OR MIT) AND (GPL-2.0-or-later OR X11) AND 
+        (GPL-2.0-or-later OR copyleft-next-0.3.1) AND (GPL-2.0-or-later WITH 
+        Linux-syscall-note OR MIT) AND (LGPL-2.1-only OR MIT) AND 0BSD AND 
+        Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND BSD-3-Clause-Clear AND 
+        BSD-3-Clause-acpica AND BSD-4-Clause-UC AND BSD-4.3TAHOE AND 
+        BSD-Source-beginning-file AND CC-BY-3.0 AND CC-BY-4.0 AND CC0-1.0 AND 
+        CDDL-1.0 AND CMU-Mach-nodoc AND FSFUL AND GFDL-1.1-no-invariants-only 
+        AND GFDL-1.1-no-invariants-or-later AND GFDL-1.1-only AND 
+        GFDL-1.1-or-later AND GFDL-1.2-no-invariants-only AND 
+        GFDL-1.2-no-invariants-or-later AND GFDL-1.2-only AND GFDL-1.2-or-later 
+        AND GPL-1.0-only AND GPL-1.0-or-later AND GPL-1.0-or-later WITH 
+        Linux-syscall-note AND GPL-2.0-only AND GPL-2.0-only WITH 
+        Linux-syscall-note AND GPL-2.0-only WITH mif-exception AND 
+        GPL-2.0-or-later AND GPL-2.0-or-later WITH GCC-exception-2.0 AND 
+        GPL-2.0-or-later WITH Linux-syscall-note AND GPL-2.0-or-later WITH 
+        mif-exception AND GPL-3.0-only AND GPL-3.0-or-later AND HPND-Pbmplus AND
+        HPND-export-US-modify AND HPND-export2-US AND HPND-sell-variant AND ISC 
+        AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.0-or-later WITH 
+        Linux-syscall-note AND LGPL-2.1-only AND LGPL-2.1-only WITH 
+        Linux-syscall-note AND LGPL-2.1-or-later AND LGPL-2.1-or-later WITH 
+        Linux-syscall-note AND Linux-OpenIB AND Linux-man-pages-copyleft AND MIT
+        AND MPL-1.0 AND MPL-1.1 AND MS-LPL AND NTP AND NTP-0 AND OpenSSL AND 
+        Parity-7.0.0 AND SSPL-1.0 AND Unicode-3.0 AND Unlicense AND X11 AND Zlib
+        AND copyleft-next-0.3.1 AND pkgconf
+      license_declared: (Apache-2.0 OR BSD-2-Clause) AND (Apache-2.0 OR CC0-1.0 
+        OR OpenSSL) AND (Apache-2.0 OR GPL-2.0-only) AND (Apache-2.0 OR MIT) AND
+        (Artistic-2.0 OR GPL-2.0-only) AND (BSD-2-Clause OR GPL-2.0-only OR 
+        Linux-OpenIB) AND (BSD-2-Clause OR GPL-2.0-only WITH Linux-syscall-note)
+        AND (BSD-2-Clause OR GPL-2.0-only) AND (BSD-2-Clause OR 
+        GPL-2.0-or-later) AND (BSD-2-Clause OR GPL-2.0-or-later) AND 
+        (BSD-2-Clause OR LGPL-2.0-or-later) AND (BSD-2-Clause OR LGPL-2.1-only) 
+        AND (BSD-3-Clause OR GPL-1.0-or-later OR OpenSSL) AND (BSD-3-Clause OR 
+        GPL-1.0-or-later) AND (BSD-3-Clause OR GPL-1.0-or-later) AND 
+        (BSD-3-Clause OR GPL-2.0-only WITH Linux-syscall-note) AND (BSD-3-Clause
+        OR GPL-2.0-only) AND (BSD-3-Clause OR GPL-2.0-only) AND (BSD-3-Clause OR
+        GPL-2.0-or-later WITH Linux-syscall-note) AND (BSD-3-Clause OR 
+        GPL-2.0-or-later) AND (BSD-3-Clause OR GPL-2.0-or-later) AND 
+        (BSD-3-Clause OR OpenSSL) AND (BSD-3-Clause-acpica OR GPL-2.0-only) AND 
+        (CC-BY-4.0 OR GPL-2.0-or-later) AND (CDDL-1.0 OR GPL-2.0-only WITH 
+        Linux-syscall-note) AND (CDDL-1.0 OR GPL-2.0-only) AND 
+        (GFDL-1.1-no-invariants-only OR GPL-2.0-only) AND 
+        (GFDL-1.1-no-invariants-or-later OR GPL-2.0-only) AND 
+        (GFDL-1.1-no-invariants-or-later OR GPL-2.0-only) AND 
+        (GFDL-1.2-no-invariants-only OR GPL-2.0-only) AND 
+        (GFDL-1.2-no-invariants-or-later OR GPL-2.0-only) AND (GFDL-1.2-only OR 
+        GPL-2.0-only) AND (GPL-1.0-only OR GPL-2.0-only) AND (GPL-1.0-or-later 
+        OR MIT) AND (GPL-2.0-only OR GPL-3.0-only) AND (GPL-2.0-only OR 
+        Linux-OpenIB) AND (GPL-2.0-only OR MIT) AND (GPL-2.0-only OR MIT) AND 
+        (GPL-2.0-only OR MPL-1.1) AND (GPL-2.0-only OR MPL-1.1) AND 
+        (GPL-2.0-only OR MPL-2.0) AND (GPL-2.0-only OR OSL-1.1) AND 
+        (GPL-2.0-only OR X11) AND (GPL-2.0-only WITH Linux-syscall-note OR 
+        Linux-OpenIB) AND (GPL-2.0-only WITH Linux-syscall-note OR MIT) AND 
+        (GPL-2.0-or-later OR LGPL-3.0-or-later) AND (GPL-2.0-or-later OR MIT) 
+        AND (GPL-2.0-or-later OR MIT) AND (GPL-2.0-or-later OR X11) AND 
+        (GPL-2.0-or-later OR copyleft-next-0.3.1) AND (GPL-2.0-or-later WITH 
+        Linux-syscall-note OR MIT) AND (LGPL-2.1-only OR MIT) AND 0BSD AND 
+        Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND BSD-3-Clause-Clear AND 
+        BSD-3-Clause-acpica AND BSD-4-Clause-UC AND BSD-4.3TAHOE AND 
+        BSD-Source-beginning-file AND CC-BY-3.0 AND CC-BY-4.0 AND CC0-1.0 AND 
+        CDDL-1.0 AND CMU-Mach-nodoc AND FSFUL AND GFDL-1.1-no-invariants-only 
+        AND GFDL-1.1-no-invariants-or-later AND GFDL-1.1-only AND 
+        GFDL-1.1-or-later AND GFDL-1.2-no-invariants-only AND 
+        GFDL-1.2-no-invariants-or-later AND GFDL-1.2-only AND GFDL-1.2-or-later 
+        AND GPL-1.0-only AND GPL-1.0-or-later AND GPL-1.0-or-later WITH 
+        Linux-syscall-note AND GPL-2.0-only AND GPL-2.0-only WITH 
+        Linux-syscall-note AND GPL-2.0-only WITH mif-exception AND 
+        GPL-2.0-or-later AND GPL-2.0-or-later WITH GCC-exception-2.0 AND 
+        GPL-2.0-or-later WITH Linux-syscall-note AND GPL-2.0-or-later WITH 
+        mif-exception AND GPL-3.0-only AND GPL-3.0-or-later AND HPND-Pbmplus AND
+        HPND-export-US-modify AND HPND-export2-US AND HPND-sell-variant AND ISC 
+        AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.0-or-later WITH 
+        Linux-syscall-note AND LGPL-2.1-only AND LGPL-2.1-only WITH 
+        Linux-syscall-note AND LGPL-2.1-or-later AND LGPL-2.1-or-later WITH 
+        Linux-syscall-note AND Linux-OpenIB AND Linux-man-pages-copyleft AND MIT
+        AND MPL-1.0 AND MPL-1.1 AND MS-LPL AND NTP AND NTP-0 AND OpenSSL AND 
+        Parity-7.0.0 AND SSPL-1.0 AND Unicode-3.0 AND Unlicense AND X11 AND Zlib
+        AND copyleft-next-0.3.1 AND pkgconf
+      short_summary: Kernel
+      supplier: 'Organization: Broadcom, Inc.'

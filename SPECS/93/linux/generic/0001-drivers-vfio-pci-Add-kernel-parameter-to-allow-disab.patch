@@ -1,0 +1,158 @@
+From e1d23ffcd9edd90a2ebe7481ae3f3b7a6a8a90c9 Mon Sep 17 00:00:00 2001
+From: Todd Sabin <tsabin@vmware.com>
+Date: Fri, 11 Oct 2024 10:24:36 +0000
+Subject: [PATCH] drivers/vfio/pci: Add kernel parameter to allow disabling of
+ pci resets
+
+Move the module parameter ("disable_resets") to the vfio_pci_core.ko
+module, since adding it to the vfio_pci.ko module results in the
+following circular dependency between the modules:
+
+depmod: ERROR: Cycle detected: vfio_pci_core -> vfio_pci ->
+vfio_pci_core
+depmod: ERROR: Found 2 modules in dependency cycles!
+
+Signed-off-by: Sharan Turlapati <sturlapati@vmware.com>
+Signed-off-by: Srivatsa S. Bhat (VMware) <srivatsa@csail.mit.edu>
+
+[Srinidhi Rao<srinidhi.rao@broadcom.com> ported this patch to v6.11]
+Signed-off-by: srinidhira0 <srinidhi.rao@broadcom.com>
+
+[Bo: ported to v7.3 and simplified logics. Notes:
+ a. reset_disable can be gated at ioctl caller,
+    instead of vfio_pci_dev_set_hot_reset
+ b. reset_works is already derived from reset_disable.
+    No need to check in vfio_pci_ioctl_reset
+ c. module parameters are all moved to vfio_pci.c in v7.3,
+    but we still put disable_resets in vfio_pci_core.c to keep linker happy]
+Signed-off-by: Bo Gan <bo.gan@broadcom.com>
+---
+ drivers/vfio/pci/vfio_pci_config.c | 22 ++++++---
+ drivers/vfio/pci/vfio_pci_core.c   | 71 +++++++++++++++++++++++-------
+ include/linux/vfio_pci_core.h      |  2 +
+ 3 files changed, 72 insertions(+), 23 deletions(-)
+
+diff --git a/drivers/vfio/pci/vfio_pci_config.c b/drivers/vfio/pci/vfio_pci_config.c
+index 9914f3ac69ae..f31e3d24c7a8 100644
+--- a/drivers/vfio/pci/vfio_pci_config.c
++++ b/drivers/vfio/pci/vfio_pci_config.c
+@@ -907,7 +907,8 @@ static int vfio_exp_config_write(struct vfio_pci_core_device *vdev, int pos,
+ 						 pos - offset + PCI_EXP_DEVCAP,
+ 						 &cap);
+ 
+-		if (!ret && (cap & PCI_EXP_DEVCAP_FLR)) {
++		if (!ret && (cap & PCI_EXP_DEVCAP_FLR) &&
++			!VFIO_PCI_RESET_DISABLED_MSG(vdev->pdev)) {
+ 			vfio_pci_zap_and_down_write_memory_lock(vdev);
+ 			vfio_pci_dma_buf_move(vdev, true);
+ 			pci_try_reset_function(vdev->pdev);
+@@ -992,7 +993,8 @@ static int vfio_af_config_write(struct vfio_pci_core_device *vdev, int pos,
+ 						pos - offset + PCI_AF_CAP,
+ 						&cap);
+ 
+-		if (!ret && (cap & PCI_AF_CAP_FLR) && (cap & PCI_AF_CAP_TP)) {
++		if (!ret && (cap & PCI_AF_CAP_FLR) && (cap & PCI_AF_CAP_TP) &&
++			!VFIO_PCI_RESET_DISABLED_MSG(vdev->pdev)) {
+ 			vfio_pci_zap_and_down_write_memory_lock(vdev);
+ 			vfio_pci_dma_buf_move(vdev, true);
+ 			pci_try_reset_function(vdev->pdev);
+diff --git a/drivers/vfio/pci/vfio_pci_core.c b/drivers/vfio/pci/vfio_pci_core.c
+index 6757054e9d87..a235bc00772a 100644
+--- a/drivers/vfio/pci/vfio_pci_core.c
++++ b/drivers/vfio/pci/vfio_pci_core.c
+@@ -41,6 +41,15 @@
+ #define DRIVER_AUTHOR   "Alex Williamson <alex.williamson@redhat.com>"
+ #define DRIVER_DESC "core driver for VFIO based PCI devices"
+ 
++static bool disable_resets;
++module_param(disable_resets, bool, S_IRUGO | S_IWUSR);
++MODULE_PARM_DESC(disable_resets, "Disable the issuing of PCI resets");
++
++bool vfio_pci_resets_disabled(void)
++{
++	return disable_resets;
++}
++
+ static void vfio_pci_eventfd_rcu_free(struct rcu_head *rcu)
+ {
+ 	struct vfio_pci_eventfd *eventfd =
+@@ -608,11 +617,17 @@ int vfio_pci_core_enable(struct vfio_pci_core_device *vdev)
+ 	if (ret)
+ 		goto out_power;
+ 
++	if (vfio_pci_resets_disabled()) {
++		pci_info(pdev, "%s: reset is disabled\n", __func__);
++		ret = -EINVAL;
++		goto skip_reset;
++	}
+ 	/* If reset fails because of the device lock, fail this path entirely */
+ 	ret = pci_try_reset_function(pdev);
+ 	if (ret == -EAGAIN)
+ 		goto out_disable_device;
+ 
++skip_reset:
+ 	vdev->reset_works = !ret;
+ 	pci_save_state(pdev);
+ 	vdev->pci_saved_state = pci_store_saved_state(pdev);
+@@ -1320,6 +1335,8 @@ static int vfio_pci_ioctl_reset(struct vfio_pci_core_device *vdev,
+ 	if (!vdev->reset_works)
+ 		return -EINVAL;
+ 
++	BUG_ON(vfio_pci_resets_disabled());
++
+ 	vfio_pci_zap_and_down_write_memory_lock(vdev);
+ 
+ 	/*
+@@ -1514,6 +1531,12 @@ static int vfio_pci_ioctl_pci_hot_reset(struct vfio_pci_core_device *vdev,
+ 	if (!!hdr.count == vfio_device_cdev_opened(&vdev->vdev))
+ 		return -EINVAL;
+ 
++	if (vfio_pci_resets_disabled()) {
++		pci_warn(vdev->pdev,
++			"%s: refusing VFIO_DEVICE_PCI_HOT_RESET request\n", __func__);
++		return -EINVAL;
++	}
++
+ 	/* Can we do a slot or bus reset or neither? */
+ 	if (!pci_probe_reset_slot(vdev->pdev->slot))
+ 		slot = true;
+@@ -2661,9 +2684,15 @@ static void vfio_pci_dev_set_try_reset(struct vfio_device_set *dev_set)
+ 	if (vfio_pci_dev_set_pm_runtime_get(dev_set))
+ 		return;
+ 
++	if (vfio_pci_resets_disabled()) {
++		pci_info(pdev, "%s: skipping bus reset\n", __func__);
++		goto skip_reset;
++	}
++
+ 	if (!pci_reset_bus(pdev))
+ 		reset_done = true;
+ 
++skip_reset:
+ 	list_for_each_entry(cur, &dev_set->device_list, vdev.dev_set_list) {
+ 		if (reset_done)
+ 			cur->needs_reset = false;
+diff --git a/include/linux/vfio_pci_core.h b/include/linux/vfio_pci_core.h
+index 9a1674c152aa..32c422805580 100644
+--- a/include/linux/vfio_pci_core.h
++++ b/include/linux/vfio_pci_core.h
+@@ -295,4 +295,16 @@ static pci_ers_result_t name##_aer_err_detected(struct pci_dev *pdev,         \
+ 	return vfio_pci_core_aer_err_detected(&drvdata->member);              \
+ }
+ 
++extern bool vfio_pci_resets_disabled(void);
++
++#define VFIO_PCI_RESET_DISABLED(dev, fmt, ...)			\
++({								\
++	vfio_pci_resets_disabled() ? true : ({			\
++		pci_info(dev, fmt, ##__VA_ARGS__); false;	\
++	});							\
++})
++
++#define VFIO_PCI_RESET_DISABLED_MSG(dev)			\
++	VFIO_PCI_RESET_DISABLED(dev, "%s: reset skipped (disable_resets=true)", __func__)
++
+ #endif /* VFIO_PCI_CORE_H */
+-- 
+2.53.0
+

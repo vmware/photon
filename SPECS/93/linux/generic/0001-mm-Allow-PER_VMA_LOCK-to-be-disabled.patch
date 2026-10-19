@@ -1,0 +1,30 @@
+From 3a83bebe70af14772f275996c494026744308e9d Mon Sep 17 00:00:00 2001
+From: Bo Gan <bo.gan@broadcom.com>
+Date: Fri, 16 Oct 2026 08:57:48 +0000
+Subject: [PATCH] mm: Allow PER_VMA_LOCK to be disabled
+
+A performance regression has been observed due to PER_VMA_LOCK. Change
+the mm/Kconfig to allow it be disabled in .config
+
+Signed-off-by: Bo Gan <bo.gan@broadcom.com>
+---
+ mm/Kconfig | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/mm/Kconfig b/mm/Kconfig
+index 604c58199acb..ad1a45ca0d89 100644
+--- a/mm/Kconfig
++++ b/mm/Kconfig
+@@ -1434,7 +1434,8 @@ config ARCH_SUPPORTS_PER_VMA_LOCK
+        def_bool n
+ 
+ config PER_VMA_LOCK
+-	def_bool y
++	bool "Per-VMA locking"
++	default y
+ 	depends on ARCH_SUPPORTS_PER_VMA_LOCK && MMU && SMP
+ 	help
+ 	  Allow per-vma locking during page fault handling.
+-- 
+2.43.0
+
