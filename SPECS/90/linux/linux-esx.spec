@@ -33,7 +33,7 @@
 Summary:        Kernel
 Name:           linux-esx
 Version:        6.1.191
-Release:        5%{?dist}
+Release:        6%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -586,6 +586,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Mon Dec 07 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.1.191-6
+- Fixes CVE-2026-89708
 * Thu Dec 03 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.191-5
 - Apply CVE-2026-99676 patches only on aarch64
 * Wed Dec 02 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.191-4

@@ -133,3 +133,5 @@ Patch3144: 0002-inet-reject-unhashed-sockets-during-established-look.patch
 Patch3145: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
 Patch3146: 0003-net-restore-refcount-ordering-for-lockless-socket-ac.patch
 %endif
+# Fixes CVE-2026-89708
+Patch3147: 0001-nfsd-RCU-protect-cl_cb_session-to-fix-use-after-free.patch

@@ -25,7 +25,7 @@
 Summary:        Kernel
 Name:           linux-rt
 Version:        6.1.191
-Release:        4%{?dist}
+Release:        5%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -547,6 +547,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_libdir}/libstalld_bpf.so
 
 %changelog
+* Mon Dec 07 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.1.191-5
+- Fixes CVE-2026-89708
 * Thu Dec 03 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.191-4
 - Apply CVE-2026-99676 patches only on aarch64
 * Wed Dec 02 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.191-3
