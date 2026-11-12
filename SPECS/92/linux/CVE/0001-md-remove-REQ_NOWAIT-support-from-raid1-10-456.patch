@@ -1,0 +1,84 @@
+From 3fe5b7c9fb72ccc29bfd0f955b124892af7e3674 Mon Sep 17 00:00:00 2001
+From: Abd-Alrhman Masalkhi <abd.masalkhi@gmail.com>
+Date: Sun, 28 Jun 2026 14:27:37 +0000
+Subject: [PATCH] md: remove REQ_NOWAIT support from raid1/10/456
+
+[ Upstream commit 3fe5b7c9fb72ccc29bfd0f955b124892af7e3674 ]
+
+REQ_NOWAIT support in md personalities that can block internally is
+fundamentally incomplete. While reads can avoid some blocking paths,
+write requests can still encounter cases where one mirror succeeds while
+another returns -EAGAIN. At that point md cannot distinguish queue
+pressure from a real device failure, so it can neither record a bad
+block nor safely retry the write without REQ_NOWAIT, leaving mirrors
+with divergent data.
+
+Rather than continue advertising REQ_NOWAIT support for personalities
+that cannot implement it correctly, remove it from raid1, raid10 and
+raid456. Keep REQ_NOWAIT for linear and raid0, which only remap bios to
+their underlying devices; stacked limits will still clear the feature if
+any component device lacks REQ_NOWAIT support.
+
+Fixes: bf2c411bb1cf ("md: raid456 add nowait support")
+Fixes: c9aa889b035f ("md: raid10 add nowait support")
+Fixes: 5aa705039c4f ("md: raid1 add nowait support")
+Fixes: f51d46d0e7cb ("md: add support for REQ_NOWAIT")
+Suggested-by: Yu Kuai <yukuai@fygo.io>
+Signed-off-by: Abd-Alrhman Masalkhi <abd.masalkhi@gmail.com>
+Reviewed-by: Yu Kuai <yukuai@fygo.io>
+Link: https://patch.msgid.link/20260628142737.1051059-1-abd.masalkhi@gmail.com
+Signed-off-by: Yu Kuai <yukuai@fygo.io>
+[Shivani: Backported for CVE-2026-90401. Only the hunks that stop
+  advertising BLK_FEAT_NOWAIT from md_init_stacking_limits()
+  (raid1/10/456) and keep it for raid0 and linear are taken. Without
+  BLK_FEAT_NOWAIT, submit_bio_noacct() fails REQ_NOWAIT bios with
+  -EOPNOTSUPP before they reach md, so the now unreachable REQ_NOWAIT
+  handling in raid1, raid10, raid5 and md-bitmap is left as is. v6.12 has
+  no md-llbitmap.c.]
+Signed-off-by: Shivani Agarwal <shivani.agarwal@broadcom.com>
+---
+ drivers/md/md-linear.c |    1 +
+ drivers/md/md.c        |    2 +-
+ drivers/md/raid0.c     |    1 +
+ 3 files changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/md/md-linear.c b/drivers/md/md-linear.c
+index d733ebee624b..140cc7ccc916 100644
+--- a/drivers/md/md-linear.c
++++ b/drivers/md/md-linear.c
+@@ -72,6 +72,7 @@ static int linear_set_limits(struct mddev *mddev)
+ 	int err;
+ 
+ 	md_init_stacking_limits(&lim);
++	lim.features |= BLK_FEAT_NOWAIT;
+ 	lim.max_hw_sectors = mddev->chunk_sectors;
+ 	lim.max_write_zeroes_sectors = mddev->chunk_sectors;
+ 	lim.io_min = mddev->chunk_sectors << 9;
+diff --git a/drivers/md/md.c b/drivers/md/md.c
+index e54fe6f3319a..64b0f61f4183 100644
+--- a/drivers/md/md.c
++++ b/drivers/md/md.c
+@@ -5929,7 +5929,7 @@ void md_init_stacking_limits(struct queue_limits *lim)
+ {
+ 	blk_set_stacking_limits(lim);
+ 	lim->features = BLK_FEAT_WRITE_CACHE | BLK_FEAT_FUA |
+-			BLK_FEAT_IO_STAT | BLK_FEAT_NOWAIT;
++			BLK_FEAT_IO_STAT;
+ }
+ EXPORT_SYMBOL_GPL(md_init_stacking_limits);
+ 
+diff --git a/drivers/md/raid0.c b/drivers/md/raid0.c
+index efff5c4629c1..d11d510e5ac1 100644
+--- a/drivers/md/raid0.c
++++ b/drivers/md/raid0.c
+@@ -382,6 +382,7 @@ static int raid0_set_limits(struct mddev *mddev)
+ 	int err;
+ 
+ 	md_init_stacking_limits(&lim);
++	lim.features |= BLK_FEAT_NOWAIT;
+ 	lim.max_hw_sectors = mddev->chunk_sectors;
+ 	lim.max_write_zeroes_sectors = mddev->chunk_sectors;
+ 	lim.io_min = mddev->chunk_sectors << 9;
+-- 
+2.53.0
+

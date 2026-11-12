@@ -1,0 +1,50 @@
+From ed446e8aa894883c08892cfee69782fdf8f6c3ca Mon Sep 17 00:00:00 2001
+From: leixiang <leixiang@kylinos.cn>
+Date: Mon, 22 Jun 2026 15:51:01 +0800
+Subject: [PATCH] KVM: x86: Nullify irqfd->producer if updating IRTE for bypass fails
+
+[ Upstream commit ed446e8aa894883c08892cfee69782fdf8f6c3ca ]
+
+Nullify irqfd->producer if updating the IRTE for bypass fails, as leaving a
+dangling pointer will result in a use-after-free if the irqfd is reachable
+through KVM's routing, but the producer is freed separately.  E.g. for VFIO
+PCI, the producer is embedded in struct "vfio_pci_irq_ctx" and freed when
+the vector is disabled, which can happen independent of routing updates.
+
+Fixes: 77e1b8332d1d ("KVM: x86: Decouple device assignment from IRQ bypass")
+Cc: stable@vger.kernel.org
+Signed-off-by: leixiang <leixiang@kylinos.cn>
+Link: https://patch.msgid.link/1782119051448443.14545.seg@mailgw.kylinos.cn
+[sean: drop PPC change, massage changelog]
+Signed-off-by: Sean Christopherson <seanjc@google.com>
+[Shivani: Backported for CVE-2026-72283. In v6.12
+  kvm_arch_irq_bypass_add_producer() lives in arch/x86/kvm/x86.c instead
+  of arch/x86/kvm/irq.c and has no nr_possible_bypass_irqs accounting, so
+  irqfd->producer = NULL is added to its existing pi_update_irte() failure
+  branch. The Fixes: commit is not in v6.12, but v6.12 also sets
+  irqfd->producer before the IRTE update and leaves it dangling when the
+  update fails.]
+Signed-off-by: Shivani Agarwal <shivani.agarwal@broadcom.com>
+---
+ arch/x86/kvm/x86.c |    4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+
+diff --git a/arch/x86/kvm/x86.c b/arch/x86/kvm/x86.c
+index 68599667907c..67e4499817f3 100644
+--- a/arch/x86/kvm/x86.c
++++ b/arch/x86/kvm/x86.c
+@@ -12799,8 +12799,10 @@ int kvm_arch_irq_bypass_add_producer(struct irq_bypass_consumer *cons,
+ 
+ 	ret = kvm_x86_call(pi_update_irte)(irqfd->kvm,
+ 					   prod->irq, irqfd->gsi, 1);
+-	if (ret)
++	if (ret) {
+ 		kvm_arch_end_assignment(irqfd->kvm);
++		irqfd->producer = NULL;
++	}
+ 
+ 	spin_unlock_irq(&kvm->irqfds.lock);
+ 
+-- 
+2.53.0
+

@@ -42,3 +42,12 @@ Patch3122: 0001-net-ipv6-keep-room-for-the-mac-header-in-dst_dev_ove.patch
 Patch3123: 0001-wifi-mac80211-fix-slab-out-of-bounds-read-in-ieee802.patch
 # Fixes CVE-2026-92500
 Patch3125: 0001-ext4-use-fsdata-to-track-inline-data-write-state-and.patch
+# BEGIN CVE-2026-72283
+Patch3126: 0001-KVM-x86-Nullify-irqfd-producer-if-updating-IRTE-for.patch
+# END CVE-2026-72283
+# BEGIN CVE-2026-90317
+Patch3127: 0001-bpf-Invalidate-RCU-pointers-after-final-spin-unlock.patch
+# END CVE-2026-90317
+# BEGIN CVE-2026-90401
+Patch3128: 0001-md-remove-REQ_NOWAIT-support-from-raid1-10-456.patch
+# END CVE-2026-90401

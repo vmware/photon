@@ -1,0 +1,71 @@
+From 180c7000712db77063b3a26f4c97e7dd9038f449 Mon Sep 17 00:00:00 2001
+From: Ning Ding <dingning04@gmail.com>
+Date: Mon, 3 Aug 2026 04:26:08 -0700
+Subject: [PATCH] bpf: Invalidate RCU pointers after final spin unlock
+
+[ Upstream commit 180c7000712db77063b3a26f4c97e7dd9038f449 ]
+
+In a sleepable BPF program, a spin lock can provide the only RCU protection
+for a kptr. The final bpf_spin_unlock() ends that protection, but the
+verifier leaves the pointer valid. Another CPU can then free the object
+before the pointer is used. A capability-limited runtime PoC triggered a
+task_struct use-after-free in __bpf_get_task_stack().
+
+Record whether the program is in an RCU-protected context before releasing
+the lock. Invalidate RCU-protected pointers only when the unlock leaves the
+final such context. This preserves valid pointers in non-sleepable programs
+and inside an explicit RCU read-side section.
+
+Fixes: 5861d1e8dbc4 ("bpf: Allow bpf_spin_{lock,unlock} in sleepable progs")
+Assisted-by: Codex:gpt-5.6-sol
+Assisted-by: ChatGPT:GPT-5.6-Pro
+Signed-off-by: Ning Ding <dingning04@gmail.com>
+Link: https://lore.kernel.org/bpf/20260803112615.3362122-2-dingning04@gmail.com
+Signed-off-by: Kumar Kartikeya Dwivedi <memxor@gmail.com>
+[Shivani: Backported for CVE-2026-90317. v6.12 tracks a single lock in
+  cur->active_lock and has no release_lock_state() or
+  invalidate_rcu_protected_refs(). in_rcu_cs() is therefore sampled before
+  active_lock is cleared, and MEM_RCU registers are converted to
+  PTR_UNTRUSTED inline with the same loop used for bpf_rcu_read_unlock()
+  in check_kfunc_call(), as in the 6.18.y backport.]
+Signed-off-by: Shivani Agarwal <shivani.agarwal@broadcom.com>
+---
+ kernel/bpf/verifier.c |   13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/kernel/bpf/verifier.c b/kernel/bpf/verifier.c
+index ecd8595bd545..d84d5d6c52db 100644
+--- a/kernel/bpf/verifier.c
++++ b/kernel/bpf/verifier.c
+@@ -8090,6 +8090,10 @@ static int process_spin_lock(struct bpf_verifier_env *env, int regno,
+ 			cur->active_lock.ptr = btf;
+ 		cur->active_lock.id = reg->id;
+ 	} else {
++		u32 clear_mask = (1 << STACK_SPILL) | (1 << STACK_ITER);
++		struct bpf_func_state *state;
++		struct bpf_reg_state *rcu_reg;
++		bool was_in_rcu_cs;
+ 		void *ptr;
+ 
+ 		if (map)
+@@ -8109,8 +8113,17 @@ static int process_spin_lock(struct bpf_verifier_env *env, int regno,
+ 
+ 		invalidate_non_owning_refs(env);
+ 
++		was_in_rcu_cs = in_rcu_cs(env);
+ 		cur->active_lock.ptr = NULL;
+ 		cur->active_lock.id = 0;
++		if (was_in_rcu_cs && !in_rcu_cs(env)) {
++			bpf_for_each_reg_in_vstate_mask(env->cur_state, state, rcu_reg, clear_mask, ({
++				if (rcu_reg->type & MEM_RCU) {
++					rcu_reg->type &= ~(MEM_RCU | PTR_MAYBE_NULL);
++					rcu_reg->type |= PTR_UNTRUSTED;
++				}
++			}));
++		}
+ 	}
+ 	return 0;
+ }
+-- 
+2.53.0
+
