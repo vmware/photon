@@ -57,3 +57,20 @@ Patch3130: 0002-KVM-arm64-Mark-set_sysreg_masks-as-inline-to-avoid-b.patch
 Patch3131: 0003-KVM-arm64-nv-Return-correct-RES0-bits-for-FGT-regist.patch
 Patch3132: 0004-KVM-arm64-Correctly-cap-ZCR_EL2-provided-by-a-guest-.patch
 # END CVE-2026-63941
+# BEGIN CVE-2026-98376
+Patch3133: 0001-bpf-Use-array_map_meta_equal-for-percpu-array-inner-.patch
+# END CVE-2026-98376
+# BEGIN CVE-2026-80542
+Patch3134: 0001-drm-amd-display-Fix-NULL-pointer-dereference-in-amdg.patch
+# END CVE-2026-80542
+# BEGIN CVE-2026-98284
+Patch3135: 0001-netlink-do-not-free-nlk-groups-while-lockless-reader.patch
+# END CVE-2026-98284
+# BEGIN CVE-2026-89632
+Patch3136: 0001-smb-client-fix-use-before-check-of-ReparseDataLength.patch
+# END CVE-2026-89632
+# BEGIN CVE-2026-98330
+Patch3137: 0001-wifi-cfg80211-restore-netns_immutable-on-failures.patch
+Patch3138: 0002-wifi-cfg80211-undo-netns-switch-if-renaming-the-wiph.patch
+Patch3139: 0003-wifi-cfg80211-get-the-wiphy-out-of-a-dying-network-n.patch
+# END CVE-2026-98330

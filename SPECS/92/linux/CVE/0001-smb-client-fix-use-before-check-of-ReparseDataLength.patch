@@ -1,0 +1,66 @@
+From 3c8e9dc2fd80a2d3be9b89a9c00ce3501500dcc5 Mon Sep 17 00:00:00 2001
+From: Frank Sorenson <sorenson@redhat.com>
+Date: Mon, 17 Aug 2026 12:16:57 -0500
+Subject: [PATCH] smb: client: fix use-before-check of ReparseDataLength in
+ reparse_buf_ptr()
+
+[ Upstream commit 05f78e6cf34ea3a285053bd5999e08e8ac298bd5 ]
+
+reparse_buf_ptr() reads buf->ReparseDataLength before checking that
+count covers the full fixed header:
+
+    buf = (struct reparse_data_buffer *)((u8 *)io + off);
+    len = sizeof(*buf);                          /* 8 bytes */
+    rdlen = le16_to_cpu(buf->ReparseDataLength); /* offset 4, 2 bytes */
+
+    if (count < len || count < rdlen + len)      /* check comes after */
+
+struct reparse_data_buffer has ReparseDataLength at offset 4.  If a
+server returns OutputCount < 6, the read at offset 4-5 reaches past
+the end of the received data.  The off+count bounds against iov_len
+were already validated, but that does not protect against count being
+smaller than sizeof(*buf).
+
+Split the check: verify count >= sizeof(*buf) before reading
+ReparseDataLength, then verify count covers the data region.
+
+Fixes: a158bb66b137 ("smb: client: optimise reparse point querying")
+Cc: stable@vger.kernel.org
+Signed-off-by: Frank Sorenson <sorenson@redhat.com>
+Signed-off-by: Namjae Jeon <linkinjeon@kernel.org>
+Signed-off-by: Paulo Alcantara <pc@manguebit.org>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
+---
+ fs/smb/client/smb2inode.c | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/fs/smb/client/smb2inode.c b/fs/smb/client/smb2inode.c
+index f0fcecfaa2b1..faffca1da310 100644
+--- a/fs/smb/client/smb2inode.c
++++ b/fs/smb/client/smb2inode.c
+@@ -30,7 +30,7 @@ static struct reparse_data_buffer *reparse_buf_ptr(struct kvec *iov)
+ {
+ 	struct reparse_data_buffer *buf;
+ 	struct smb2_ioctl_rsp *io = iov->iov_base;
+-	u32 off, count, len;
++	u32 off, count, len, rdlen;
+ 
+ 	count = le32_to_cpu(io->OutputCount);
+ 	off = le32_to_cpu(io->OutputOffset);
+@@ -39,7 +39,11 @@ static struct reparse_data_buffer *reparse_buf_ptr(struct kvec *iov)
+ 
+ 	buf = (struct reparse_data_buffer *)((u8 *)io + off);
+ 	len = sizeof(*buf);
+-	if (count < len || count < le16_to_cpu(buf->ReparseDataLength) + len)
++	if (count < len)
++		return ERR_PTR(-EIO);
++
++	rdlen = le16_to_cpu(buf->ReparseDataLength);
++	if (count < rdlen + len)
+ 		return ERR_PTR(-EIO);
+ 	return buf;
+ }
+-- 
+2.53.0
+

@@ -1,0 +1,43 @@
+From a5b9e99c2a63ddce4b37de4e594965048a5572a3 Mon Sep 17 00:00:00 2001
+From: Johannes Berg <johannes.berg@intel.com>
+Date: Fri, 4 Sep 2026 17:01:59 +0200
+Subject: [PATCH] wifi: cfg80211: restore netns_immutable on failures
+
+[ Upstream commit eeee52cfd1d639774c9812e8890631404a057dd2 ]
+
+Switching a wiphy's netns has to clear netns_immutable before moving
+interfaces, but then if any of the interfaces fails to move, it gets
+netns_immutable cleared forever. Then userspace can move it by itself,
+breaking the assumption that they all move together.
+
+Fix the order here and always reset netns_immutable after attempting
+the move.
+
+Assisted-by: LLM
+Fixes: 463d018323851 ("cfg80211: make aware of net namespaces")
+Link: https://patch.msgid.link/20260904170220.7ea88157dcbc.Id868585a790be8b9ece9b39b0db464a5963faaf3@changeid
+Signed-off-by: Johannes Berg <johannes.berg@intel.com>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
+---
+ net/wireless/core.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/net/wireless/core.c b/net/wireless/core.c
+index a0c0de494842..6fc5427704d3 100644
+--- a/net/wireless/core.c
++++ b/net/wireless/core.c
+@@ -167,9 +167,9 @@ int cfg80211_switch_netns(struct cfg80211_registered_device *rdev,
+ 			continue;
+ 		wdev->netdev->netns_immutable = false;
+ 		err = dev_change_net_namespace(wdev->netdev, net, "wlan%d");
++		wdev->netdev->netns_immutable = true;
+ 		if (err)
+ 			break;
+-		wdev->netdev->netns_immutable = true;
+ 	}
+ 
+ 	if (err) {
+-- 
+2.53.0
+
