@@ -1,9 +1,9 @@
-%global build_if %{photon_subrelease} >= 91
+%global build_if %{photon_subrelease} >= 93
 
 Summary:        Programmable completion for Bash
 Name:           bash-completion
 Version:        2.17.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 URL:            https://github.com/scop/bash-completion
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -53,7 +53,8 @@ autoreconf -vif
 rm %{buildroot}%{_datadir}/%{name}/completions/{cowsay,cowthink} \
    %{buildroot}%{_datadir}/%{name}/completions/makepkg \
    %{buildroot}%{_datadir}/%{name}/completions/prelink \
-   %{buildroot}%{_datadir}/%{name}/completions/javaws
+   %{buildroot}%{_datadir}/%{name}/completions/javaws \
+   %{buildroot}%{_datadir}/%{name}/completions/interdiff
 
 %if 0%{?with_check}
 %check
@@ -75,6 +76,9 @@ rm -rf %{buildroot}/*
 %{_datadir}/pkgconfig/%{name}.pc
 
 %changelog
+* Thu Nov 19 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 2.17.0-4
+- Build for subrelease >= 93
+- Don't package interdiff completions
 * Wed May 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.17.0-3
 - Build for subrelease >= 91
 * Tue Mar 10 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 2.17.0-2

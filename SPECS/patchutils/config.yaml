@@ -1,0 +1,49 @@
+sources:
+- archive: patchutils-0.4.5.tar.xz
+  archive_type: upstream
+  archive_sha512sum: 403f2c06523f4ca5983ec669b97a5d0d3ce33d0f7cfb1d7b312357840ecd5c865ef76b11b394a5396fad859ad4693740ebe91790b9a1da9c20144c4f269c4560
+  name: "patchutils-0.4.5"
+  version: 0.4.5
+  url: https://github.com/twaugh/patchutils/releases/download/0.4.5/patchutils-0.4.5.tar.xz
+  repo_url: https://github.com/twaugh/patchutils
+  commit_id: 2e12f6596e073329dbdd222c1c7704c5317eed9a
+  skip_list: []
+  missing: [
+    .gitattributes, .github, .gitignore, 00gnulib.m4, INSTALL, Makefile.am, Makefile.in,
+    NEWS.0.2.x, _Noreturn.h, absolute-header.m4, aclocal.m4, alloca.in.h, alloca.m4,
+    arg-nonnull.h, assert.in.h, assert_h.m4, basename-lgpl.c, basename-lgpl.h, build-to-host.m4,
+    c++defs.h, c-bool.m4, cloexec.c, cloexec.h, close.c, close.m4, codeset.m4, combinediff.1,
+    compile, config.guess, config.h.in, config.sub, configure, dehtmldiff.1, depcomp,
+    double-slash-root.m4, dup2.c, dup2.m4, editdiff.1, errno.in.h, errno_h.m4, error.c,
+    error.in.h, error.m4, error_h.m4, espdiff.1, extensions-aix.m4, extensions.m4,
+    extern-inline.m4, fcntl-o.m4, fcntl.c, fcntl.in.h, fcntl.m4, fcntl_h.m4, fd-hook.c,
+    fd-hook.h, filename.h, filterdiff.1, fixcvsdiff.1, flipdiff.1, fseterr.c, fseterr.h,
+    fseterr.m4, fstat.c, fstat.m4, getdelim.c, getdelim.m4, getdtablesize.c, getdtablesize.m4,
+    getline.c, getline.m4, getprogname.c, getprogname.h, getprogname.m4, gettext.h, gettext_h.m4,
+    git-lsdiff-complex, gitdiff.1, gitdiffview.1, gitshow.1, gitshowview.1, gnulib-common.m4,
+    gnulib-comp.m4, gnulib-i18n.m4, gnulib-update.sh, grepdiff-pcre2-extended, grepdiff.1, idx.h,
+    include_next.m4, install-sh, interdiff.1, intprops-internal.h, intprops.h, largefile.m4,
+    limits-h.m4, limits.in.h, locale-en.m4, locale.in.h, locale_h.m4, lsdiff.1, lstat.c,
+    lstat.m4, malloc.m4, malloca.c, malloca.h, malloca.m4, missing, mode_t.m4, msvc-inval.c,
+    msvc-inval.h, msvc-inval.m4, msvc-nothrow.c, msvc-nothrow.h, msvc-nothrow.m4, multiarch.m4,
+    musl.m4, off64_t.m4, off_t.m4, open-cloexec.m4, open-slash.m4, open.c, open.m4,
+    patchutils.spec, patchview.1, pathmax.h, pathmax.m4, recountdiff.1, rediff.1, result5,
+    splitdiff.1, ssize_t.m4, stat-time.c, stat-time.h, stat-time.m4, stat-w32.c, stat-w32.h,
+    stat.c, stat.m4, stdckdint.in.h, stdckdint_h.m4, stddef.in.h, stddef_h.m4, stdint.in.h,
+    stdint.m4, stdio-consolesafe.c, stdio-impl.h, stdio-read.c, stdio-write.c, stdio.in.h,
+    stdio_h.m4, stdlib.c, stdlib.in.h, stdlib_h.m4, strerror-override.c, strerror-override.h,
+    strerror.c, strerror.m4, string.c, string.in.h, string_h.m4, stringeq.m4, svndiff.1,
+    svndiffview.1, sys_socket_h.m4, sys_stat.in.h, sys_stat_h.m4, sys_types.in.h, sys_types_h.m4,
+    test-driver, time.in.h, time_h.m4, unistd.c, unistd.in.h, unistd_h.m4, unwrapdiff.1,
+    verify.h, warn-on-use.h, warn-on-use.m4, wint_t.m4, xalloc-oversized.h, zzgnulib.m4
+  ]
+  spdx:
+    package:
+      detailed_description: 'Patchutils is a small collection of programs that operate
+        on patch files. It includes filterdiff, interdiff, combinediff, lsdiff, grepdiff,
+        fixcvsdiff, rediff, recountdiff, splitdiff, unwrapdiff and editdiff. '
+      home_page: http://cyberelk.net/tim/software/patchutils
+      license_concluded: GPL-2.0-or-later
+      license_declared: GPL-2.0-or-later
+      short_summary: A collection of programs for manipulating patch files
+      supplier: 'Organization: Broadcom, Inc.'
