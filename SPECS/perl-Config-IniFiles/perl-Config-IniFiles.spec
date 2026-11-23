@@ -4,7 +4,7 @@
 Summary:        A module for reading .ini-style configuration files
 Name:           perl-Config-IniFiles
 Version:        3.000003
-Release:        5%{?dist}
+Release:        6%{?dist}
 Group:          Development/Libraries
 URL:            http://search.cpan.org/dist/Config-IniFiles/
 Source0:        https://cpan.metacpan.org/authors/id/S/SH/SHLOMIF/Config-IniFiles-%{version}.tar.gz
@@ -17,7 +17,6 @@ BuildArch:      noarch
 BuildRequires:  perl >= 5.42.2
 Requires:       perl >= 5.42.2
 BuildRequires:  perl-List-MoreUtils
-BuildRequires:  perl-Module-Build
 Requires:       perl-List-MoreUtils
 
 %description
@@ -57,6 +56,8 @@ make %{?_smp_mflags} test
 %{_mandir}/man3/*
 
 %changelog
+* Mon Nov 30 2026 Dweep Advani <dweep.advani@broadcom.com> 3.000003-6
+- Deprecate perl-Module-Build
 * Wed Apr 08 2026 Dweep Advani <dweep.advani@broadcom.com> 3.000003-5
 - Release bump for perl 5.42.2 version upgrade
 * Wed Jun 11 2025 Dweep Advani <dweep.advani@broadcom.com> 3.000003-4
