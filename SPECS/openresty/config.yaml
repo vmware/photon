@@ -1,18 +1,18 @@
 sources:
-- archive: openresty-1.21.4.3.tar.gz
-  archive_sha512sum: dd0f36a367177a2d03378abf7995bad466965705fb549fa1f2a3bfc1cf5ba153de2849f789a718e1a4abb85996fde90f79f7f7571677ec32ee596aa076261c52
+- archive: openresty-1.31.8.1.tar.gz
+  archive_sha512sum: e3489d32a5bf4b0f9676c08b54867c9eaaeee3047ab431ad33be8f5810c6668eac2125417b15770556c320aaf9aff149b51551c6d7c8afd30af9ffa5a6841385
   skip_validation: true
   license_manual_review:
   - file_paths:
-    - openresty-1.21.4.3/bundle/opm-0.0.7/bin/opm
-    sha256sum: e190a396bcb82891b8df94f106d8e7911fe595432a4af6305179e0897e3dfb50
+    - openresty-1.31.8.1/bundle/opm-0.0.12/bin/opm
+    sha256sum: 2dfef517a1cd8fb03463122124cf0e93eb60e21d93d192319cba978a0ebe67ec
     spdx_exp: ''
   - file_paths:
-    - openresty-1.21.4.3/bundle/pod/opm-0.0.7/opm-0.0.7.pod
-    sha256sum: 163828894b196a9e0487669e3836d10c46207f75d6e614763f61d0409b7d1701
+    - openresty-1.31.8.1/bundle/pod/opm-0.0.12/opm-0.0.12.pod
+    sha256sum: 1d8332fb8ebbbcf901c73c8c09b1a43d1fe16b1619a0d463d0d0f3bc5175a795
     spdx_exp: ''
   - file_paths:
-    - openresty-1.21.4.3/bundle/pod/opm-0.0.7/web.docs.md.docs.pod
+    - openresty-1.31.8.1/bundle/pod/opm-0.0.12/web.docs.md.docs.pod
     sha256sum: 708968ab64ade8240998447264774e89f2359a0ecddc38ee493ad76aa3abe3c5
     spdx_exp: ''
   spdx:
@@ -30,17 +30,11 @@ sources:
         web applications that are capable to handle 10K ~ 1000K+ connections in a
         single box. '
       home_page: https://openresty.org/en
-      license_concluded: (BSD-2-Clause OR GPL-2.0-only) AND Artistic-2.0 AND BSD-1-Clause
-        AND BSD-2-Clause AND BSD-2-Clause-Views AND BSD-3-Clause AND CC-BY-4.0 AND
-        CC-BY-NC-4.0 AND CC-BY-NC-ND-4.0 AND CC-BY-NC-SA-4.0 AND CC-BY-ND-4.0 AND
-        CC-BY-SA-4.0 AND CDDL-1.0 AND EPL-1.0 AND GPL-1.0-or-later AND GPL-2.0-only
-        AND GPL-3.0-only AND LGPL-2.0-or-later AND MIT AND MPL-2.0 AND OpenSSL AND
-        OpenSSL-standalone AND SSLeay-standalone AND Zlib AND dtoa
-      license_declared: (BSD-2-Clause OR GPL-2.0-only) AND Artistic-2.0 AND BSD-1-Clause
-        AND BSD-2-Clause AND BSD-2-Clause-Views AND BSD-3-Clause AND CC-BY-4.0 AND
-        CC-BY-NC-4.0 AND CC-BY-NC-ND-4.0 AND CC-BY-NC-SA-4.0 AND CC-BY-ND-4.0 AND
-        CC-BY-SA-4.0 AND CDDL-1.0 AND EPL-1.0 AND GPL-1.0-or-later AND GPL-2.0-only
-        AND GPL-3.0-only AND LGPL-2.0-or-later AND MIT AND MPL-2.0 AND OpenSSL AND
-        OpenSSL-standalone AND SSLeay-standalone AND Zlib AND dtoa
+      license_concluded: (BSD-2-Clause OR GPL-2.0-only) AND BSD-1-Clause AND BSD-2-Clause AND
+        BSD-2-Clause-Views AND BSD-3-Clause AND GPL-1.0-or-later AND GPL-2.0-only AND
+        MIT AND OpenSSL AND OpenSSL-standalone AND SSLeay-standalone AND Zlib AND dtoa
+      license_declared: (BSD-2-Clause OR GPL-2.0-only) AND BSD-1-Clause AND BSD-2-Clause AND
+        BSD-2-Clause-Views AND BSD-3-Clause AND GPL-1.0-or-later AND GPL-2.0-only AND
+        MIT AND OpenSSL AND OpenSSL-standalone AND SSLeay-standalone AND Zlib AND dtoa
       short_summary: A Fast and Scalable Web Platform by Extending NGINX with Lua
       supplier: 'Organization: Broadcom, Inc.'

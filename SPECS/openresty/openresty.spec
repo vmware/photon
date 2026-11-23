@@ -1,3 +1,5 @@
+%global build_if %{photon_subrelease} >= 92
+
 # References for writing this spec:
 # https://github.com/openresty/openresty-packaging/blob/master/rpm/SPECS/openresty.spec
 # https://aur.archlinux.org/cgit/aur.git/tree/?h=openresty
@@ -9,8 +11,8 @@
 
 Summary:        A Fast and Scalable Web Platform by Extending NGINX with Lua
 Name:           openresty
-Version:        1.21.4.3
-Release:        6%{?dist}
+Version:        1.31.8.1
+Release:        1%{?dist}
 URL:            https://openresty.org/en
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -24,13 +26,12 @@ Source3:        %{name}.sysusers
 
 Source4: license.txt
 %include %{SOURCE4}
-Patch0:         CVE-2022-41741-and-CVE-2022-41742-nginx.patch
 
 AutoReqProv:    no
 
 BuildRequires:  gcc
 BuildRequires:  openssl-devel
-BuildRequires:  pcre-devel
+BuildRequires:  pcre2-devel
 BuildRequires:  readline-devel
 BuildRequires:  zlib-devel
 BuildRequires:  systemd-devel
@@ -38,7 +39,7 @@ BuildRequires:  perl
 BuildRequires:  lua-devel
 
 Requires:       openssl
-Requires:       pcre
+Requires:       pcre2
 Requires:       zlib
 Requires:       systemd
 Requires:       perl
@@ -223,6 +224,12 @@ rm -rf %{buildroot}
 %{orprefix}/resty.index
 
 %changelog
+* Mon Nov 23 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 1.31.8.1-1
+- Upgrade to v1.31.8.1
+- Drop CVE-2022-41741 and CVE-2022-41742 patch, fixed in the bundled nginx 1.31.8
+- Build only for subrelease 92 and above, 90 and 91 keep 1.21.4.3 in SPECS/91/openresty
+- Build with pcre2 (pcre2-devel/pcre2) like the nginx package, PCRE1 is end of life
+- Configs that use "ssl on;" fail to load, nginx removed it, use "listen ... ssl" instead
 * Fri Apr 17 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.21.4.3-6
 - Remove conflicts: nginx
 * Sat Aug 16 2025 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.21.4.3-5
