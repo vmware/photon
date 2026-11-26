@@ -1,7 +1,7 @@
 Summary:        The Kerberos newtork authentication system
 Name:           krb5
 Version:        1.17
-Release:        15%{?dist}
+Release:        16%{?dist}
 License:        MIT
 URL:            http://web.mit.edu/kerberos
 Group:          System Environment/Security
@@ -11,19 +11,8 @@ Distribution:   Photon
 Source0:        http://web.mit.edu/kerberos/www/dist/%{name}/%{version}/%{name}-%{version}.tar.gz
 %define sha512  %{name}=7462a578b936bd17f155a362dbb5d388e157a80a096549028be6c55400b11361c7f8a28e424fd5674801873651df4e694d536cae66728b7ae5e840e532358c52
 
-Patch0: krb5-CVE-2020-28196.patch
-Patch1: krb5-CVE-2021-36222.patch
-Patch2: krb5-CVE-2021-37750.patch
-%if 0%{?with_check}
-Patch3: krb5-Make-test-PKINIT-certs-work-with-OpenSSL-3.0.patch
-%endif
-Patch4: krb5-CVE-2022-42898.patch
-Patch5: CVE-2023-36054.patch
-Patch6: CVE-2024-26458.patch
-Patch7: CVE-2024-26461.patch
-Patch8: CVE-2024-37370-37371.patch
-Patch9: CVE-2024-3596.patch
-Patch10: CVE-2025-24528.patch
+Source1: patches.txt
+%include %{SOURCE1}
 
 Requires:       openssl
 Requires:       e2fsprogs-libs
@@ -59,17 +48,11 @@ These are the additional language files of krb5.
 
 %build
 cd src && \
-sed -e 's@\^u}@^u cols 300}@' \
+  sed -e 's@\^u}@^u cols 300}@' \
     -i tests/dejagnu/config/default.exp && \
-CPPFLAGS="-D_GNU_SOURCE" \
-autoconf
-if [ %{_host} != %{_build} ]; then
-  export krb5_cv_attr_constructor_destructor=yes,yes
-  export ac_cv_func_regcomp=yes
-  export ac_cv_printf_positional=yes
-  export ac_cv_file__etc_environment=no
-  export ac_cv_file__etc_TIMEZONE=no
-fi
+  CPPFLAGS="-D_GNU_SOURCE" \
+  autoconf
+
 %configure \
         --with-system-et         \
         --with-system-ss         \
@@ -83,17 +66,12 @@ make %{?_smp_mflags}
 
 %install
 cd src
-[ %{buildroot} != "/" ] && rm -rf %{buildroot}/*
 make install DESTDIR=%{buildroot} %{?_smp_mflags}
 find %{buildroot}%{_libdir} -name '*.la' -delete
 for LIBRARY in gssapi_krb5 gssrpc k5crypto kadm5clnt kadm5srv \
                kdb5 krad krb5 krb5support verto ; do
-    chmod -v 755 %{buildroot}/%{_libdir}/lib$LIBRARY.so
+  chmod -v 755 %{buildroot}%{_libdir}/lib$LIBRARY.so
 done
-
-ln -sfv %{buildroot}%{_libdir}/libkrb5.so.3.3        %{_libdir}/libkrb5.so
-ln -sfv %{buildroot}%{_libdir}/libk5crypto.so.3.1    %{_libdir}/libk5crypto.so
-ln -sfv %{buildroot}%{_libdir}/libkrb5support.so.0.1 %{_libdir}/libkrb5support.so
 
 mv -v %{buildroot}/%{_bindir}/ksu /bin
 chmod -v 755 /bin/ksu
@@ -145,6 +123,8 @@ rm -rf %{buildroot}/*
 %{_datarootdir}/locale/*
 
 %changelog
+* Thu Nov 26 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.17-16
+- Security fixes
 * Thu Oct 16 2025 Harinadh Dommaraju <Harinadh.Dommaraju@broadcom.com> 1.17-15
 - Fix for CVE-2025-24528
 * Mon Jun 23 2025 Mukul Sikka <mukul.sikka@broadcom.com> 1.17-14
