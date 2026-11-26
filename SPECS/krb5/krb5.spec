@@ -3,7 +3,7 @@
 Summary:        The Kerberos newtork authentication system
 Name:           krb5
 Version:        1.20.2
-Release:        16%{?dist}
+Release:        17%{?dist}
 URL:            http://web.mit.edu/kerberos
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -14,18 +14,8 @@ Source0: http://web.mit.edu/kerberos/www/dist/%{name}/%{minor_ver}/%{name}-%{ver
 Source1: license.txt
 %include %{SOURCE1}
 
-Patch0: CVE-2024-26458.patch
-Patch1: CVE-2024-26461.patch
-Patch2: CVE-2024-26462.patch
-Patch3: CVE-2024-37370-37371.patch
-Patch4: CVE-2024-3596.patch
-Patch5: CVE-2025-24528.patch
-%if 0%{photon_subrelease} >= 91
-Patch6: 0001-Fix-strchr-conformance-to-C23.patch
-%endif
-Patch7: CVE-2026-11850.patch
-Patch8: CVE-2026-40355-40356.patch
-Patch9: CVE-2026-71199.patch
+Source2: patches.txt
+%include %{SOURCE2}
 
 Requires:       openssl-libs
 Requires:       e2fsprogs-libs
@@ -140,6 +130,8 @@ rm -rf %{buildroot}/*
 %{_datadir}/man/man5/.k5login.5.gz
 
 %changelog
+* Thu Nov 26 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.20.2-17
+- Security fixes
 * Wed Nov 25 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.20.2-16
 - Fix CVE-2026-71199
 * Wed Jul 22 2026 Harinadh Dommaraju <harinadh.dommaraju@broadcom.com> 1.20.2-15

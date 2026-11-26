@@ -1,0 +1,33 @@
+Patch0:  CVE-2024-26458.patch
+Patch1:  CVE-2024-26461.patch
+Patch2:  CVE-2024-26462.patch
+Patch3:  CVE-2024-37370-37371.patch
+Patch4:  CVE-2024-3596.patch
+Patch5:  CVE-2025-24528.patch
+%if 0%{photon_subrelease} >= 91
+Patch6: 0001-Fix-strchr-conformance-to-C23.patch
+%endif
+Patch7:  CVE-2026-11850.patch
+Patch8:  CVE-2026-40355-40356.patch
+Patch9:  CVE-2026-71199.patch
+Patch10: CVE-2026-107708.patch
+Patch11: CVE-2026-107778.patch
+Patch12: CVE-2026-107778-post1.patch
+Patch13: CVE-2026-118380.patch
+Patch14: CVE-2026-112319.patch
+Patch15: CVE-2026-112321.patch
+Patch16: CVE-2026-71200.patch
+Patch17: CVE-2026-107364.patch
+Patch18: CVE-2026-107884.patch
+Patch19: CVE-2026-112314.patch
+Patch20: CVE-2026-112315.patch
+Patch21: CVE-2026-112316.patch
+Patch22: CVE-2026-112317.patch
+Patch23: CVE-2026-112318.patch
+Patch24: CVE-2026-112319-post1.patch
+Patch25: CVE-2026-112320.patch
+Patch26: CVE-2026-112322_CVE-2026-112323.patch
+Patch27: CVE-2026-112322_CVE-2026-112323-post1.patch
+Patch28: CVE-2026-119079.patch
+Patch29: CVE-2025-3576.patch
+Patch30: CVE-2025-3576-post1.patch
