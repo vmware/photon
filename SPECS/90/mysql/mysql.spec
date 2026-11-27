@@ -2,7 +2,7 @@
 
 Summary:        MySQL.
 Name:           mysql
-Version:        8.4.13
+Version:        8.4.13.1
 Release:        0.0.1%{?dist}
 Group:          Applications/Databases
 Vendor:         VMware, Inc.
@@ -185,6 +185,8 @@ fi
 %defattr(-,root,root)
 
 %changelog
+* Fri Nov 27 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 8.4.13.1-0.0.1
+- Upgrade to v8.4.13.1
 * Tue Oct 27 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 8.4.13-0.0.1
 - Upgrade to v8.4.13
 * Fri Jul 31 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 8.4.10-0.1
