@@ -9,7 +9,7 @@ Name:           python3-pip
 # if you make any security fix in this package, package the whl files
 # python3.spec without miss
 Version:        26.2.1
-Release:        1%{?dist}
+Release:        1.u1%{?dist}
 Group:          Development/Languages/Python
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -54,6 +54,10 @@ A Python wheel of pip to use with venv.
 %prep
 %autosetup -p1 -n %{srcname}-%{version}
 
+# Drop the vendored (stale) certifi CA bundle. dummy-certifi.patch already makes
+# pip._vendor.certifi use the system bundle, so cacert.pem is unused.
+rm -f src/pip/_vendor/certifi/cacert.pem
+
 %build
 export PYTHONPATH=./src/
 %{pyproject_wheel}
@@ -87,6 +91,8 @@ rm -rf %{buildroot}
 %{python_wheel_dir}/%{python_wheel_name}
 
 %changelog
+* Fri Nov 27 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 26.2.1-1.u1
+- Remove vendored certifi cacert.pem (system CA bundle is used)
 * Mon Aug 17 2026 Prashant Singh Chauhan <prashant.singh-chauhan@broadcom.com> 26.2.1-1
 - Upgrade to 26.2.1
 * Wed Jun 17 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 26.1.1-2
