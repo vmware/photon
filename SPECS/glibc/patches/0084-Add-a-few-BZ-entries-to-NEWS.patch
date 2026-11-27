@@ -1,0 +1,90 @@
+From 81a7bd50c959234219e3ea0fb1c95183649a6ec9 Mon Sep 17 00:00:00 2001
+From: Aurelien Jarno <aurelien@aurel32.net>
+Date: Mon, 16 Nov 2026 23:13:08 +0100
+Subject: [PATCH] Add a few BZ entries to NEWS
+
+BZ 15792
+BZ 17142
+BZ 31026
+BZ 33650
+BZ 33814
+BZ 33998
+BZ 34008
+BZ 34090
+BZ 34091
+BZ 34144
+BZ 34183
+BZ 34210
+BZ 34300
+BZ 34306
+BZ 34360
+BZ 34574
+BZ 34697
+BZ 34766
+BZ 34989
+BZ 34991
+---
+ NEWS | 34 ++++++++++++++++++++++++++++++++++
+ 1 file changed, 34 insertions(+)
+
+diff --git a/NEWS b/NEWS
+index 18917d4e7d17f77ea3eec790e603d97afb25d548..c52df19d5198c35689e56f824cee746f526ed98e 100644
+--- a/NEWS
++++ b/NEWS
+@@ -14,22 +14,56 @@ Deprecated and removed features, and other changes affecting compatibility:
+ 
+ The following bugs are resolved with this release:
+ 
++ [15792] dynamic-link: [arm] ARM dynamic linker should save/restore
++   coprocessor registers
++ [17142] locale: LANGUAGE environment variable processing and directory
++   traversal
++ [31026] network: Reachable assertion in resolv_conf.c:570:
++   update_from_conf: Assertion `resolv_conf_matches (resp, conf)'
+  [33623] [ldbl-128ibm] roundl, ceill, truncl, floorl bad sign of zero
+    results
++ [33650] build: abilist.awk doesn't handle unversioned defined symbols
++ [33814] glob: wordexp with WRDE_REUSE and WRDE_APPEND may return
++   uninitialized memory
+  [33848] build: Build fails at openat2.h, redefinition of 'struct
+     open_how'
+  [33904] build: error: '__vasprintf_chk' undeclared here
++ [33998] stdio: libio: ungetwc could be used to leak data on special
++   conditions (CVE-2026-5928)
++ [34008] stdio: stdio-common: scanf %mc pattern will cause heap
++   overflow when width > 1024
++ [34090] libc: wordexp WRDE_APPEND rollback restores stale we_wordv,
++   leading to invalid free in wordfree
++ [34091] libc: wordepx: unbounded alloca (strndupa) in parse_tilde
++ [34144] libc: ld.so clobbers VFP registers during runtime linking
++ [34183] math: fma produces wrong results
++ [34210] libc: elf/tst-glibc-hwcaps-prepend-cache fails on
++   armv7a-unknown-linux-gnueabihf
++ [34300] string: Power 10 memchr clobbers v20
++ [34306] math: FAIL: math/test-narrowing-trap
++ [34360] dynamic-link: TOCTOU race condition in processing RPATH with
++   $ORIGIN DST for setuid/setgid binaries (CVE-2026-86805)
+  [34507] nptl: Pretty-printer tests FAIL instead of UNSUPPORTED when
+    cross-testing without python3 on target
+  [34509] libc: [m68k] Regression: Perl locks up after upgrading glibc
+    to 2.43
++ [34574] stdio: Buffer overflow in fopen ,ccs= argument processing
++   (CVE-2026-18374)
++ [34697] malloc: Corrupted trailing content on realloc of mmap
++   allocation but mremap failed
+  [34752] libc: <sys/pidfd.h> not protected for C++
++ [34766] malloc: Setting tcache_max >= 2^32 makes malloc read out of
++   bounds
+  [34920] math: Bug in SVE pow and powf with mixed positive and negative
+    base lanes with integer exponent
+  [34922] math: AArch64: SVE tanf returns incorrect results when another
+    lane requires scalar fallback
+  [34923] math: AArch64: SVE acosh loses accuracy near 1 depending on
+    other vector lanes
++ [34989] stdio: stdio: Wide scanf %s and %[ write an extra null byte
++   past the destination (CVE-2026-115819)
++ [34991] regex: regex: double free after partial realloc failure
++   (CVE-2026-100290)
+ 
+ Version 2.43
+ 

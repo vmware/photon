@@ -1,0 +1,27 @@
+From 1c1f5103a9a7f8e08e16b1933068f64678a627c0 Mon Sep 17 00:00:00 2001
+From: Adhemerval Zanella <adhemerval.zanella@linaro.org>
+Date: Thu, 28 May 2026 17:30:07 -0300
+Subject: [PATCH] hesiod: fix swapped arguments in service parser
+
+The port number in the service file is a decimal number followed by a
+single slash.
+
+Reviewed-by: H.J. Lu <hjl.tools@gmail.com>
+(cherry picked from commit 41e9457c53610c6c79a7e036f61de032686e9ef0)
+---
+ hesiod/nss_hesiod/hesiod-service.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/hesiod/nss_hesiod/hesiod-service.c b/hesiod/nss_hesiod/hesiod-service.c
+index 3b5c704660a580676e32c6e590627ff1572046ed..11ee302853ee69962553cdba208facc1407d4154 100644
+--- a/hesiod/nss_hesiod/hesiod-service.c
++++ b/hesiod/nss_hesiod/hesiod-service.c
+@@ -41,7 +41,7 @@ LINE_PARSER
+ ("#",
+  STRING_FIELD (result->s_name, ISSC_OR_SPACE, 1);
+  STRING_FIELD (result->s_proto, ISSC_OR_SPACE, 1);
+- INT_FIELD (result->s_port, ISSC_OR_SPACE, 10, 0, htons);
++ INT_FIELD (result->s_port, ISSC_OR_SPACE, 0, 10, htons);
+  )
+ 
+ enum nss_status

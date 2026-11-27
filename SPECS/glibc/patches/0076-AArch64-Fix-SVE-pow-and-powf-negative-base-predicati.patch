@@ -1,0 +1,62 @@
+From d02e4875b0bc8c93aa437a52b32bb7a10927052c Mon Sep 17 00:00:00 2001
+From: Pierre Blanchard <pierre.blanchard@arm.com>
+Date: Fri, 30 Oct 2026 14:14:32 +0000
+Subject: [PATCH] AArch64: Fix SVE pow and powf negative-base predication [BZ
+ #34920]
+
+Preserve positive-base lanes when checking whether exponents of
+negative bases are integers.  Otherwise, a vector containing both
+negative and positive bases returns NaN for the positive-base lanes.
+
+Co-authored-by: Dylan Fleming <Dylan.Fleming@arm.com>
+Reviewed-by: Adhemerval Zanella  <adhemerval.zanella@linaro.org>
+(cherry picked from commit 972ce192646cc300642fb73bc13e90f42ac5d15d)
+---
+ NEWS                           | 2 ++
+ sysdeps/aarch64/fpu/pow_sve.c  | 4 ++--
+ sysdeps/aarch64/fpu/powf_sve.c | 4 ++--
+ 3 files changed, 6 insertions(+), 4 deletions(-)
+
+diff --git a/NEWS b/NEWS
+index ac44b1828b5be3689b99cd9b530713a2c095f98d..e3fdff70e3f715ede3b10b8fa8f0efce9921acf1 100644
+--- a/NEWS
++++ b/NEWS
+@@ -18,6 +18,8 @@ The following bugs are resolved with this release:
+    cross-testing without python3 on target
+  [34509] libc: [m68k] Regression: Perl locks up after upgrading glibc
+    to 2.43
++ [34920] math: Bug in SVE pow and powf with mixed positive and negative
++   base lanes with integer exponent
+ 
+ Version 2.43
+ 
+diff --git a/sysdeps/aarch64/fpu/pow_sve.c b/sysdeps/aarch64/fpu/pow_sve.c
+index d1ceab5a1c158df8bdfe0b7c42d3290c3ccc28c0..29023944709bc1ae5f4de9d686f822f00342ef3d 100644
+--- a/sysdeps/aarch64/fpu/pow_sve.c
++++ b/sysdeps/aarch64/fpu/pow_sve.c
+@@ -389,8 +389,8 @@ svfloat64_t SV_NAME_D2 (pow) (svfloat64_t x, svfloat64_t y, const svbool_t pg)
+   svuint64_t vix = vix0;
+   if (__glibc_unlikely (svptest_any (pg, xisneg)))
+     {
+-      /* Determine nature of y.  */
+-      yint_or_xpos = sv_isint (xisneg, y);
++      /* Determine nature of y, preserving lanes where x isn't negative.  */
++      yint_or_xpos = svorn_z (pg, sv_isint (xisneg, y), xisneg);
+       svbool_t yisodd_xisneg = sv_isodd (xisneg, y);
+       /* ix set to abs(ix) if y is integer.  */
+       vix = svand_m (yint_or_xpos, vix0, 0x7fffffffffffffff);
+diff --git a/sysdeps/aarch64/fpu/powf_sve.c b/sysdeps/aarch64/fpu/powf_sve.c
+index 25cd8cd15ecb48898ebec5e1fc4c8eae8032da23..516d1f62b6492b8d5d3bde7f48364613da6f71bd 100644
+--- a/sysdeps/aarch64/fpu/powf_sve.c
++++ b/sysdeps/aarch64/fpu/powf_sve.c
+@@ -259,8 +259,8 @@ svfloat32_t SV_NAME_F2 (pow) (svfloat32_t x, svfloat32_t y, const svbool_t pg)
+   svuint32_t vix = vix0;
+   if (__glibc_unlikely (svptest_any (pg, xisneg)))
+     {
+-      /* Determine nature of y.  */
+-      yint_or_xpos = svisint (xisneg, y);
++      /* Determine nature of y, preserving lanes where x isn't negative.  */
++      yint_or_xpos = svorn_z (pg, svisint (xisneg, y), xisneg);
+       svbool_t yisodd_xisneg = svisodd (xisneg, y);
+       /* ix set to abs(ix) if y is integer.  */
+       vix = svand_m (yint_or_xpos, vix0, 0x7fffffff);

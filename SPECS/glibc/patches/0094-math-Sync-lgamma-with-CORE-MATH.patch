@@ -1,0 +1,57 @@
+From 531a682fe35a89f8d8447b9d4e900a87f4a8e98c Mon Sep 17 00:00:00 2001
+From: Adhemerval Zanella <adhemerval.zanella@linaro.org>
+Date: Sun, 20 Sep 2026 11:51:15 -0500
+Subject: [PATCH] math: Sync lgamma with CORE-MATH
+
+Checked on aarch64-linux-gnu.
+
+(cherry picked from commit 1555d46b08dba3a9abbcd956237108b3072f4290)
+---
+ SHARED-FILES                        | 2 +-
+ sysdeps/ieee754/dbl-64/e_lgamma_r.c | 6 +++---
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/SHARED-FILES b/SHARED-FILES
+index 07f6b8587a560d40ae03aa1858813ff2e42fc7ac..c1e62ca6657097a9ccf41da56c2949c48fb2c874 100644
+--- a/SHARED-FILES
++++ b/SHARED-FILES
+@@ -250,7 +250,7 @@ core-math:
+   sysdeps/ieee754/dbl-64/e_atanh.c
+   # src/binary64/tgamma/tgamma.c, revision 0f185e23
+   sysdeps/ieee754/dbl-64/e_gamma_r.c
+-  # src/binary64/lgamma/lgamma.c, revision 0413bb7e
++  # src/binary64/lgamma/lgamma.c, revision c537979a
+   sysdeps/ieee754/dbl-64/e_lgamma_r.c
+   # src/binary64/asinh/asinh.c, revision cd653cf7
+   sysdeps/ieee754/dbl-64/s_asinh.c
+diff --git a/sysdeps/ieee754/dbl-64/e_lgamma_r.c b/sysdeps/ieee754/dbl-64/e_lgamma_r.c
+index aab7b4d1443b9146f51b73bcf167bd4f16360ea7..ce184f046150d38e7ad54b38f2641de015db49d4 100644
+--- a/sysdeps/ieee754/dbl-64/e_lgamma_r.c
++++ b/sysdeps/ieee754/dbl-64/e_lgamma_r.c
+@@ -4,7 +4,7 @@ value.
+ Copyright (c) 2025 Alexei Sibidanov <sibid@uvic.ca>
+ 
+ The original version of this file was copied from the CORE-MATH
+-project (file src/binary64/lgamma/lgamma.c, revision 0413bb7e).
++project (file src/binary64/lgamma/lgamma.c, revision c537979a).
+ 
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+@@ -1349,7 +1349,7 @@ __ieee754_lgamma_r (double x, int *signgamp)
+ 	      z = ax - 2;
+ 	      fh = mulddd2 (z, fh, fl, &fl);
+ 	    }
+-	  eps = fabs (fh) * 8.3e-20 + 1e-24;
++	  eps = fabs (fh) * 8.7e-20 + 1e-24;
+ 	}
+       if (t >> 63)
+ 	{ // x<0 so use reflection formula
+@@ -1359,7 +1359,7 @@ __ieee754_lgamma_r (double x, int *signgamp)
+ 	  ll += sl / sh;
+ 	  fh = -sumdd (fh, fl, lh, ll, &fl);
+ 	  fl = -fl;
+-	  eps += fabs (lh) * 4e-22;
++	  eps += fabs (lh) * 8e-22;
+ 	  int64_t k = fx;
+ 	  *signgamp = 1 - 2 * (k & 1);
+ 	}

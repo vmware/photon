@@ -1,0 +1,32 @@
+From 8305f5b8fa59f8982aae3285c1e42de47722ffee Mon Sep 17 00:00:00 2001
+From: Samuel Thibault <samuel.thibault@ens-lyon.org>
+Date: Mon, 28 Sep 2026 01:23:15 +0200
+Subject: [PATCH] realloc: Fix mmap non-mremap reallocation case [BZ #34697]
+
+This case was missing copying SIZE_SZ bytes from the old allocation.
+
+Fixes commit 614cfd0f8a2820aed54f9745077c7da0e6643bac
+("malloc: Change mmap chunk layout"), which went into glibc 2.43.
+
+Checked by Wilco Dijkstra <Wilco.Dijkstra@arm.com>
+
+Resolves #34697.
+
+(cherry picked from commit 1e0512a684809e32170eae42c8f04f61126d77cc)
+---
+ malloc/malloc.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/malloc/malloc.c b/malloc/malloc.c
+index af6b4fe580d1b76b542a4eb08dd2517678f5916b..0e468ed84d9b9627e3b13d60cafb3d73bcced0c6 100644
+--- a/malloc/malloc.c
++++ b/malloc/malloc.c
+@@ -3459,7 +3459,7 @@ __libc_realloc (void *oldmem, size_t bytes)
+       if (newmem == NULL)
+         return NULL;              /* propagate failure */
+ 
+-      memcpy (newmem, oldmem, oldsize - CHUNK_HDR_SZ);
++      memcpy (newmem, oldmem, usable);
+       munmap_chunk (oldp);
+       return newmem;
+     }

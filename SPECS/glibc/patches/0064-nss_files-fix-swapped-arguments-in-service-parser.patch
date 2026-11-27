@@ -1,0 +1,26 @@
+From 0770e8b07c9ffb7bec25a592e9b5a4b2481276ff Mon Sep 17 00:00:00 2001
+From: Andreas Schwab <schwab@suse.de>
+Date: Tue, 19 May 2026 11:39:15 +0200
+Subject: [PATCH] nss_files: fix swapped arguments in service parser
+
+The port number in the service file is a decimal number followed by a
+single slash.
+
+(cherry picked from commit 66efdda2f8bce2680f5984a6bd5e488a9b528ead)
+---
+ nss/nss_files/files-service.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/nss/nss_files/files-service.c b/nss/nss_files/files-service.c
+index 1bff1a2ab6750961098b9cb722784223b2702be6..2ba48b798d88065e30701bf480186615ab994b88 100644
+--- a/nss/nss_files/files-service.c
++++ b/nss/nss_files/files-service.c
+@@ -32,7 +32,7 @@ struct servent_data {};
+ LINE_PARSER
+ ("#",
+  STRING_FIELD (result->s_name, isspace, 1);
+- INT_FIELD (result->s_port, ISSLASH, 10, 0, htons);
++ INT_FIELD (result->s_port, ISSLASH, 0, 10, htons);
+  STRING_FIELD (result->s_proto, isspace, 1);
+  )
+ 

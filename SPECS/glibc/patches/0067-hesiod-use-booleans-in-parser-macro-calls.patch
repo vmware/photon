@@ -1,0 +1,47 @@
+From d9a8ff5c019cf5a9d089591bd36c848ac16f2e4f Mon Sep 17 00:00:00 2001
+From: Adhemerval Zanella <adhemerval.zanella@linaro.org>
+Date: Thu, 28 May 2026 17:30:08 -0300
+Subject: [PATCH] hesiod: use booleans in parser macro calls
+
+The swallow argument in the INT_FIELD and STRING_FIELD macros is used as a
+boolean, change all callers to use false and true instead of 0 and 1.
+
+Reviewed-by: H.J. Lu <hjl.tools@gmail.com>
+(cherry picked from commit 7052455f0e85673abebad5d5814e73e22287c081)
+---
+ hesiod/nss_hesiod/hesiod-proto.c   | 4 ++--
+ hesiod/nss_hesiod/hesiod-service.c | 6 +++---
+ 2 files changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/hesiod/nss_hesiod/hesiod-proto.c b/hesiod/nss_hesiod/hesiod-proto.c
+index d47abca1fd9f313ef0bcddac597cb3d7ef1cce87..a85769a74f86b28ab8d89e26efd67bb71e01da9e 100644
+--- a/hesiod/nss_hesiod/hesiod-proto.c
++++ b/hesiod/nss_hesiod/hesiod-proto.c
+@@ -39,8 +39,8 @@ struct protoent_data {};
+ #include <nss/nss_files/files-parse.c>
+ LINE_PARSER
+ ("#",
+- STRING_FIELD (result->p_name, isspace, 1);
+- INT_FIELD (result->p_proto, isspace, 1, 10,);
++ STRING_FIELD (result->p_name, isspace, true);
++ INT_FIELD (result->p_proto, isspace, true, 10,);
+  )
+ 
+ enum nss_status
+diff --git a/hesiod/nss_hesiod/hesiod-service.c b/hesiod/nss_hesiod/hesiod-service.c
+index 11ee302853ee69962553cdba208facc1407d4154..205ba69f4b0a1a21c8c7f2ada6cd72dcb4cf1a02 100644
+--- a/hesiod/nss_hesiod/hesiod-service.c
++++ b/hesiod/nss_hesiod/hesiod-service.c
+@@ -39,9 +39,9 @@ struct servent_data {};
+ #define ISSC_OR_SPACE(c)	((c) ==  ';' || isspace (c))
+ LINE_PARSER
+ ("#",
+- STRING_FIELD (result->s_name, ISSC_OR_SPACE, 1);
+- STRING_FIELD (result->s_proto, ISSC_OR_SPACE, 1);
+- INT_FIELD (result->s_port, ISSC_OR_SPACE, 0, 10, htons);
++ STRING_FIELD (result->s_name, ISSC_OR_SPACE, true);
++ STRING_FIELD (result->s_proto, ISSC_OR_SPACE, true);
++ INT_FIELD (result->s_port, ISSC_OR_SPACE, false, 10, htons);
+  )
+ 
+ enum nss_status

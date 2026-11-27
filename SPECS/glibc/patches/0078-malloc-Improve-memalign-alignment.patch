@@ -1,0 +1,179 @@
+From 8fa51a4f1a480f203ad558658830c6b290ccd525 Mon Sep 17 00:00:00 2001
+From: Wilco Dijkstra <wilco.dijkstra@arm.com>
+Date: Tue, 27 Jan 2026 19:27:31 +0000
+Subject: [PATCH] malloc: Improve memalign alignment
+
+Use generic stdc_bit_width to safely adapt to input types. Move rounding up of
+alignments that are not powers of 2 to __libc_memalign.  Simplify alignment
+handling of aligned_alloc and __posix_memalign. Add a testcase for non-power
+of 2 memalign and fix malloc-debug.
+
+Reviewed-by: DJ Delorie <dj@redhat.com>
+
+This fixes BZ #34766.
+
+(cherry picked from commit 28882c408c7177ff82277bd69f0d7d4078f72561)
+---
+ malloc/malloc-debug.c |  9 ++++++
+ malloc/malloc.c       | 70 ++++++++++++++++---------------------------
+ malloc/tst-memalign.c | 13 ++++++++
+ 3 files changed, 47 insertions(+), 45 deletions(-)
+
+diff --git a/malloc/malloc-debug.c b/malloc/malloc-debug.c
+index 269003b4eff28cf74be54e62a433a06fd6a280b5..c69890a24cc76e772ef5ecb82c44a4c7cb256673 100644
+--- a/malloc/malloc-debug.c
++++ b/malloc/malloc-debug.c
+@@ -269,6 +269,15 @@ _debug_mid_memalign (size_t alignment, size_t bytes, const void *address)
+ static void *
+ __debug_memalign (size_t alignment, size_t bytes)
+ {
++  /* Round the alignment up to a power of 2.  Reject alignments that overflow
++     when rounded up.  Zero alignment is accepted and handled later.  */
++  if (alignment > SIZE_MAX / 2 + 1)
++    {
++      errno = EINVAL;
++      return NULL;
++    }
++
++  alignment = stdc_bit_ceil (alignment);
+   return _debug_mid_memalign (alignment, bytes, RETURN_ADDRESS (0));
+ }
+ strong_alias (__debug_memalign, memalign)
+diff --git a/malloc/malloc.c b/malloc/malloc.c
+index 0e468ed84d9b9627e3b13d60cafb3d73bcced0c6..a323987dc61709b899b5af6ae677a1982391ed82 100644
+--- a/malloc/malloc.c
++++ b/malloc/malloc.c
+@@ -2985,10 +2985,8 @@ tcache_key_initialize (void)
+ static __always_inline size_t
+ large_csize2tidx(size_t nb)
+ {
+-  size_t idx = TCACHE_SMALL_BINS
+-	       + __builtin_clz (MAX_TCACHE_SMALL_SIZE)
+-	       - __builtin_clz (nb);
+-  return idx;
++  size_t idx = stdc_bit_width (nb) - stdc_bit_width (MAX_TCACHE_SMALL_SIZE);
++  return idx + TCACHE_SMALL_BINS;
+ }
+ 
+ /* Caller must ensure that we know tc_idx is valid and there's room
+@@ -3504,6 +3502,19 @@ libc_hidden_def (__libc_realloc)
+ void *
+ __libc_memalign (size_t alignment, size_t bytes)
+ {
++  /* Round the alignment up to a power of 2.  Reject alignments that overflow
++     when rounded up.  Zero alignment is handled by _mid_memalign.  */
++  if (__glibc_unlikely (!powerof2 (alignment)))
++    {
++      if (alignment > SIZE_MAX / 2 + 1)
++	{
++	  __set_errno (EINVAL);
++	  return NULL;
++	}
++
++      alignment = stdc_bit_ceil (alignment);
++    }
++
+   return _mid_memalign (alignment, bytes);
+ }
+ libc_hidden_def (__libc_memalign)
+@@ -3513,11 +3524,9 @@ void *
+ weak_function
+ aligned_alloc (size_t alignment, size_t bytes)
+ {
+-/* Similar to memalign, but starting with ISO C17 the standard
+-   requires an error for alignments that are not supported by the
+-   implementation.  Valid alignments for the current implementation
+-   are non-negative powers of two.  */
+-  if (!powerof2 (alignment) || alignment == 0)
++/* Starting with ISO C17 the standard requires an error for alignments
++   that are not supported.  Only integral powers of 2 are valid.  */
++  if (!stdc_has_single_bit (alignment))
+     {
+       __set_errno (EINVAL);
+       return NULL;
+@@ -3563,28 +3572,6 @@ _mid_memalign (size_t alignment, size_t bytes)
+   if (alignment <= MALLOC_ALIGNMENT)
+     return __libc_malloc (bytes);
+ 
+-  /* Otherwise, ensure that it is at least a minimum chunk size */
+-  if (alignment < MINSIZE)
+-    alignment = MINSIZE;
+-
+-  /* If the alignment is greater than SIZE_MAX / 2 + 1 it cannot be a
+-     power of 2 and will cause overflow in the check below.  */
+-  if (alignment > SIZE_MAX / 2 + 1)
+-    {
+-      __set_errno (EINVAL);
+-      return NULL;
+-    }
+-
+-
+-  /* Make sure alignment is power of 2.  */
+-  if (!powerof2 (alignment))
+-    {
+-      size_t a = MALLOC_ALIGNMENT * 2;
+-      while (a < alignment)
+-        a <<= 1;
+-      alignment = a;
+-    }
+-
+ #if USE_TCACHE
+   void *victim = tcache_get_align (checked_request2size (bytes), alignment);
+   if (victim != NULL)
+@@ -5380,25 +5367,18 @@ malloc_printerr_tail (const char *str)
+ int
+ __posix_memalign (void **memptr, size_t alignment, size_t size)
+ {
+-  void *mem;
+-
+   /* Test whether the SIZE argument is valid.  It must be a power of
+-     two multiple of sizeof (void *).  */
+-  if (alignment % sizeof (void *) != 0
+-      || !powerof2 (alignment / sizeof (void *))
+-      || alignment == 0)
++     two multiple of sizeof (void *) (which must be either 4 or 8).  */
++  if (alignment < sizeof (void *) || !powerof2 (alignment))
+     return EINVAL;
+ 
++  void *mem = _mid_memalign (alignment, size);
+ 
+-  mem = _mid_memalign (alignment, size);
+-
+-  if (mem != NULL)
+-    {
+-      *memptr = mem;
+-      return 0;
+-    }
++  if (mem == NULL)
++    return ENOMEM;
+ 
+-  return ENOMEM;
++  *memptr = mem;
++  return 0;
+ }
+ weak_alias (__posix_memalign, posix_memalign)
+ #endif
+diff --git a/malloc/tst-memalign.c b/malloc/tst-memalign.c
+index 771dd9c62eb708a8f3bd5c508794abbf9aa2a54d..82b8e7b8725c78e9db84844b0d33431118844ef9 100644
+--- a/malloc/tst-memalign.c
++++ b/malloc/tst-memalign.c
+@@ -119,6 +119,19 @@ do_test (void)
+ 
+   free (p);
+ 
++  /* Check the alignment is rounded up to a power of 2.  */
++  p = memalign (257, 10);
++
++  if (p == NULL)
++    merror ("memalign (257, 10) failed.");
++
++  ptrval = (unsigned long) p;
++
++  if ((ptrval & 0x1ff) != 0)
++    merror ("pointer is not aligned to 0x200");
++
++  free (p);
++
+   return errors != 0;
+ }
+ 

@@ -1,0 +1,54 @@
+From 65f2295a988343fdeacd08822f5fe92844cdfee8 Mon Sep 17 00:00:00 2001
+From: Paul Eggert <eggert@cs.ucla.edu>
+Date: Wed, 9 Sep 2026 15:47:44 -0700
+Subject: [PATCH] zic: keep needed last transition to new type (bug 34618)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Do not mishandle tzdata 2026b+'s temporary hacks that work around
+bugs in the Unicode CLDR project when localizing recent
+timekeeping changes in western Canada.  Unfortunately, the hacks
+run afoul of a zic bug in glibc 2.40 through 2.43,
+corresponding to tzcode 2023d through 2024a.
+
+The bug causes zic in its default -b slim mode to generate TZif
+files that do not conform to Internet RFC 9636 section 3.3, and
+these buggy files in turn cause some TZif readers, including
+tzcode itself, to ignore the 2026-11-01 timekeeping transitions in
+America/Vancouver and elsewhere in western Canada.
+
+* timezone/zic.c (outzone): Omit an incorrect use of ‘useuntil’.
+This fixes a bug introduced in “Fix zic bug with Palestine after
+2075” (tz commit 35c116b7536a36c43eb7cd36bff71ad0c5ecf071 dated
+2023-10-15), which caused zic to mess up if the last transition is
+to a new time type.
+
+This artificial input illustrates the bug:
+            Rule Canada 2007 max - Mar Sun>=8 2:00 1:00 D
+            Rule Canada 2007 max - Nov Sun>=1 2:00 0    S
+            Zone America/Vancouver  -8:00 -      PST  2026 Mar 9
+                                    -8:00 Canada P%sT 2026 Nov 1 02:00
+                                    -7:00 -      MST
+Without the fix, zic generates a nonconforming TZif file that omits
+the last transition even though the trailing TZ string is "MST7".
+
+(cherry picked from 2026-03-07 tz commit
+<https://github.com/eggert/tz/commit/d63b92876ee6b57061fa8fb30500fcd11dbe9271>)
+---
+ timezone/zic.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/timezone/zic.c b/timezone/zic.c
+index d5d30163b098567f6426f341e3e756ec23fdec31..17c6f906b2b0e77f03274ce87fce3106047e5494 100644
+--- a/timezone/zic.c
++++ b/timezone/zic.c
+@@ -3234,7 +3234,7 @@ outzone(const struct zone *zpfirst, ptrdiff_t zonecount)
+ 				startttisut);
+ 			if (usestart) {
+ 				addtt(starttime, type);
+-				if (useuntil && nonTZlimtime < starttime) {
++				if (nonTZlimtime < starttime) {
+ 				  nonTZlimtime = starttime;
+ 				  nonTZlimtype = type;
+ 				}
