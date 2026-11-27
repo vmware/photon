@@ -18,6 +18,8 @@ Signed-off-by: Sasha Levin <sashal@kernel.org>
 Signed-off-by: Keerthana K <keerthana.kalyanasundaram@broadcom.com>
 [Ajay: keep synchronize_rcu() from v5.10.y commit 29538fb3f412
  (upstream d73f4b53aaae) under err_flowtable_hooks]
+[Ajay: keep synchronize_rcu() from v5.10.y commit d719eb1c1dd2
+ (upstream 71e99ee20fc3) under err_destroy_chain]
 Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
 ---
  net/netfilter/nf_tables_api.c | 79 ++++++++++++++++++-----------------
@@ -98,7 +100,7 @@ index dcb35be8b2af..2aacc1e51f55 100644
  	}
  
  	nft_trans_chain_policy(trans) = NFT_CHAIN_POLICY_UNSET;
-@@ -2355,17 +2352,22 @@ static int nf_tables_addchain(struct nft_ctx *ctx, u8 family, u8 genmask,
+@@ -2355,18 +2352,23 @@ static int nf_tables_addchain(struct nft_ctx *ctx, u8 family, u8 genmask,
  		nft_trans_chain_policy(trans) = policy;
  
  	err = nft_chain_add(table, chain);
@@ -126,6 +128,7 @@ index dcb35be8b2af..2aacc1e51f55 100644
 -err_use:
 -	nf_tables_unregister_hook(net, table, chain);
  err_destroy_chain:
+ 	synchronize_rcu();
  	nf_tables_chain_destroy(chain);
  
 @@ -7200,8 +7202,8 @@ static int nf_tables_newflowtable(struct net *net, struct sock *nlsk,

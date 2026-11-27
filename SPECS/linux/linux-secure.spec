@@ -13,7 +13,7 @@
 
 Summary:        Kernel
 Name:           linux-secure
-Version:        5.10.274
+Version:        5.10.275
 Release:        1%{?kat_build:.kat}%{?dist}
 License:        GPLv2
 URL:            http://www.kernel.org
@@ -27,7 +27,7 @@ BuildArch:      x86_64
 %define _modulesdir /lib/modules/%{uname_r}
 
 Source0:        http://www.kernel.org/pub/linux/kernel/v5.x/linux-%{version}.tar.xz
-%define sha512 linux=a1d78932ed08b2a6000b5ca389f61dfa2b94731d8307f9dba24bf39477c43df34f5308757c6e7163167fb052e41484245a615f0d4283753fe8cb961c170d9b2d
+%define sha512 linux=ff6b8f48c0984ea6fa73560d30f773301c04d36b71554035c0d03281d9b42bf9a03cbe32b80a1a88b0d7e33a02d4ff4267812daec4d0dfc2d404111e010615ec
 Source1:        config-secure
 Source2:        initramfs.trigger
 # contains pre, postun, filetriggerun tasks
@@ -411,6 +411,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Fri Nov 27 2026 Ajay Kaher <ajay.kaher@broadcom.com> 5.10.275-1
+- Update to version 5.10.275
 * Wed Nov 18 2026 Ajay Kaher <ajay.kaher@broadcom.com> 5.10.274-1
 - Update to version 5.10.274
 * Tue Oct 27 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 5.10.272-1

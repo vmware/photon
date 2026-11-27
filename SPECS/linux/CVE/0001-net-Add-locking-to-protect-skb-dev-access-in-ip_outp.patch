@@ -54,34 +54,13 @@ Link: https://patch.msgid.link/20250730105118.GA26100@hu-sharathv-hyd.qualcomm.c
 Signed-off-by: Jakub Kicinski <kuba@kernel.org>
 <Keerthana: Backported the patch to v5.10.y>
 Signed-off-by: Keerthana K <keerthana.kalyanasundaram@broadcom.com>
+[Ajay: drop include/net/dst.h hunk, dst_dev_rcu() and skb_dst_dev_rcu()
+ already added by v5.10.y commit 8a426879d820 (upstream 6ad8de3cefdb)]
+Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
 ---
- include/net/dst.h    | 12 ++++++++++++
  net/ipv4/ip_output.c | 16 +++++++++++-----
- 2 files changed, 23 insertions(+), 5 deletions(-)
+ 1 file changed, 11 insertions(+), 5 deletions(-)
 
-diff --git a/include/net/dst.h b/include/net/dst.h
-index 9114272f8..b3522d3de 100644
---- a/include/net/dst.h
-+++ b/include/net/dst.h
-@@ -547,6 +547,18 @@ static inline void skb_dst_update_pmtu_no_confirm(struct sk_buff *skb, u32 mtu)
- 		dst->ops->update_pmtu(dst, NULL, skb, mtu, false);
- }
- 
-+static inline struct net_device *dst_dev_rcu(const struct dst_entry *dst)
-+{
-+	/* In the future, use rcu_dereference(dst->dev) */
-+	WARN_ON_ONCE(!rcu_read_lock_held());
-+	return READ_ONCE(dst->dev);
-+}
-+
-+static inline struct net_device *skb_dst_dev_rcu(const struct sk_buff *skb)
-+{
-+	return dst_dev_rcu(skb_dst(skb));
-+}
-+
- struct dst_entry *dst_blackhole_check(struct dst_entry *dst, u32 cookie);
- void dst_blackhole_update_pmtu(struct dst_entry *dst, struct sock *sk,
- 			       struct sk_buff *skb, u32 mtu, bool confirm_neigh);
 diff --git a/net/ipv4/ip_output.c b/net/ipv4/ip_output.c
 index 1e430e135..3369d5ab1 100644
 --- a/net/ipv4/ip_output.c

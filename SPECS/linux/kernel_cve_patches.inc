@@ -57,9 +57,6 @@ Patch3025: 0001-smb-client-fix-krb5-mount-with-username-option.patch
 # Fix CVE-2024-26718
 Patch3026: 0001-dm-crypt-dm-verity-disable-tasklets.patch
 
-# Fix CVE-2024-26669
-Patch3027: 0001-net-sched-flower-Fix-chain-template-offload.patch
-
 # Fix CVE-2024-26668
 Patch3028: 0001-netfilter-nft_limit-reject-configurations-that-cause.patch
 
@@ -389,7 +386,6 @@ Patch3172: 0001-ceph-fix-NULL-pointer-dereference-in-ceph_mds_auth_m.patch
 
 # CVE-2026-23231
 Patch3173: 0001-netfilter-nf_tables-register-hooks-last-when-adding-.patch
-Patch3174: 0002-netfilter-nf_tables-fix-use-after-free-in-nf_tables_.patch
 
 # Fix CVE-2026-43304
 Patch3177: 0001-libceph-define-and-enforce-CEPH_MAX_KEY_LEN.patch
