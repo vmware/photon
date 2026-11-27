@@ -1,7 +1,7 @@
 Summary:        OpenPGP standard implementation used for encrypted communication and data storage.
 Name:           gnupg
 Version:        2.2.41
-Release:        5%{?dist}
+Release:        6%{?dist}
 URL:            https://gnupg.org/index.html
 Group:          Applications/Cryptography.
 Vendor:         VMware, Inc.
@@ -14,6 +14,10 @@ Source1: license.txt
 
 Patch0:         CVE-2025-68973.patch
 Patch1:         CVE-2026-57062.patch
+Patch2:         CVE-2026-105712-1.patch
+Patch3:         CVE-2026-105712-2.patch
+Patch4:         CVE-2026-105712-3.patch
+Patch5:         CVE-2026-105712-4.patch
 
 BuildRequires:  zlib-devel
 BuildRequires:  bzip2-devel
@@ -67,6 +71,8 @@ make %{?_smp_mflags} check
 %exclude %{_docdir}/*
 
 %changelog
+* Fri Nov 27 2026 Mukul Sikka <mukul.sikka@broadcom.com> 2.2.41-6
+- Patched for CVE-2026-105712
 * Mon Jun 29 2026 Mukul Sikka <mukul.sikka@broadcom.com> 2.2.41-5
 - Fix for CVE-2026-57062
 * Mon Jan 12 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 2.2.41-4
