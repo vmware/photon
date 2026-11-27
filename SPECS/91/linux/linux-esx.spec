@@ -29,7 +29,7 @@
 Summary:        Kernel
 Name:           linux-esx
 Version:        6.12.111
-Release:        3.u1%{?dist}
+Release:        3.u2%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -582,6 +582,11 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Tue Dec 01 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.12.111-3.u2
+- Fixes CVE-2026-74752, CVE-2026-89537, CVE-2026-89631, CVE-2026-90104,
+  CVE-2026-98981, CVE-2026-99153, CVE-2026-99288, CVE-2026-99304,
+  CVE-2026-99310, CVE-2026-99362, CVE-2026-99366, CVE-2026-99590,
+  CVE-2026-99676
 * Wed Nov 04 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 6.12.111-3.u1
 - Fixes CVE-2026-98432
 * Wed Sep 30 2026 Srinidhi Rao <srinidhi.rao@broadcom.com> 6.12.111-3

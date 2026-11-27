@@ -1,0 +1,61 @@
+From 1dc4d013c55e14615caa378f1b4960d457515f84 Mon Sep 17 00:00:00 2001
+From: "Cen Zhang (Microsoft Security FORGE Labs)" <blbllhy@gmail.com>
+Date: Fri, 28 Aug 2026 00:19:25 -0400
+Subject: [PATCH] nfsd: hold cl_lock in client_has_openowners()
+
+commit 5336899b5491eaa2ac22c2925d87daab2b140eb3 upstream.
+
+client_has_openowners() walks clp->cl_openowners and reads so_stateids
+without clp->cl_lock. nfs4_put_stateowner() unhashes that openowner under
+cl_lock and then frees it, so a concurrent EXCHANGE_ID with mismatched
+creds can use-after-free the nfs4_openowner.
+
+BUG: KASAN: slab-use-after-free in client_has_state+0x10a/0x140
+  fs/nfsd/nfs4state.c:3718 client_has_openowners()
+  nfsd4_exchange_id
+  nfsd4_proc_compound
+  nfsd_dispatch
+  svc_process
+
+Take clp->cl_lock while client_has_openowners() walks the openowner
+list.
+
+Fixes: 4eaea1342507 ("nfsd: improve client_has_state to check for unused openowners")
+Cc: stable@vger.kernel.org
+Reported-by: Xiang Mei (Microsoft) <xmei5@asu.edu>
+Cc: AutonomousCodeSecurity@microsoft.com
+Signed-off-by: Cen Zhang (Microsoft Security FORGE Labs) <blbllhy@gmail.com>
+Link: https://patch.msgid.link/20260828041925.36758-1-blbllhy@gmail.com
+Signed-off-by: Chuck Lever <cel@kernel.org>
+Signed-off-by: Greg Kroah-Hartman <gregkh@linuxfoundation.org>
+Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
+---
+ fs/nfsd/nfs4state.c | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/fs/nfsd/nfs4state.c b/fs/nfsd/nfs4state.c
+index 88df435f1c45..3206200e8886 100644
+--- a/fs/nfsd/nfs4state.c
++++ b/fs/nfsd/nfs4state.c
+@@ -3641,12 +3641,18 @@ nfsd4_set_ex_flags(struct nfs4_client *new, struct nfsd4_exchange_id *clid)
+ static bool client_has_openowners(struct nfs4_client *clp)
+ {
+ 	struct nfs4_openowner *oo;
++	bool found = false;
+ 
++	spin_lock(&clp->cl_lock);
+ 	list_for_each_entry(oo, &clp->cl_openowners, oo_perclient) {
+-		if (!list_empty(&oo->oo_owner.so_stateids))
+-			return true;
++		if (!list_empty(&oo->oo_owner.so_stateids)) {
++			found = true;
++			break;
++		}
+ 	}
+-	return false;
++	spin_unlock(&clp->cl_lock);
++
++	return found;
+ }
+ 
+ static bool client_has_state(struct nfs4_client *clp)

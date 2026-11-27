@@ -106,3 +106,31 @@ Patch3086: 0001-drm-amdkfd-Check-bounds-on-CRIU-restore-queue-type-a.patch
 Patch3087: 0001-drm-i915-gt-Fix-NULL-deref-on-sched_engine-alloc-fai.patch
 # Fixes CVE-2026-98432
 Patch3088: 0001-ipv4-free-inet_opt-and-ireq_opt-after-an-RCU-grace-p.patch
+# Fixes CVE-2026-98981
+Patch3089: 0001-namespace-unhash-a-dentry-before-detaching-the-mount.patch
+# Fixes CVE-2026-89631
+Patch3090: 0001-smb-client-reject-a-tree-connect-response-whose-byte.patch
+# Fixes CVE-2026-99153
+Patch3091: 0001-scsi-libiscsi-Validate-the-ITT-reflected-in-a-Reject.patch
+# Fixes CVE-2026-99366
+Patch3092: 0001-nfsd-don-t-modify-a-session-slot-when-replaying-its-.patch
+# Fixes CVE-2026-99310
+Patch3093: 0001-nfsd-hold-cl_lock-in-client_has_openowners.patch
+# Fixes CVE-2026-99362
+Patch3094: 0001-nfsd-preflight-SEQUENCE-replies-before-accepting-a-s.patch
+# Fixes CVE-2026-99288
+Patch3095: 0001-tcp-Fix-potential-UAF-in-reqsk_timer_handler.patch
+Patch3096: 0002-inet-reject-unhashed-sockets-during-established-look.patch
+# Fixes CVE-2026-99304
+Patch3097: 0001-ceph-fix-integer-overflow-in-the-snap-trace-bounds-c.patch
+# Fixes CVE-2026-99676
+Patch3098: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
+Patch3099: 0002-net-restore-refcount-ordering-for-lockless-socket-ac.patch
+# Fixes CVE-2026-99590
+Patch3100: 0001-ceph-clamp-the-inline-data-length-in-ceph_fill_inlin.patch
+# Fixes CVE-2026-74752
+Patch3101: 0001-sctp-validate-cookie-AUTH-state-before-use.patch
+# Fixes CVE-2026-89537
+Patch3102: 0001-SUNRPC-Reject-short-RFC-4121-MIC-tokens-in-gss_krb5.patch
+# Fixes CVE-2026-90104
+Patch3103: 0001-NFSv4.1-zero-referring-call-lists-before-decoding.patch
