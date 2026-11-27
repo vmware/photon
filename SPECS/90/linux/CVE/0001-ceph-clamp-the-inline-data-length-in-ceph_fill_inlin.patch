@@ -1,0 +1,48 @@
+From 5ab26ed80a043b2bcb64f9b8bf70e67abfaf151b Mon Sep 17 00:00:00 2001
+From: Guanglei Zhu <zhugl3@xiaopeng.com>
+Date: Tue, 10 Nov 2026 09:56:40 +0800
+Subject: [PATCH] ceph: clamp the inline data length in
+ ceph_fill_inline_data()
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+[ Upstream commit 9c1d14d3b66b3e1dd96ee664c0dd2548f2b77a52 ]
+
+The MDS decides how much inline data to attach to a reply, and the
+client parses inline_len without any upper bound: ceph_decode_need()
+only verifies that the message actually carries that many bytes.
+ceph_fill_inline_data() then copies the data into a single page
+with no length check, so a malicious or buggy MDS returning more
+inline data than the page can hold writes past its end.
+
+Clamp the length to PAGE_SIZE so both callers, handle_cap_grant()
+and fill_inode(), are covered.
+
+Cc: stable@vger.kernel.org
+Fixes: 31c542a199d7 ("ceph: add inline data to pagecache")
+Signed-off-by: Guanglei Zhu <zhugl3@xiaopeng.com>
+Reviewed-by: Alex Markuze <amarkuze@redhat.com>
+Signed-off-by: Ilya Dryomov <idryomov@gmail.com>
+[ Adapted for 6.1.y: folio_size()/memcpy_to_folio() → PAGE_SIZE and the page API; this tree has no pr_warn_ratelimited_client(), so the warning is dropped. ]
+Signed-off-by: Guanglei Zhu <zhugl3@xiaopeng.com>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
+---
+ fs/ceph/addr.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/fs/ceph/addr.c b/fs/ceph/addr.c
+index 9f664a991049..bf57b0900a83 100644
+--- a/fs/ceph/addr.c
++++ b/fs/ceph/addr.c
+@@ -1678,6 +1678,9 @@ void ceph_fill_inline_data(struct inode *inode, struct page *locked_page,
+ 	dout("fill_inline_data %p %llx.%llx len %zu locked_page %p\n",
+ 	     inode, ceph_vinop(inode), len, locked_page);
+ 
++	if (len > PAGE_SIZE)
++		len = PAGE_SIZE;
++
+ 	if (len > 0) {
+ 		void *kaddr = kmap_atomic(page);
+ 		memcpy(kaddr, data, len);
