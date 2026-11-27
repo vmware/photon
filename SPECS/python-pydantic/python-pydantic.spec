@@ -2,8 +2,8 @@
 
 Summary:        Data validation using Python type hinting
 Name:           python3-pydantic
-Version:        1.10.26
-Release:        2%{?dist}
+Version:        1.10.27
+Release:        1%{?dist}
 Group:          Development/Tools
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -18,11 +18,16 @@ Source1: license.txt
 
 BuildRequires:  python3-devel
 BuildRequires:  python3-setuptools
-BuildRequires:  python3-pip
+BuildRequires:  python3-build
+BuildRequires:  python3-packaging
+BuildRequires:  cython3
+BuildRequires:  python3-installer
 
 %if 0%{?with_check}
+%define network_required 1
 BuildRequires:  python3-typing-extensions
 BuildRequires:  python3-pytest
+BuildRequires:  python3-pip
 %endif
 
 Requires:       python3-email-validator
@@ -36,27 +41,30 @@ Data validation and settings management using python type hinting.
 %autosetup -p1 -n pydantic-%{version}
 
 %build
-%pyproject_wheel
+%{py3_build_wheel}
 
 %install
-%pyproject_install
+%{py3_install_wheel}
+%{py_byte_compile_and_ghost}
 
 %if 0%{?with_check}
 %check
-pip3 install pytest-mock
-%pytest -v -k "not test_partial_legacy_typeddict"
+pip3 install pytest-timeout pytest-mock
+%pytest -v -k "not test_assert_raises_validation_error"
 %endif
 
 %clean
 rm -rf %{buildroot}
 
-%files
+%files -f %{py_ghost_filelist}
 %defattr(-,root,root)
 %license LICENSE
 %doc README.md
 %{python3_sitelib}/*
 
 %changelog
+* Fri Nov 27 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.10.27-1
+- Upgrade to v1.10.27
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.10.26-2
 - Extended to build for subrelease 91 and above
 * Sun Mar 22 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.10.26-1

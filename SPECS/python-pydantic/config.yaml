@@ -1,7 +1,14 @@
 sources:
-- archive: pydantic-1.10.26.tar.gz
-  archive_sha512sum: 17adb1c8ed1331c58fa25470da10640a9d293133a7f8af4334205503f87c0f007d537b51036e5e4aedb6366e780568d631f0c1a4bdc10a25c1015193dc2be420
-  skip_validation: true
+- archive: pydantic-1.10.27.tar.gz
+  archive_sha512sum: e605fc3b77d0cd212a66385977fcf1294620058bdfb9a19d62f8d5b45d67c3fda3355a84d7f81bcc10da4aaaf770474800656f85d6bf139cd986982cf543383c
+  archive_type: upstream
+  name: pydantic-1.10.27
+  version: 1.10.27
+  url: https://github.com/pydantic/pydantic/archive/refs/tags/v1.10.27.tar.gz
+  repo_url: https://github.com/pydantic/pydantic
+  commit_id: 63bb6f491de4de90d1caee8a6bc58294c7f6fbef
+  skip_list: []
+  missing: []
   spdx:
     package:
       detailed_description: 'Data validation and settings management using python
