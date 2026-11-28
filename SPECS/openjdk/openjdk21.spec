@@ -14,7 +14,7 @@
 Summary:    OpenJDK
 Name:       openjdk21
 Version:    21.0.10
-Release:    6.u1%{?dist}
+Release:    6.u2%{?dist}
 URL:        https://github.com/openjdk/jdk21u
 Group:      Development/Tools
 Vendor:     VMware, Inc.
@@ -41,6 +41,8 @@ Source3: setup-zip-wrappers.sh
 # https://github.com/openjdk/jdk21u (see References in each patch)
 Patch0: JDK-8395142-CA-Enhancements-jdk21.patch
 Patch1: JDK-8395690-CA-certificate-improvements-jdk21.patch
+# CVE-2026-114938 (Java4Shell), JDK-8393212
+Patch2: CVE-2026-114938-jdk21.patch
 
 BuildRequires: which
 BuildRequires: zlib-devel
@@ -264,6 +266,8 @@ rm -rf %{buildroot}/* %{_libdir}/jvm/OpenJDK-*
 %{jdkInstallDir}/lib/src.zip
 
 %changelog
+* Sat Nov 28 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 21.0.10-6.u2
+- Patched for CVE-2026-114938 (Java4Shell, JDK-8393212)
 * Sat Nov 28 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 21.0.10-6.u1
 - Backport upstream fixes to distrust the compromised eMudhra intermediate CAs
   (JDK-8395142, JDK-8395690); drop the emudhra-blocked.certs workaround
