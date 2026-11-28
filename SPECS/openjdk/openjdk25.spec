@@ -13,8 +13,8 @@
 
 Summary:    OpenJDK
 Name:       openjdk25
-Version:    25.0.2
-Release:    6%{?dist}
+Version:    25.0.5.1
+Release:    1%{?dist}
 URL:        https://github.com/openjdk/jdk25u
 Group:      Development/Tools
 Vendor:     VMware, Inc.
@@ -36,8 +36,6 @@ Source2: license-openjdk25.txt
 %include %{SOURCE2}
 
 Source3: setup-zip-wrappers.sh
-
-Source4: emudhra-blocked.certs
 
 BuildRequires: which
 BuildRequires: zlib-devel
@@ -158,11 +156,6 @@ mv build/linux-%{_arch}-server-release/images/jdk/* \
 cp README.md LICENSE ASSEMBLY_EXCEPTION \
         %{buildroot}%{jdkInstallDir}/
 
-# Block the compromised eMudhra intermediate CAs (cross-signed by the AAA root)
-test -f %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-sed -i -e '$a\' %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-cat %{SOURCE4} >> %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-
 %post jre
 alternatives --install %{_bindir}/java java %{jdkInstallDir}/bin/java 40000 \
   --slave %{_bindir}/keytool keytool %{jdkInstallDir}/bin/keytool \
@@ -183,7 +176,6 @@ alternatives --install %{_bindir}/javac javac %{jdkInstallDir}/bin/javac 40000 \
   --slave %{_bindir}/jmod jmod %{jdkInstallDir}/bin/jmod \
   --slave %{_bindir}/javadoc javadoc %{jdkInstallDir}/bin/javadoc \
   --slave %{_bindir}/jdeprscan jdeprscan %{jdkInstallDir}/bin/jdeprscan \
-  --slave %{_bindir}/jconsole jconsole %{jdkInstallDir}/bin/jconsole \
   --slave %{_bindir}/jdb jdb %{jdkInstallDir}/bin/jdb \
   --slave %{_bindir}/jdeps jdeps %{jdkInstallDir}/bin/jdeps \
   --slave %{_bindir}/jinfo jinfo %{jdkInstallDir}/bin/jinfo \
@@ -220,7 +212,6 @@ rm -rf %{buildroot}/* %{_libdir}/jvm/OpenJDK-*
 %{jdkInstallDir}/bin/javadoc
 %{jdkInstallDir}/bin/javap
 %{jdkInstallDir}/bin/jcmd
-%{jdkInstallDir}/bin/jconsole
 %{jdkInstallDir}/bin/jdb
 %{jdkInstallDir}/bin/jdeps
 %{jdkInstallDir}/bin/jinfo
@@ -267,6 +258,10 @@ rm -rf %{buildroot}/* %{_libdir}/jvm/OpenJDK-*
 %{jdkInstallDir}/lib/src.zip
 
 %changelog
+* Mon Nov 23 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 25.0.5.1-1
+- Upgrade to v25.0.5.1
+- Drop emudhra-blocked.certs: eMudhra CAs are blocked upstream since this release
+- jconsole is no longer built in headless-only builds (upstream), drop it from files and alternatives
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 25.0.2-6
 - Block compromised eMudhra intermediate CAs via blocked.certs
 * Mon Jun 08 2026 Bo Gan <bo.gan@broadcom.com> 25.0.2-5
