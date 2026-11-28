@@ -6,8 +6,8 @@
 
 Summary:    OpenJDK
 Name:       openjdk21
-Version:    21.0.12.1
-Release:    2%{?dist}
+Version:    21.0.13.1
+Release:    1%{?dist}
 License:    GNU General Public License V2
 URL:        https://github.com/openjdk/jdk21u
 Group:      Development/Tools
@@ -15,9 +15,7 @@ Vendor:     VMware, Inc.
 Distribution:   Photon
 
 Source0: https://github.com/openjdk/jdk21u/archive/refs/tags/jdk-%{version}-ga.tar.gz
-%define sha512 jdk-21=52036317d1afcf573dddaab271db5e7e73e7e01b321d1cc6d8c48d21cd36b50c1bedcd0ebfc0220b8ff1e9a92e64e40ee304ad3032799357e3c7cd5a635abafc
-
-Source1: emudhra-blocked.certs
+%define sha512 jdk-21=dbc487ac88bf519f3e4c2e10338ca22c3ed2ded298029693f0429699071b9ae7a9064e04f8664da7f17150a31452ea77ff161ef9f2a2e2593ec4449d4dc2ff6e
 
 BuildRequires: pcre-devel
 BuildRequires: which
@@ -127,11 +125,6 @@ mv build/linux-%{_arch}-server-release/images/jdk/* \
 cp README.md LICENSE ASSEMBLY_EXCEPTION \
         %{buildroot}%{jdkInstallDir}/
 
-# Block the compromised eMudhra intermediate CAs (cross-signed by the AAA root)
-test -f %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-sed -i -e '$a\' %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-cat %{SOURCE1} >> %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-
 %post jre
 alternatives --install %{_bindir}/java java %{jdkInstallDir}/bin/java 40000 \
   --slave %{_bindir}/keytool keytool %{jdkInstallDir}/bin/keytool \
@@ -236,6 +229,9 @@ rm -rf %{buildroot}/* %{_libdir}/jvm/OpenJDK-*
 %{jdkInstallDir}/lib/src.zip
 
 %changelog
+* Sat Nov 28 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 21.0.13.1-1
+- Upgrade to v21.0.13.1
+- Drop emudhra-blocked.certs: eMudhra CAs are blocked upstream since this release
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 21.0.12.1-2
 - Block compromised eMudhra intermediate CAs via blocked.certs
 * Wed Sep 30 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 21.0.12.1-1
