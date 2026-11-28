@@ -14,7 +14,7 @@
 Summary:    OpenJDK
 Name:       openjdk21
 Version:    21.0.10
-Release:    6%{?dist}
+Release:    6.u1%{?dist}
 URL:        https://github.com/openjdk/jdk21u
 Group:      Development/Tools
 Vendor:     VMware, Inc.
@@ -37,7 +37,10 @@ Source2: license-openjdk21.txt
 
 Source3: setup-zip-wrappers.sh
 
-Source4: emudhra-blocked.certs
+# Upstream OpenJDK fixes for the compromised eMudhra intermediate CAs
+# https://github.com/openjdk/jdk21u (see References in each patch)
+Patch0: JDK-8395142-CA-Enhancements-jdk21.patch
+Patch1: JDK-8395690-CA-certificate-improvements-jdk21.patch
 
 BuildRequires: which
 BuildRequires: zlib-devel
@@ -157,11 +160,6 @@ mv build/linux-%{_arch}-server-release/images/jdk/* \
 cp README.md LICENSE ASSEMBLY_EXCEPTION \
         %{buildroot}%{jdkInstallDir}/
 
-# Block the compromised eMudhra intermediate CAs (cross-signed by the AAA root)
-test -f %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-sed -i -e '$a\' %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-cat %{SOURCE4} >> %{buildroot}%{jdkInstallDir}/lib/security/blocked.certs
-
 %post jre
 alternatives --install %{_bindir}/java java %{jdkInstallDir}/bin/java 40000 \
   --slave %{_bindir}/keytool keytool %{jdkInstallDir}/bin/keytool \
@@ -266,6 +264,9 @@ rm -rf %{buildroot}/* %{_libdir}/jvm/OpenJDK-*
 %{jdkInstallDir}/lib/src.zip
 
 %changelog
+* Sat Nov 28 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 21.0.10-6.u1
+- Backport upstream fixes to distrust the compromised eMudhra intermediate CAs
+  (JDK-8395142, JDK-8395690); drop the emudhra-blocked.certs workaround
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 21.0.10-6
 - Block compromised eMudhra intermediate CAs via blocked.certs
 * Mon Jun 08 2026 Bo Gan <bo.gan@broadcom.com> 21.0.10-5
