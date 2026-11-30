@@ -458,3 +458,9 @@ Patch3215: 0002-nfs-use-nfsi-rwsem-to-protect-traversal-of-the-file-l.patch
 # BEGIN CVE-2026-89637
 Patch3216: 0001-smb-client-fix-UAF-and-buffer-leak-in-cifs_check_tra.patch
 # END CVE-2026-89637
+# BEGIN CVE-2026-89676
+Patch3217: 0001-nfsd-fix-stale-s2s_cp_stateids-IDR-entry-for-async-C.patch
+# END CVE-2026-89676
+# BEGIN CVE-2026-74310
+Patch3218: 0001-vhost-net-complete-zerocopy-ubufs-only-once.patch
+# END CVE-2026-74310

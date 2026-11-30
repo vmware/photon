@@ -1,0 +1,64 @@
+From a841a6e8ad05ab3c97c9a9184181d1ec41121f91 Mon Sep 17 00:00:00 2001
+From: Jeff Layton <jlayton@kernel.org>
+Date: Fri, 10 Jul 2026 10:00:07 -0400
+Subject: [PATCH] nfsd: fix stale s2s_cp_stateids IDR entry for async COPY
+
+commit d0beaee498e11880e72826026db0e9c9890fc114 upstream.
+
+For an async COPY, nfsd4_copy() called nfs4_init_copy_state() before
+dup_copy_fields(), so the s2s_cp_stateids IDR was pointed at
+&u->copy->cp_stateid -- memory in the per-rqstp COMPOUND buffer that is
+reused by the next request. dup_copy_fields() copies only the value into
+async_copy, so the IDR slot dangled at the transient buffer for the whole
+background copy. Any IDR walker then dereferences reused request memory:
+the laundromat reads cs_type from it and, if the bytes look like an
+expired NFS4_COPYNOTIFY_STID, follows into
+refcount_dec()/idr_remove()/kfree() on garbage; manage_cpntf_state() has
+the same exposure via idr_find().
+
+Duplicate the fields first, then register the stateid on the stable
+async_copy. result->cb_stateid is unchanged.
+
+Fixes: e0639dc5805a ("NFSD introduce async copy feature")
+Cc: stable@vger.kernel.org
+Assisted-by: Claude:claude-opus-4-8
+Signed-off-by: Jeff Layton <jlayton@kernel.org>
+Link: https://patch.msgid.link/20260710-nfsd-testing-v3-3-a0ff7db6aa3e@kernel.org
+Signed-off-by: Chuck Lever <cel@kernel.org>
+[ Shivani: Same change as upstream: call dup_copy_fields() first, then
+  register the stateid on async_copy and take cb_stateid from async_copy.
+  Because dup_copy_fields() now runs before cb_stateid is set, also copy
+  result->cb_stateid into async_copy->cp_res.cb_stateid, which 5.10 reads in
+  nfsd4_send_cb_offload() and encode_stateid4(). Context differs: 5.10 uses
+  kmalloc() and the out_err label, and lacks the later cb_offload and
+  kthread pinning code. ]
+Signed-off-by: Shivani Agarwal <shivani.agarwal@broadcom.com>
+---
+ fs/nfsd/nfs4proc.c | 9 ++++++---
+ 1 file changed, 6 insertions(+), 3 deletions(-)
+
+diff --git a/fs/nfsd/nfs4proc.c b/fs/nfsd/nfs4proc.c
+index 6728f847beb4..caa1721acadd 100644
+--- a/fs/nfsd/nfs4proc.c
++++ b/fs/nfsd/nfs4proc.c
+@@ -1821,11 +1821,14 @@ nfsd4_copy(struct svc_rqst *rqstp, struct nfsd4_compound_state *cstate,
+ 		async_copy->cp_src = kmalloc(sizeof(*async_copy->cp_src), GFP_KERNEL);
+ 		if (!async_copy->cp_src)
+ 			goto out_err;
+-		if (!nfs4_init_copy_state(nn, copy))
++		dup_copy_fields(copy, async_copy);
++
++		if (!nfs4_init_copy_state(nn, async_copy))
+ 			goto out_err;
+-		memcpy(&result->cb_stateid, &copy->cp_stateid.cs_stid,
++		memcpy(&result->cb_stateid, &async_copy->cp_stateid.cs_stid,
++			sizeof(result->cb_stateid));
++		memcpy(&async_copy->cp_res.cb_stateid, &result->cb_stateid,
+ 			sizeof(result->cb_stateid));
+-		dup_copy_fields(copy, async_copy);
+ 		async_copy->copy_task = kthread_create(nfsd4_do_async_copy,
+ 				async_copy, "%s", "copy thread");
+ 		if (IS_ERR(async_copy->copy_task))
+-- 
+2.53.0
+

@@ -14,7 +14,7 @@
 Summary:        Kernel
 Name:           linux-secure
 Version:        5.10.275
-Release:        5%{?kat_build:.kat}%{?dist}
+Release:        6%{?kat_build:.kat}%{?dist}
 License:        GPLv2
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
@@ -411,6 +411,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Thu Dec 10 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 5.10.275-6
+- Fixes CVE-2026-74310, CVE-2026-89676
 * Tue Dec 08 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 5.10.275-5
 - Fixes CVE-2026-89637
 * Mon Dec 07 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 5.10.275-4
