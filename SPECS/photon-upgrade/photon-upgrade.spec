@@ -3,7 +3,7 @@
 Summary:        Photon upgrade scripts
 Name:           photon-upgrade
 Version:        1.1
-Release:        16%{?dist}
+Release:        17%{?dist}
 Group:          System Environment/Base
 URL:            https://vmware.github.io/photon
 Vendor:         VMware, Inc.
@@ -58,8 +58,11 @@ rm -rf %{buildroot}
 %{_bindir}/*
 %{_libdir}/*
 %{_datadir}/bash-completion/completions/%{name}
+%ghost %dir %{_sharedstatedir}/%{name}
 
 %changelog
+* Mon Nov 30 2026 Dweep Advani <dweep.advani@broadcom.com> 1.1-17
+- Support resumability in update_os() and updated for package changes in 5.0
 * Wed Nov 04 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.1-16
 - extend release to 91
 * Tue Oct 20 2026 Dweep Advani <dweep.advani@broadcom.com> 1.1-15

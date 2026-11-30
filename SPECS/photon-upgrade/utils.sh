@@ -278,3 +278,98 @@ function restore_configs() {
     fi
   done
 }
+
+function get_root_device() {
+  $SED -nE 's#^.*\broot=(\S+)\s+.*#\1#p' /proc/cmdline
+}
+
+function get_boot_id() {
+  $CAT /proc/sys/kernel/random/boot_id
+}
+
+# Usage: save_replaced_pkgs_state
+# Saves replaced_pkgs_map hash in the state file during update_os
+# to be retrieved during subsequent resume operation, if needed
+function save_replaced_pkgs_state() {
+  local s="$(declare -p replaced_pkgs_map)"
+  echo "Saving package information."
+  builtin echo "${s#*=}" > "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[REPLACED_PKGS_DATA]}"
+}
+
+# Usage: restore_replaced_pkgs_state
+# Retrieves replaced_pkgs_map hash saved earlier via save_replaced_pkgs_state
+# in the state file during one of the earlier inocation oF update_os
+function restore_replaced_pkgs_state() {
+  local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[REPLACED_PKGS_DATA]}"
+  local k=''
+
+  [ ! -e "$fn" ] && return 0
+  local -A h="$($CAT "$fn")"
+  echo "Retrieving earlier saved package information."
+  # Earlier state of replaced_pkgs_map is not revelant, clean it and then overwrite
+  replaced_pkgs_map=()
+  for k in ${!h[@]}; do
+    replaced_pkgs_map[$k]="${h[$k]}"
+  done
+}
+
+# Usage: save_deprecated_pkgs_state
+# Saves deprecated_packages_arr array in the state file during update_os
+# to be retrieved during subsequent resume operation, if needed
+function save_deprecated_pkgs_state() {
+  local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[DEPRECATED_PKGS_DATA]}"
+  echo "Saving deprecated packages information."
+  $PRINTF "%s\n" ${deprecated_pkgs_to_remove_arr[@]} > "$fn"
+}
+
+# Usage: restore_deprecated_pkgs_state
+# Restores deprecated_packages_arr array from the earlier saved state uring update_os
+function restore_deprecated_pkgs_state() {
+  local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[DEPRECATED_PKGS_DATA]}"
+  echo "Restoring saved deprecated packages information."
+  [ -e "$fn" ] && read -d "\n" -a deprecated_pkgs_to_remove_arr < "$fn"
+}
+
+# Usage: save_extra_erased_pkgs_state
+# Saves extra_erased_pkgs_arr array in the state file during update_os
+# to be retrieved during subsequent resume operation, if needed
+function save_extra_erased_pkgs_state() {
+  local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[EXTRA_ERASED_PKGS_DATA]}"
+  echo "Saving information of impacted packages due to removal of other packages."
+  $PRINTF "%s\n" ${extra_erased_pkgs_arr[@]} > "$fn"
+}
+
+# Usage: restore_deprecated_pkgs_state
+# Restores deprecated_packages_arr array from the earlier saved state uring update_os
+function restore_extra_erased_pkgs_state() {
+  local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[EXTRA_ERASED_PKGS_DATA]}"
+  echo "Restoring information of impacted packages."
+  [ -e "$fn" ] && read -d "\n" -a extra_erased_pkgs_arr < "$fn"
+}
+
+# Usage: save_failed_step
+# Caches the failed step in the state file
+function save_failed_step() {
+  local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[STEPFAILED]}"
+  echo "Saving current state '$1'"
+  builtin echo "$1" > "$fn"
+}
+
+# Usage: retrieve_failed_step
+# From the earlier invocation of update_os(), which step had failed
+function retrieve_failed_step() {
+  local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[STEPFAILED]}"
+  if [ -e "$fn" ]; then
+    $CAT "$fn"
+  else
+    builtin echo "invalid"
+  fi
+}
+
+# Usage: mark_successful_update_os
+# The function cleans up the state files and state directory maintained for
+# making update_os() resumable
+function complete_update_os() {
+  echo "Cleaning up saved states."
+  $RM -rf $PERSISTENT_STATE_LOC
+}

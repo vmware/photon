@@ -24,6 +24,18 @@ TR=/usr/bin/tr
 UNIQ=/usr/bin/uniq
 WC=/usr/bin/wc
 
+# Store metadata for persistent informaiton in the map
+declare -A STATE_FILES_MAP=(
+  [BOOTID]=bootid
+  [ROOT]=root-device-name
+  [BACKUP_LOC]=backup-location
+  [REPLACED_PKGS_DATA]=replaced-packages-data
+  [EXTRA_ERASED_PKGS_DATA]=extra-erased-packages-data
+  [CMDLINE]=cmdline
+  [DEPRECATED_PKGS_DATA]=deprecated-packages-data
+  [STEPFAILED]=failed-step
+)
+
 RPMDB_PATH=/usr/lib/sysimage
 
 EC_TDNF_ASSUMENO=8    # exit code of tdnf when invoked with --assumeno
@@ -34,3 +46,4 @@ PH5RPMTAG=ph5
 
 ERETRY_EAGAIN=11
 ERETRY_EINVAL=22
+ERROR_FATAL=63

@@ -27,6 +27,9 @@ UPGRADE_OS='n'      # y denotes OS upgrade operation, otherwise package update
 PRECHECK_ONLY='n'   # When set to y, indicates that pre upgrade checks to
                     # find anomalies need to be be performed. Those anomalies
                     # will impact the upgrade. Exits after performing checks.
+RESUME_OPT='n'      # set when --resume option is provided to resume a previous
+                    # update_os(), which might have failed somewhere earlier and
+                    # to continue the rest of update_os()
 
 # Optional argument, for dev purpose only
 # Allow users to temporarily retain packages from the deprecated package list.
@@ -34,6 +37,13 @@ RETAIN_DEPRECATED_PKGS=''
 
 # Temp location for 'rpm -qa' & rpm db copy
 TMP_BACKUP_LOC=''
+
+# Location to maintain the persistent state which will enable the resume
+# operation (--resume), during update_os(), if the previous run has failed
+PERSISTENT_STATE_LOC='/var/lib/photon-upgrade'
+
+# Map to store provided command line options
+declare -A cmd_line_opt_map=()
 
 # List of enabled services
 declare -a enabled_services_arr=()
@@ -55,7 +65,7 @@ function show_help() {
   fi
 
   builtin echo -n "
-Usage: $PROG [--repos=r1,...] [--upgrade-os] [--to-ver=VERSION] [--assume-yes] [--skip-update] [--install-all] [--rm-pkgs-pre=p1,p2,...] [--rm-pkgs-post=p1,p2,...] [--precheck-only]
+Usage: $PROG [--repos=r1,...] [--upgrade-os] [--to-ver=VERSION] [--assume-yes] [--skip-update] [--install-all] [--rm-pkgs-pre=p1,p2,...] [--rm-pkgs-post=p1,p2,...] [--precheck-only] [--retain-deprecated-pkgs=p1,p2,...] [--resume]
 This script upgrades or updates Photon OS based upon the options provided.
 --help         : Shows this help text
 --repos        : Script will use only the specified repos which must exist
@@ -74,6 +84,7 @@ This script upgrades or updates Photon OS based upon the options provided.
 --precheck-only: Performs checks for anomalies that will impact the OS upgrade
                  and warns the user about found anomalies and exits
 --retain-deprecated-pkgs: (dev only option, *DO NOT USE IN PRODUCTION*) retain a deprected package post upgrade
+--resume       : resumes the earlier failed invocation of 5.0 OS.
 "
   exit $rc
 }
@@ -812,12 +823,86 @@ verify_version_and_upgrade() {
   esac
 }
 
+function init_update_os() {
+  local prev_boot_id=''
+  local curr_boot_id=''
+  local prev_root=''
+  local curr_root=''
+  local prev_tmp_backup_loc=''
+  local curr_tmp_backup_loc=''
+  local -A curr_cmd_line=()
+  local k
+  local s
+  local -a err_arr=()
+  local rc
+
+  if [ "$RESUME_OPT" = 'y' ]; then
+    echo "Resuming the update of OS..."
+    if [ ! -e "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[CMDLINE]}" ]; then
+      abort $ERETRY_EAGAIN "Resuming photon-upgrade while there is no previous run of the same found."
+    fi
+
+    echo "Comparing with earlier invoction's command line."
+    # Copy copy command line map to curr_cmd_line for checking without altering the original
+    for k in ${!cmd_line_opt_map[@]}; do
+      curr_cmd_line[$k]="${cmd_line_opt_map[$k]}"
+    done
+
+    # Restore the earlier command line
+    local -A h="$( $CAT "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[CMDLINE]}" )"
+    for k in ${!h[@]}; do
+      if [ "${curr_cmd_line[$k]}" = "${h[$k]}" ]; then
+        unset curr_cmd_line[$k]
+      else
+        err_arr+=("- $k was '${h[$k]}' but now it is '${curr_cmd_line[$k]}'")
+      fi
+    done
+    for k in ${curr_cmd_line[@]}; do
+      [ "$k" = '--assume-yes' -o "$k" = '--resume' ] && continue
+      err_arr+=("- $k was provided now which was not provided in earlier run being resumed")
+    done
+    [ ${#err_arr[@]} -gt 0 ] && \
+      abort $ERETRY_EAGAIN \
+        "Following differences were found between previous and current invocation while reuming -" \
+        "${err_arr[*]}"
+
+    echo "Making sure that the system has not rebooted between earlier invocation and now."
+    prev_boot_id="$($CAT "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[BOOTID]}")"
+    curr_boot_id="$(get_boot_id)"
+    [ "$curr_boot_id" != "$prev_boot_id" ] && \
+      abort $ERROR_FATAL "Current boot id $curr_boot_id differs from $prev_boot_id when photon-upgrade was run."
+
+    echo "Making sure that the root file system is the same as last invocation."
+    prev_root="$($CAT "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[ROOT]}")"
+    curr_root="$(get_root_device)"
+    [ "$curr_root" != "$prev_root" ] && \
+      abort $ERROR_FATAL "Current root device $curr_root differs from $prev_root when photon-upgrade was run."
+
+    TMP_BACKUP_LOC="$($CAT "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[BACKUP_LOC]}")"
+  else
+    [ -e "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[BOOTID]}" ] && \
+      abort $ERETRY_EAGAIN "Earlier unclean photon-upgrade run was detected"
+    mkdir -p "$PERSISTENT_STATE_LOC"
+    rc=$?
+    [ $rc -ne 0 ] && abort $rc "Unable to create '$PERSISTENT_STATE_LOC/'"
+    get_boot_id > "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[BOOTID]}"
+    get_root_device > "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[ROOT]}"
+    s=$(declare -p cmd_line_opt_map)
+    builtin echo "${s#*=}" > "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[CMDLINE]}"
+
+    builtin echo "$TMP_BACKUP_LOC" > "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[BACKUP_LOC]}"
+  fi
+}
+
 # Usage: update_os
 # Updates the installed packages to to the latest available version in the repo
 # while also taking care of any deprecated and replaced or renamed packages
 function update_os() {
   local install_all_rc=0
   local rc=0
+  local FAILED_STEP=''
+  local curr_step=''
+  local run_steps='' # can be y or n, signifying if steps are to be run or not respectively
 
   source "${PHOTON_UPGRADE_UTILS_DIR}/ph5-to-ph6-upgrade.sh" "${PHOTON_UPGRADE_UTILS_DIR}"
   TO_VERSION="$FROM_VERSION"
@@ -826,22 +911,63 @@ function update_os() {
   is_precheck_running && REPOS_OPT="--testonly $REPOS_OPT"
 
   rebuilddb
+  if ! is_precheck_running ; then
+    init_update_os && FAILED_STEP="$(retrieve_failed_step)"
+  fi
 
-  is_precheck_running || backup_rpms_list_n_db $RPMDB_PATH
+  if [ "$RESUME_OPT" = 'y' ]; then
+    if [ "$FAILED_STEP" = 'invalid' ]; then
+      abort $ERETRY_EAGAIN "Could not determine the earlier failed state from the cached state."
+    fi
+  else
+    if [ "$FAILED_STEP" = 'invalid' ]; then
+      FAILED_STEP=0
+    fi
+  fi
+
+  if  ! is_precheck_running && [ $RESUME_OPT = 'n' ]; then
+    backup_rpms_list_n_db $RPMDB_PATH
+  fi
+ 
   tdnf_makecache $FROM_VERSION
 
   remove_debuginfo_packages
 
   if ! is_precheck_running; then
+    curr_step=1 # removing drpm is step-1
+    run_steps='y'
     # deprecated drpm package would prevent package manager update from happening
     # remove it before updating package manager
-    erase_pkgs "drpm"
-    pre_upgrade_rm_pkgs
+    if [ "$RESUME_OPT" = 'y' ]; then
+      restore_extra_erased_pkgs_state
+      if [ $curr_step -lt $FAILED_STEP ]; then
+        run_steps='n'
+      fi
+    fi
+    if [ $run_steps = 'y' ]; then
+      save_failed_step "$curr_step"
+      builtin echo $TMP_BACKUP_LOC > "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[BACKUP_LOC]}"
+      erase_pkgs "drpm"
+      rc=$?
+      pre_upgrade_rm_pkgs
+      rc=$((rc+$?))
+    fi
   fi
-  update_solv_to_support_complex_deps
-  rc=$?
-  rebuilddb
-  tdnf_makecache
+  curr_step=2 # updating package management software is step-2
+  run_steps='y'
+  if [ $RESUME_OPT = 'y' -a $curr_step -lt $FAILED_STEP ]; then
+    run_steps='n'
+  fi
+  if [ $run_steps = 'y' ]; then
+    update_solv_to_support_complex_deps
+    rc=$?
+    if [ $rc -ne 0 ] && ! is_precheck_running ; then
+      save_extra_erased_pkgs_state
+      save_failed_step "$curr_step"
+    fi
+    rebuilddb
+    tdnf_makecache
+  fi
 
   if is_precheck_running; then
     ${TDNF} $REPOS_OPT $ASSUME_YES_OPT distro-sync --refresh \
@@ -852,53 +978,124 @@ function update_os() {
     else
       echoerr "Update OS precheck failed with tdnf error $rc"
     fi
+
     exit $rc
   else
-    echo "Updating all the remaining packages to the latest available versions."
-    if ${TDNF} $REPOS_OPT $ASSUME_YES_OPT distro-sync --refresh \
-        --allowerasing ${RETAIN_DEPRECATED_PKGS:+--exclude="${RETAIN_DEPRECATED_PKGS}"}; then
-      echo "All packages were updated to the latest available versions successfully."
-      rebuilddb
-    else
-      rc=$?
-      abort $ERETRY_EAGAIN "Error in updating all the remaining packages to the latest available versions (tdnf error code: $rc)."
+    curr_step=3
+    run_steps='y'
+    if [ $RESUME_OPT = 'y' -a $curr_step -lt $FAILED_STEP ]; then
+      run_steps='n'
+    fi
+    if [ $run_steps = 'y' ]; then
+      echo "Updating all the remaining packages to the latest available versions."
+      if ${TDNF} $REPOS_OPT $ASSUME_YES_OPT distro-sync --refresh \
+          --allowerasing ${RETAIN_DEPRECATED_PKGS:+--exclude="${RETAIN_DEPRECATED_PKGS}"}; then
+        echo "All packages were updated to the latest available versions successfully."
+        rebuilddb
+      else
+        rc=$?
+        if [ $RESUME_OPT = 'n' ] && [ $rc -ne 0 ]; then
+          save_extra_erased_pkgs_state
+          save_failed_step "$curr_step"
+        fi
+        abort $ERETRY_EAGAIN "Error in updating all the remaining packages to the latest available versions (tdnf error code: $rc)."
+      fi
     fi
   fi
-  find_installed_deprecated_packages
-  find_installed_replaced_packages
-  extra_erased_pkgs_arr+=(
-    $(
-      find_extra_erased_pkgs ${deprecated_pkgs_to_remove_arr[@]} \
-                             ${!replaced_pkgs_map[@]}
+  curr_step=4
+  run_steps='y'
+  if [ $RESUME_OPT = 'y' -a $curr_step -lt $FAILED_STEP ]; then
+    run_steps='n'
+  fi
+  if [ $run_steps = 'y' ]; then
+    find_installed_deprecated_packages
+    find_installed_replaced_packages
+    extra_erased_pkgs_arr+=(
+      $(
+        find_extra_erased_pkgs ${deprecated_pkgs_to_remove_arr[@]} \
+                               ${!replaced_pkgs_map[@]}
+      )
     )
-  )
-  sanitize_extra_erased_pkgs_arr
+    sanitize_extra_erased_pkgs_arr
 
-  backup_configs $TMP_BACKUP_LOC \
-                  ${!replaced_pkgs_map[@]} \
-                  ${extra_erased_pkgs_arr[@]}
+    backup_configs $TMP_BACKUP_LOC \
+                    ${!replaced_pkgs_map[@]} \
+                    ${extra_erased_pkgs_arr[@]}
+    save_extra_erased_pkgs_state
+    save_deprecated_pkgs_state
+    save_replaced_pkgs_state
+  fi
+  if [ $RESUME_OPT = 'y' -a $FAILED_STEP -ge 5 ]; then
+    restore_replaced_pkgs_state
+    restore_deprecated_pkgs_state
+    restore_extra_erased_pkgs_state
+  fi
+  curr_step=5
+  run_steps='y'
+  if [ $RESUME_OPT = 'y' -a $curr_step -lt $FAILED_STEP ]; then
+    run_steps='n'
+  fi
 
-  remove_unsupported_packages
-  remove_replaced_packages
+  if [ $run_steps = 'y' ]; then
+    save_failed_step "$curr_step"
+    remove_unsupported_packages
+  fi
 
-  install_other_packages
+  curr_step=6
+  run_steps='y'
+  if [ $RESUME_OPT = 'y' -a $curr_step -lt $FAILED_STEP ]; then
+    run_steps='n'
+  fi
+  if [ $run_steps = 'y' ]; then
+    save_failed_step "$curr_step"
+    remove_replaced_packages
+  fi
+
+  curr_step=7
+  run_steps='y'
+  if [ $RESUME_OPT = 'y' -a $curr_step -lt $FAILED_STEP ]; then
+    run_steps='n'
+  fi
+  if [ $run_steps = 'y' ]; then
+    save_failed_step "$curr_step"
+    install_other_packages
+    # The cached states of deprecated packages, replaced packages and extra erase packages
+    # are no longer needed from here on and hence cleaning those cache files
+    $RM -f "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[REPLACED_PKGS_DATA]}" \
+           "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[DEPRECATED_PKGS_DATA]}" \
+           "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[EXTRA_ERASED_PKGS_DATA]}"
+  fi
 
   local install_all_rc=0
-  if [ -n "$INSTALL_ALL" ]; then
+  curr_step=8
+  run_steps='y'
+  if [ $RESUME_OPT = 'y' -a $curr_step -lt $FAILED_STEP ]; then
+    run_steps='n'
+  fi
+  if [ -n "$INSTALL_ALL" -a $run_steps = 'y' ]; then
+    save_failed_step "$curr_step"
     install_all_from_repo
     install_all_rc=$?
+    if [ $install_all_rc -ne 0 ]; then
+      abort $ERETRY_EAGAIN "ERROR: install_all_from_repo failed"
+    fi
   fi
-  post_upgrade_rm_pkgs
+  curr_step=9
+  run_steps='y'
+  if [ $RESUME_OPT = 'y' -a $curr_step -lt $FAILED_STEP ]; then
+    run_steps='n'
+  fi
+  if [ $run_steps = 'y' ]; then
+    save_failed_step "$curr_step"
+    post_upgrade_rm_pkgs
+  fi
   rebuilddb
-
-  if [ $install_all_rc -ne 0 ]; then
-    abort $ERETRY_EAGAIN "ERROR: install_all_from_repo failed"
-  fi
+  complete_update_os
 }
 
 CMD_ARGS=$(
   getopt --long \
-  'assume-yes,help,install-all,precheck-only,repos:,rm-pkgs-pre:,rm-pkgs-post:,to-ver:,skip-update,upgrade-os,retain-deprecated-pkgs:' \
+  'assume-yes,help,install-all,precheck-only,repos:,rm-pkgs-pre:,rm-pkgs-post:,to-ver:,skip-update,upgrade-os,retain-deprecated-pkgs:,resume' \
   -- -- "$@"
 )
 if [ $? -ne 0 ]; then
@@ -908,12 +1105,14 @@ eval set -- $CMD_ARGS
 while [ $# -gt 0 ]; do
   case "$1" in
     --assume-yes )
+      cmd_line_opt_map[$1]='y'
       ASSUME_YES_OPT='-y'
       ;;
     --help )
       show_help 0
       ;;
     --install-all)
+      cmd_line_opt_map[$1]='y'
       INSTALL_ALL='y' # install all packages from provided repos by --repos
       ;;
     --precheck-only )
@@ -924,6 +1123,7 @@ while [ $# -gt 0 ]; do
       ###UPGRADE_OS='y'
       ;;
     --repos )
+      cmd_line_opt_map[$1]="$2"
       repos_csv="$2"
       if [ -n "$REPOS_OPT" ]; then
         echoerr "--repos was specified more than once"
@@ -937,10 +1137,14 @@ while [ $# -gt 0 ]; do
       fi
       shift
       ;;
+    --resume )
+      RESUME_OPT='y'
+      ;;
     --rm-pkgs-pre )
       [ -n "$RM_PKGS_PRE" ] && \
         echoerr "--rm-pkgs-pre was specified more than once" && \
           show_help $ERETRY_EINVAL
+      cmd_line_opt_map[$1]="$2"
       RM_PKGS_PRE="$2"
       shift
       ;;
@@ -948,6 +1152,7 @@ while [ $# -gt 0 ]; do
       [ -n "$RM_PKGS_POST" ] && \
         echoerr "--rm-pkgs-post was specified more than once" && \
           show_help $ERETRY_EINVAL
+      cmd_line_opt_map[$1]="$2"
       RM_PKGS_POST="$2"
       shift
       ;;
@@ -955,17 +1160,21 @@ while [ $# -gt 0 ]; do
       [ -n "" ] && \
         echoerr "--retain-deprecated-pkgs was specified more than once" && \
         show_help $ERETRY_EINVAL
+      cmd_line_opt_map[$1]="$2"
       RETAIN_DEPRECATED_PKGS="$2"
       shift
       ;;
     --skip-update )
+      cmd_line_opt_map[$1]='y'
       UPDATE_PKGS='n'  # Any value other than 'y' would not update packages
       ;;
     --to-ver )
+      cmd_line_opt_map[$1]="$2"
       TO_VERSION="$2"
       shift
       ;;
     --upgrade-os )
+      cmd_line_opt_map[$1]='y'
       TO_VERSION=${TO_VERSION:-6.0}
       UPGRADE_OS='y'
       ;;
@@ -1007,7 +1216,8 @@ fi
 
 if [ "$UPGRADE_OS" = "y" ]; then
   # The script is run with --upgrade-os option, upgrading Photon OS
-  verify_version_and_upgrade
+  echo "Currently there is no Photon OS 6.0 and hence upgrading of OS is not supported." || \
+    verify_version_and_upgrade
 elif [ "$UPDATE_PKGS" = 'y' ]; then
   # The script is run without --upgrade-os option.
   # Upgrading all installed RPMs to latest versions.
