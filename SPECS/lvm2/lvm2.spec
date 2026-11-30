@@ -6,7 +6,7 @@
 Summary:        Userland logical volume management tools
 Name:           lvm2
 Version:        2.03.39
-Release:        2%{?dist}
+Release:        3%{?dist}
 Group:          System Environment/Base
 URL:            http://sources.redhat.com/dm
 Vendor:         VMware, Inc.
@@ -179,7 +179,7 @@ EOF
 
 %postun
 /sbin/ldconfig
-%systemd_postun_with_restart %lvm2_services
+%systemd_postun lvm2-monitor.service
 
 %post libs -p /sbin/ldconfig
 %postun libs -p /sbin/ldconfig
@@ -203,7 +203,10 @@ if [ $1 -eq 0 ]; then
 fi
 
 %postun -n device-mapper-event
-%systemd_postun_with_restart %dm_event_units
+%systemd_postun %dm_event_units
+if [ $1 -ge 1 ] && [ -x %{_sbindir}/dmeventd ]; then
+  dmeventd -R 2>/dev/null || :
+fi
 
 %post -n device-mapper-event-libs -p /sbin/ldconfig
 %postun -n device-mapper-event-libs -p /sbin/ldconfig
@@ -301,6 +304,10 @@ fi
 %{_libdir}/pkgconfig/devmapper-event.pc
 
 %changelog
+* Fri Nov 27 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.03.39-3
+- Do not restart blk-availability.service on package upgrade
+- Use %%systemd_postun for lvm2-monitor.service only
+- Fix device-mapper-event postun: use dmeventd -R instead of try-restart
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.03.39-2
 - Extended to build for subrelease 91 and above
 * Fri Apr 17 2026 Harinadh Dommaraju <Harinadh.Dommaraju@vmware.com> 2.03.39-1
