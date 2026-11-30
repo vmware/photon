@@ -1,7 +1,7 @@
 Summary:        A library that performs asynchronous DNS operations
 Name:           c-ares
 Version:        1.19.1
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        MIT
 Group:          System Environment/Libraries
 Vendor:         VMware, Inc.
@@ -10,6 +10,8 @@ URL:            http://c-ares.haxx.se/
 Source0:        http://c-ares.haxx.se/download/%{name}-%{version}.tar.gz
 %define sha512  c-ares=466a94efda626e815a6ef7a890637056339f883d549ea6055e289fd8cd2391130e5682c905c0fb3bd7e955af7f6deb793562c170eb0ee066a4a62085a82ba470
 Patch0:         CVE-2024-25629.patch
+Patch1:         CVE-2026-69184.patch
+Patch2:         CVE-2026-33630.patch
 
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -76,6 +78,8 @@ rm -rf %{buildroot}
 %doc README.md README.msvc README.cares CHANGES NEWS
 
 %changelog
+* Mon Nov 30 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 1.19.1-3
+- Fix CVE-2026-69184, CVE-2026-33630
 * Wed Feb 28 2024 Prashant S Chauhan <prashants.singh-chauhan@broadcom.com> 1.19.1-2
 - Fix CVE-2024-25629
 * Tue May 23 2023 Prashant S Chauhan <psinghchauha@vmware.com> 1.19.1-1
