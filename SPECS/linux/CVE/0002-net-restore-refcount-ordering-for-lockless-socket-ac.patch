@@ -1,0 +1,146 @@
+From 747034302212c121c8b6beffd408aff83c66db72 Mon Sep 17 00:00:00 2001
+From: Ajay Kaher <ajay.kaher@broadcom.com>
+Date: Tue, 1 Dec 2026 08:28:51 +0000
+Subject: [PATCH 2/2] net: restore refcount ordering for lockless socket access
+
+[ Upstream commit 5b5d8f351dd96f56a58bb516a80e2d4d742fe4e2 ]
+
+Before commit fb041bb7c0a9 ("locking/refcount: Consolidate implementations
+of refcount_t"), default builds implemented refcount_inc_not_zero() using
+atomic_add_unless(), which provided full memory ordering on success. The
+commit removed that ordering on weakly ordered architectures, allowing
+accesses after a successful reference acquisition to be reordered before
+it.
+
+Use refcount_inc_not_zero_acquire() in the IPv4 and IPv6 established
+lookups and in inet_twsk_purge(), where the socket is validated again
+after taking a reference.
+
+bpf_sk_assign() can receive a socket pointer obtained through BTF
+without a reference. Use acquire ordering when it takes its own reference
+for a refcounted socket.
+
+Use refcount_set_release() when setting refcounts in the SYN cookie,
+TCP Fast Open, request migration, and TIME_WAIT paths. Keep the existing
+TIME_WAIT smp_wmb(), which separately orders the refcount store before
+ehash publication.
+
+Fixes: fb041bb7c0a9 ("locking/refcount: Consolidate implementations of refcount_t")
+Fixes: 27e5203bd9c5 ("bpf: Change bpf_sk_assign to accept ARG_PTR_TO_BTF_ID_SOCK_COMMON")
+Cc: stable@vger.kernel.org
+Signed-off-by: Hyunwoo Kim <imv4bel@gmail.com>
+Reviewed-by: Kuniyuki Iwashima <kuniyu@google.com>
+Link: https://patch.msgid.link/20261029214219.1035176-3-imv4bel@gmail.com
+Signed-off-by: Paolo Abeni <pabeni@redhat.com>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+[ Ajay Kaher: Modified to apply on v5.10 - 5.10 lacks TCP request
+  migration (c905dee62232, d4f2c86b2b7e and 54b92e841937, added in
+  v5.14), so the reqsk_timer_handler(), inet_csk_complete_hashdance()
+  and inet_csk_listen_stop() hunks are dropped. 5.10 also lacks
+  b8ec80b13021 ("inet: Avoid ehash lookup race in
+  inet_twsk_hashdance_schedule()") and efce3d1fdff5 ("tcp: Don't
+  initialise tp->tsoffset in tcp_get_cookie_sock()."), so
+  refcount_set_release() is applied in place in inet_twsk_hashdance()
+  (which has no smp_wmb() to keep) and next to the tsoffset init in
+  tcp_get_cookie_sock(). __inet_lookup_established() keeps the 5.10
+  INET_MATCH() macro ]
+Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
+---
+ net/core/filter.c             | 2 +-
+ net/ipv4/inet_hashtables.c    | 2 +-
+ net/ipv4/inet_timewait_sock.c | 4 ++--
+ net/ipv4/syncookies.c         | 2 +-
+ net/ipv4/tcp_fastopen.c       | 2 +-
+ net/ipv6/inet6_hashtables.c   | 2 +-
+ 6 files changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/net/core/filter.c b/net/core/filter.c
+index 0c2fa755eef4..017ef6beb090 100644
+--- a/net/core/filter.c
++++ b/net/core/filter.c
+@@ -6777,7 +6777,7 @@ BPF_CALL_3(bpf_sk_assign, struct sk_buff *, skb, struct sock *, sk, u64, flags)
+ 	if (sk_unhashed(sk))
+ 		return -EOPNOTSUPP;
+ 	if (sk_is_refcounted(sk) &&
+-	    unlikely(!refcount_inc_not_zero(&sk->sk_refcnt)))
++	    unlikely(!refcount_inc_not_zero_acquire(&sk->sk_refcnt)))
+ 		return -ENOENT;
+ 
+ 	skb_orphan(skb);
+diff --git a/net/ipv4/inet_hashtables.c b/net/ipv4/inet_hashtables.c
+index ff5c972d7dea..19564cdce0fc 100644
+--- a/net/ipv4/inet_hashtables.c
++++ b/net/ipv4/inet_hashtables.c
+@@ -418,7 +418,7 @@ struct sock *__inet_lookup_established(struct net *net,
+ 		if (sk->sk_hash != hash)
+ 			continue;
+ 		if (likely(INET_MATCH(net, sk, acookie, ports, dif, sdif))) {
+-			if (unlikely(!refcount_inc_not_zero(&sk->sk_refcnt)))
++			if (unlikely(!refcount_inc_not_zero_acquire(&sk->sk_refcnt)))
+ 				goto out;
+ 			if (unlikely(hlist_nulls_unhashed_lockless(&sk->sk_nulls_node) ||
+ 				     !INET_MATCH(net, sk, acookie, ports, dif,
+diff --git a/net/ipv4/inet_timewait_sock.c b/net/ipv4/inet_timewait_sock.c
+index 85cb44bfa3ba..73b0235b5181 100644
+--- a/net/ipv4/inet_timewait_sock.c
++++ b/net/ipv4/inet_timewait_sock.c
+@@ -137,7 +137,7 @@ void inet_twsk_hashdance(struct inet_timewait_sock *tw, struct sock *sk,
+ 	 * Also note that after this point, we lost our implicit reference
+ 	 * so we are not allowed to use tw anymore.
+ 	 */
+-	refcount_set(&tw->tw_refcnt, 3);
++	refcount_set_release(&tw->tw_refcnt, 3);
+ }
+ EXPORT_SYMBOL_GPL(inet_twsk_hashdance);
+ 
+@@ -278,7 +278,7 @@ void inet_twsk_purge(struct inet_hashinfo *hashinfo, int family)
+ 			    refcount_read(&sock_net(sk)->count))
+ 				continue;
+ 
+-			if (unlikely(!refcount_inc_not_zero(&sk->sk_refcnt)))
++			if (unlikely(!refcount_inc_not_zero_acquire(&sk->sk_refcnt)))
+ 				continue;
+ 
+ 			if (unlikely(sk->sk_family != family ||
+diff --git a/net/ipv4/syncookies.c b/net/ipv4/syncookies.c
+index c9eed9bb4b15..19f7f26908d7 100644
+--- a/net/ipv4/syncookies.c
++++ b/net/ipv4/syncookies.c
+@@ -203,7 +203,7 @@ struct sock *tcp_get_cookie_sock(struct sock *sk, struct sk_buff *skb,
+ 	child = icsk->icsk_af_ops->syn_recv_sock(sk, skb, req, dst,
+ 						 NULL, &own_req, NULL);
+ 	if (child) {
+-		refcount_set(&req->rsk_refcnt, 1);
++		refcount_set_release(&req->rsk_refcnt, 1);
+ 		tcp_sk(child)->tsoffset = tsoff;
+ 		sock_rps_save_rxhash(child, skb);
+ 
+diff --git a/net/ipv4/tcp_fastopen.c b/net/ipv4/tcp_fastopen.c
+index 5855aea96033..771b27a07de3 100644
+--- a/net/ipv4/tcp_fastopen.c
++++ b/net/ipv4/tcp_fastopen.c
+@@ -292,7 +292,7 @@ static struct sock *tcp_fastopen_create_child(struct sock *sk,
+ 	inet_csk_reset_xmit_timer(child, ICSK_TIME_RETRANS,
+ 				  TCP_TIMEOUT_INIT, TCP_RTO_MAX);
+ 
+-	refcount_set(&req->rsk_refcnt, 2);
++	refcount_set_release(&req->rsk_refcnt, 2);
+ 
+ 	/* Now finish processing the fastopen child socket. */
+ 	tcp_init_transfer(child, BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB, skb);
+diff --git a/net/ipv6/inet6_hashtables.c b/net/ipv6/inet6_hashtables.c
+index 69aefbae1712..6bb0896999e0 100644
+--- a/net/ipv6/inet6_hashtables.c
++++ b/net/ipv6/inet6_hashtables.c
+@@ -74,7 +74,7 @@ struct sock *__inet6_lookup_established(struct net *net,
+ 			continue;
+ 		if (!inet6_match(net, sk, saddr, daddr, ports, dif, sdif))
+ 			continue;
+-		if (unlikely(!refcount_inc_not_zero(&sk->sk_refcnt)))
++		if (unlikely(!refcount_inc_not_zero_acquire(&sk->sk_refcnt)))
+ 			goto out;
+ 
+ 		if (unlikely(hlist_nulls_unhashed_lockless(&sk->sk_nulls_node) ||
+-- 
+2.53.0
+

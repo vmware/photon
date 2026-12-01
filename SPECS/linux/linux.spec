@@ -26,7 +26,7 @@
 Summary:        Kernel
 Name:           linux
 Version:        5.10.275
-Release:        1%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
+Release:        2%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
 License:        GPLv2
 URL:            http://www.kernel.org/
 Group:          System Environment/Kernel
@@ -869,6 +869,9 @@ getent group sgx_prv >/dev/null || groupadd -r sgx_prv
 %{_datadir}/bash-completion/completions/bpftool
 
 %changelog
+* Tue Dec 01 2026 Ajay Kaher <ajay.kaher@broadcom.com> 5.10.275-2
+- Fix CVE-2026-53224, CVE-2026-72398, CVE-2026-74752, CVE-2026-89537,
+  CVE-2026-89631, CVE-2026-90104, CVE-2026-99676
 * Fri Nov 27 2026 Ajay Kaher <ajay.kaher@broadcom.com> 5.10.275-1
 - Update to version 5.10.275
 * Wed Nov 18 2026 Ajay Kaher <ajay.kaher@broadcom.com> 5.10.274-1

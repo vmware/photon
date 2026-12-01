@@ -432,3 +432,18 @@ Patch3200: 0001-smb-client-fix-UAF-in-smb2_reconnect_server.patch
 Patch3201: 0001-KVM-x86-mmu-Retry-page-fault-if-root-is-invalidated-.patch
 Patch3202: 0002-KVM-x86-Retry-page-fault-if-MMU-reload-is-pending-an.patch
 Patch3203: 0003-KVM-x86-Check-for-invalid-obsolete-root-after-making.patch
+# Fixes CVE-2026-53224
+Patch3204: 0001-sctp-validate-embedded-INIT-chunk-and-address-list-l.patch
+# Fixes CVE-2026-74752
+Patch3205: 0001-sctp-validate-cookie-AUTH-state-before-use.patch
+# Fixes CVE-2026-89537
+Patch3206: 0001-SUNRPC-Reject-short-RFC-4121-MIC-tokens-in-gss_krb5_.patch
+# Fixes CVE-2026-89631
+Patch3207: 0001-smb-client-reject-a-tree-connect-response-whose-byte.patch
+# Fixes CVE-2026-90104
+Patch3208: 0001-NFSv4.1-zero-referring-call-lists-before-decoding.patch
+# Fixes CVE-2026-72398
+Patch3209: 0001-sctp-add-INIT-verification-after-cookie-unpacking.patch
+# Fixes CVE-2026-99676
+Patch3210: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
+Patch3211: 0002-net-restore-refcount-ordering-for-lockless-socket-ac.patch

@@ -1,0 +1,49 @@
+From aaf86b37bbf25c94273f7f647bb4dc7ccb568feb Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?J=C3=A9r=C3=A9my=20Jean?= <Jeremy.Jean@oss.cyber.gouv.fr>
+Date: Thu, 20 Aug 2026 20:53:29 +0000
+Subject: [PATCH] NFSv4.1: zero referring call lists before decoding
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+[ Upstream commit 8fa4804fe62ca4155a2d8fc2789d630376cbf2fc ]
+
+decode_cb_sequence_args() allocates csa_rclists with kmalloc_objs(), so
+each referring_call_list starts uninitialized. decode_rc_list() assigns
+rcl_refcalls only when rcl_nrefcalls is nonzero. A valid list with zero
+referring calls therefore leaves the pointer uninitialized, and
+nfs4_callback_sequence() later passes stale slab contents to kfree().
+
+Allocate csa_rclists with kzalloc_objs() so every rcl_refcalls member is
+NULL from the beginning, including valid empty referring call lists.
+
+Fixes: 4aece6a19cf7 ("nfs41: cb_sequence xdr implementation")
+Assisted-by: Codex:gpt-5
+Signed-off-by: Jérémy Jean <Jeremy.Jean@oss.cyber.gouv.fr>
+Signed-off-by: Trond Myklebust <trond.myklebust@hammerspace.com>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
+---
+ fs/nfs/callback_xdr.c | 6 +++---
+ 1 file changed, 3 insertions(+), 3 deletions(-)
+
+diff --git a/fs/nfs/callback_xdr.c b/fs/nfs/callback_xdr.c
+index ff73aee4f72f..b524ce81de7f 100644
+--- a/fs/nfs/callback_xdr.c
++++ b/fs/nfs/callback_xdr.c
+@@ -426,9 +426,9 @@ static __be32 decode_cb_sequence_args(struct svc_rqst *rqstp,
+ 	args->csa_nrclists = ntohl(*p++);
+ 	args->csa_rclists = NULL;
+ 	if (args->csa_nrclists) {
+-		args->csa_rclists = kmalloc_array(args->csa_nrclists,
+-						  sizeof(*args->csa_rclists),
+-						  GFP_KERNEL);
++		args->csa_rclists = kcalloc(args->csa_nrclists,
++					    sizeof(*args->csa_rclists),
++					    GFP_KERNEL);
+ 		if (unlikely(args->csa_rclists == NULL))
+ 			return htonl(NFS4ERR_RESOURCE);
+ 
+-- 
+2.53.0
+

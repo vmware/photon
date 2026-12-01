@@ -1,0 +1,59 @@
+From 7f64c6eff4de010044c3961bd7b1c6c19bb9c3a9 Mon Sep 17 00:00:00 2001
+From: Bryam Vargas <hexlabsecurity@proton.me>
+Date: Fri, 21 Aug 2026 07:36:16 -0500
+Subject: [PATCH] smb: client: reject a tree connect response whose byte count
+ is too small
+
+[ Upstream commit 65deb18359341141d37dc86fc7853511be3c87a7 ]
+
+CIFSTCon() bounds its strnlen() over the byte area with the server's
+ByteCount minus two, which for ByteCount 0 or 1 goes negative as an int
+and converts to a huge size_t.  The later subtraction wraps the __u16
+bytes_left, and that is what bounds cifs_strndup_from_utf16(): a bound of
+up to 65535 against a ~16 KB cifs_req_poolp object runs off the end of the
+slab object, and the bytes reach userspace through tcon->nativeFileSystem
+in /proc/fs/cifs/DebugData.
+
+Reject a byte area too small for what the parser consumes.  Two bytes is
+the least it can consume, and no conformant response carries fewer.  The
+new trace point is the 129th smb_eio_trace entry, which __mode(byte)
+cannot represent, so the attribute goes with it.
+
+Fixes: cc20c031bb06 ("cifs: convert CIFSTCon to use new unicode helper functions")
+Cc: stable@vger.kernel.org
+Signed-off-by: Bryam Vargas <hexlabsecurity@proton.me>
+Reviewed-by: Namjae Jeon <linkinjeon@kernel.org>
+Signed-off-by: Paulo Alcantara <pc@manguebit.org>
+Signed-off-by: Sasha Levin <sashal@kernel.org>
+[ Ajay Kaher: Modified to apply on v5.10 ]
+Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
+---
+ fs/cifs/connect.c | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/fs/cifs/connect.c b/fs/cifs/connect.c
+index fee63f3194d1..4d66fbb7dfd9 100644
+--- a/fs/cifs/connect.c
++++ b/fs/cifs/connect.c
+@@ -4969,6 +4969,10 @@ CIFSTCon(const unsigned int xid, struct cifs_ses *ses,
+ 		tcon->tid = smb_buffer_response->Tid;
+ 		bcc_ptr = pByteArea(smb_buffer_response);
+ 		bytes_left = get_bcc(smb_buffer_response);
++		if (bytes_left < 2) {
++			rc = -EIO;
++			goto out;
++		}
+ 		length = strnlen(bcc_ptr, bytes_left - 2);
+ 		if (smb_buffer->Flags2 & SMBFLG2_UNICODE)
+ 			is_unicode = true;
+@@ -5011,6 +5015,7 @@ CIFSTCon(const unsigned int xid, struct cifs_ses *ses,
+ 		cifs_dbg(FYI, "Tcon flags: 0x%x\n", tcon->Flags);
+ 	}
+ 
++out:
+ 	cifs_buf_release(smb_buffer);
+ 	return rc;
+ }
+-- 
+2.53.0
+
