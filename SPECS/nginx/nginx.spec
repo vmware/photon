@@ -5,7 +5,7 @@
 Summary:        High-performance HTTP server and reverse proxy
 Name:           nginx
 Version:        1.26.3
-Release:        5%{?dist}
+Release:        6%{?dist}
 License:        BSD-2-Clause
 URL:            http://nginx.org
 Group:          Applications/System
@@ -34,6 +34,22 @@ Patch7: CVE-2026-42945-1.patch
 Patch8: CVE-2026-42945-2.patch
 Patch9: CVE-2026-9256.patch
 Patch10: CVE-2026-123007.patch
+Patch11: CVE-2026-123634-1.patch
+Patch12: CVE-2026-123634-2.patch
+Patch13: CVE-2026-123633.patch
+Patch14: CVE-2026-121810.patch
+Patch15: CVE-2026-118899-1.patch
+Patch16: CVE-2026-118899-2.patch
+Patch17: CVE-2026-113425-1.patch
+Patch18: CVE-2026-113425-2.patch
+Patch19: CVE-2026-113425-3.patch
+Patch20: CVE-2026-113425-4.patch
+Patch21: CVE-2026-113425-5.patch
+Patch22: CVE-2026-15176.patch
+Patch23: CVE-2026-42055.patch
+Patch24: CVE-2026-42946-1.patch
+Patch25: CVE-2026-42946-2.patch
+Patch26: CVE-2026-97205.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  pcre-devel
@@ -135,6 +151,8 @@ getent passwd %{nginx_user} > /dev/null || \
 %{_var}/log/%{name}
 
 %changelog
+* Tue Dec 01 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 1.26.3-6
+- Fix multiple CVEs
 * Tue Dec 01 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 1.26.3-5
 - Fix CVE-2026-123007
 * Wed Jun 17 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.26.3-4
