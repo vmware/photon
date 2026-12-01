@@ -3,7 +3,7 @@
 Summary:        Ruby
 Name:           ruby
 Version:        2.7.4
-Release:        20%{?dist}
+Release:        21%{?dist}
 License:        BSDL
 URL:            https://www.ruby-lang.org/en
 Group:          System Environment/Security
@@ -33,6 +33,7 @@ Patch17:        CVE-2025-27221-1.patch
 Patch18:        CVE-2025-27221-2.patch
 Patch19:        CVE-2025-6442.patch
 Patch20:        0001-Only-strip-space-and-horizontal-tab-in-headers-webrick-part.patch
+Patch21:        CVE-2026-132825.patch
 
 Source1: macros.ruby
 
@@ -133,6 +134,8 @@ rm -rf %{buildroot}/*
 %{_rpmmacrodir}/macros.ruby
 
 %changelog
+* Tue Dec 01 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 2.7.4-21
+- Fix CVE-2026-132825
 * Mon Mar 09 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 2.7.4-20
 - Fix CVE-2025-58767 Upgrade rexml to rexml-3.4.4 from rexml-3.2.3.1
 * Wed Feb 18 2026 Mukul Sikka <mukul.sikka@broadcom.com> 2.7.4-19
