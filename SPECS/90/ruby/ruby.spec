@@ -3,7 +3,7 @@
 Summary:        Ruby
 Name:           ruby
 Version:        3.4.12
-Release:        0.0.1%{?dist}
+Release:        0.0.2%{?dist}
 URL:            https://www.ruby-lang.org/en
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -15,6 +15,8 @@ Source1:        macros.ruby
 
 Source3: license.txt
 %include %{SOURCE3}
+
+Patch0:         CVE-2026-132825.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  ca-certificates
@@ -108,6 +110,8 @@ rm -rf %{buildroot}/*
 %{_rpmmacrodir}/macros.ruby
 
 %changelog
+* Tue Dec 01 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 3.4.12-0.0.2
+- Fix CVE-2026-132825
 * Wed Nov 18 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 3.4.12-0.0.1
 - Upgrade to ruby 3.4.12 to fix CVE-2026-97229
 - Drop rexml upgrade patch, ruby 3.4.12 already bundles rexml 3.4.4
