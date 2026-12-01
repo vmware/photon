@@ -5,7 +5,7 @@
 Summary:        High-performance HTTP server and reverse proxy
 Name:           nginx
 Version:        1.26.3
-Release:        4%{?dist}
+Release:        5%{?dist}
 License:        BSD-2-Clause
 URL:            http://nginx.org
 Group:          Applications/System
@@ -33,6 +33,7 @@ Patch6: CVE-2026-28753.patch
 Patch7: CVE-2026-42945-1.patch
 Patch8: CVE-2026-42945-2.patch
 Patch9: CVE-2026-9256.patch
+Patch10: CVE-2026-123007.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  pcre-devel
@@ -134,6 +135,8 @@ getent passwd %{nginx_user} > /dev/null || \
 %{_var}/log/%{name}
 
 %changelog
+* Tue Dec 01 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 1.26.3-5
+- Fix CVE-2026-123007
 * Wed Jun 17 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.26.3-4
 - Fix CVE-2026-42945, CVE-2026-9256
 * Tue Jun 16 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.26.3-3
