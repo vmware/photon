@@ -7,8 +7,8 @@
 Summary:        High-performance HTTP server and reverse proxy
 Name:           nginx
 Epoch:          1
-Version:        1.30.4
-Release:        2%{?dist}
+Version:        1.30.7
+Release:        1.u1%{?dist}
 URL:            http://nginx.org
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -203,6 +203,8 @@ rm -rf %{buildroot}
 %{dyn_modules_dir}/ngx_stream_ssl_preread_module.so
 
 %changelog
+* Tue Dec 01 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 1.30.7-1.u1
+- Upgrade to 1.30.7, fixes CVE-2026-123007
 * Sat Aug 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.30.4-2
 - Extend to build for 91 and above
 * Mon Jul 20 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.30.4-1
