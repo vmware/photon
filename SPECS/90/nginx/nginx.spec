@@ -7,7 +7,7 @@
 Summary:        High-performance HTTP server and reverse proxy
 Name:           nginx
 Epoch:          1
-Version:        1.30.6
+Version:        1.30.7
 Release:        0.0.1%{?dist}
 URL:            http://nginx.org
 Group:          Applications/System
@@ -204,6 +204,8 @@ rm -rf %{buildroot}
 %{dyn_modules_dir}/ngx_stream_ssl_preread_module.so
 
 %changelog
+* Tue Dec 01 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 1.30.7-0.0.1
+- Upgrade to 1.30.7, fixes CVE-2026-123007
 * Fri Nov 13 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 1.30.6-0.0.1
 - Upgrade to 1.30.6, fixes CVE-2026-42055 and CVE-2026-90439
 - Upgrade njs to v0.9.9
