@@ -1,12 +1,12 @@
 sources:
-- archive: openssl-3.5.9.tar.gz
+- archive: openssl-3.5.10.tar.gz
   archive_type: upstream
-  archive_sha512sum: c4c8136fd2c98d13bb85a57bfb0def25c906f47f1fe97675cd114594944eab957b5b81a3e0f48826e1a0f093afff5e83766b539d49768f6db68310fd678d7de6
-  version: 3.5.9
-  name: openssl-3.5.9
-  url: https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz
+  archive_sha512sum: 49493c3a39e46275140dba404d6f0130a5c9a55523284ac2982954fb4797eeb04ae5bccd01efc86f97444cff2416b3a1f684a664be8d7ca098455d9a741987dd
+  version: 3.5.10
+  name: openssl-3.5.10
+  url: https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz
   repo_url: https://github.com/openssl/openssl
-  commit_id: 45e844fa2a14ec92d146bd8f5778ac130b6625fb
+  commit_id: 938b2b47eb2a7c2d12fd0f23aa14b560249883ca
   missing: [.github, gost-engine, .gitmodules, pyca-cryptography, 90-team.norelease.conf, mktar.sh, krb5, .gitignore, .gitattributes, corpora, dev, .git-blame-ignore-revs, .clang-format, .codespellrc, .pre-commit-config.yaml]
   spdx:
     package:
@@ -15,20 +15,20 @@ sources:
         to other packages, such as OpenSSH, email applications and web browsers (for
         accessing HTTPS sites). '
       home_page: http://www.openssl.org
-      license_concluded: (Artistic-1.0 OR GPL-1.0-or-later) AND (Artistic-1.0-Perl
-        OR GPL-1.0-or-later) AND (Artistic-1.0-Perl OR GPL-1.0-or-later) AND (BSD-2-Clause
-        OR OpenSSL) AND (BSD-3-Clause OR GPL-1.0-or-later OR GPL-2.0-only OR OpenSSL)
-        AND (BSD-3-Clause OR GPL-1.0-or-later OR OpenSSL) AND (BSD-3-Clause OR GPL-2.0-or-later
-        OR LGPL-2.1-or-later OR MPL-1.1) AND (BSD-3-Clause OR OpenSSL) AND Apache-2.0
-        AND Artistic-1.0 AND BSD-2-Clause AND BSD-3-Clause AND BSD-Source-Code AND
-        CC0-1.0 AND GPL-1.0-only AND OpenSSL AND snprintf
-      license_declared: (Artistic-1.0 OR GPL-1.0-or-later) AND (Artistic-1.0-Perl
-        OR GPL-1.0-or-later) AND (Artistic-1.0-Perl OR GPL-1.0-or-later) AND (BSD-2-Clause
-        OR OpenSSL) AND (BSD-3-Clause OR GPL-1.0-or-later OR GPL-2.0-only OR OpenSSL)
-        AND (BSD-3-Clause OR GPL-1.0-or-later OR OpenSSL) AND (BSD-3-Clause OR GPL-2.0-or-later
-        OR LGPL-2.1-or-later OR MPL-1.1) AND (BSD-3-Clause OR OpenSSL) AND Apache-2.0
-        AND Artistic-1.0 AND BSD-2-Clause AND BSD-3-Clause AND BSD-Source-Code AND
-        CC0-1.0 AND GPL-1.0-only AND OpenSSL AND snprintf
+      license_concluded: (Artistic-1.0 OR GPL-1.0-or-later) AND (Artistic-1.0-Perl OR
+        GPL-1.0-or-later) AND (BSD-2-Clause OR GPL-2.0-only) AND (BSD-2-Clause OR
+        OpenSSL) AND (BSD-3-Clause OR GPL-1.0-or-later OR GPL-2.0-only OR OpenSSL) AND
+        (BSD-3-Clause OR GPL-1.0-or-later OR OpenSSL) AND (BSD-3-Clause OR
+        GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1) AND (BSD-3-Clause OR
+        OpenSSL) AND Apache-2.0 AND Artistic-1.0 AND BSD-2-Clause AND BSD-3-Clause AND
+        BSD-Source-Code AND CC0-1.0 AND GPL-1.0-only AND MIT AND OpenSSL AND snprintf
+      license_declared: (Artistic-1.0 OR GPL-1.0-or-later) AND (Artistic-1.0-Perl OR
+        GPL-1.0-or-later) AND (BSD-2-Clause OR GPL-2.0-only) AND (BSD-2-Clause OR
+        OpenSSL) AND (BSD-3-Clause OR GPL-1.0-or-later OR GPL-2.0-only OR OpenSSL) AND
+        (BSD-3-Clause OR GPL-1.0-or-later OR OpenSSL) AND (BSD-3-Clause OR
+        GPL-2.0-or-later OR LGPL-2.1-or-later OR MPL-1.1) AND (BSD-3-Clause OR
+        OpenSSL) AND Apache-2.0 AND Artistic-1.0 AND BSD-2-Clause AND BSD-3-Clause AND
+        BSD-Source-Code AND CC0-1.0 AND GPL-1.0-only AND MIT AND OpenSSL AND snprintf
       short_summary: Management tools and libraries relating to cryptography
       supplier: 'Organization: Broadcom, Inc.'
 - archive: openssl-3.1.2.tar.gz

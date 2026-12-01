@@ -2,8 +2,8 @@
 
 Summary:        Management tools and libraries relating to cryptography
 Name:           openssl
-Version:        3.5.9
-Release:        3%{?dist}
+Version:        3.5.10
+Release:        1%{?dist}
 URL:            http://www.openssl.org
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -194,6 +194,12 @@ rm -rf %{buildroot}/*
 %{_mandir}/man7/*
 
 %changelog
+* Tue Dec 01 2026 Srinidhi Rao <srinidhi.rao@broadcom.com> 3.5.10-1
+- Upgrade to v3.5.10
+- Fixes CVE-2026-35190, CVE-2026-84785, CVE-2026-84786, CVE-2026-88822,
+- CVE-2026-88823, CVE-2026-95691, CVE-2026-95692, CVE-2026-107493,
+- CVE-2026-107494, CVE-2026-107496, CVE-2026-120666, CVE-2026-121482,
+- CVE-2026-124709
 * Tue Oct 27 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 3.5.9-3
 - Build for sr-92 and above
 * Wed Oct 07 2026 Srinidhi Rao <srinidhi.rao@broadcom.com> 3.5.9-2
