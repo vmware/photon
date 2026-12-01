@@ -3,7 +3,7 @@
 Summary:        Ruby
 Name:           ruby
 Version:        4.0.9
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            https://www.ruby-lang.org/en
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -17,6 +17,7 @@ Source3: license.txt
 %include %{SOURCE3}
 
 Patch0:         CVE-2026-33210.patch
+Patch1:         CVE-2026-132825.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  ca-certificates
@@ -111,6 +112,8 @@ rm -rf %{buildroot}/*
 %{_rpmmacrodir}/macros.ruby
 
 %changelog
+* Tue Dec 01 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 4.0.9-2
+- Fix CVE-2026-132825
 * Wed Nov 18 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 4.0.9-1
 - Upgrade to ruby 4.0.9 to fix CVE-2026-97229
 * Thu Sep 10 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 4.0.6-1
