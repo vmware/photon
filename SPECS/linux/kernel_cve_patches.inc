@@ -455,3 +455,6 @@ Patch3212: 0001-NFSD-Prevent-client-use-after-free-during-blocked-loc.patch
 Patch3213: 0001-NFSv4-nfs4_do_open-is-incorrectly-triggering-state-r.patch
 Patch3214: 0001-vxlan-use-pskb_network_may_pull-for-transmit-path-hea.patch
 Patch3215: 0002-nfs-use-nfsi-rwsem-to-protect-traversal-of-the-file-l.patch
+# BEGIN CVE-2026-89637
+Patch3216: 0001-smb-client-fix-UAF-and-buffer-leak-in-cifs_check_tra.patch
+# END CVE-2026-89637
