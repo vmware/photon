@@ -3,7 +3,7 @@
 Summary:        Configuration-management, application deployment, cloud provisioning system
 Name:           ansible
 Version:        2.18.6
-Release:        1.1.1%{?dist}
+Release:        1.1.2%{?dist}
 URL:            https://www.ansible.com
 Group:          Development/Libraries
 Vendor:         VMware, Inc.
@@ -17,6 +17,8 @@ Source3: ansible_collection.py
 
 Source4: license.txt
 %include %{SOURCE4}
+
+Patch0: CVE-2026-105929.patch
 
 BuildArch: noarch
 
@@ -77,6 +79,8 @@ touch -r %{SOURCE3} %{buildroot}%{_rpmconfigdir}/%{name}_collection.py
 %{_rpmconfigdir}/%{name}_collection.py
 
 %changelog
+* Fri Nov 27 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 2.18.6-1.1.2
+- Fix CVE-2026-105929
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.18.6-1.1.1
 - Adjusted to build for subrelease 90
 * Wed Mar 18 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 2.18.6-1.1
