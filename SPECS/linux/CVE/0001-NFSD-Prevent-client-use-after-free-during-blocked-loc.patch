@@ -1,0 +1,109 @@
+From 311f40734e703fede77fe64f77f221639fa42c2f Mon Sep 17 00:00:00 2001
+From: Chuck Lever <cel@kernel.org>
+Date: Thu, 9 Jul 2026 13:40:30 -0400
+Subject: [PATCH] NFSD: Prevent client use-after-free during blocked-lock
+ reaping
+
+[ Upstream commit 9026932ac8be4d0ae01db47f23619a98cc57b671 ]
+
+A bare lock owner -- its only remaining reference a blocked lock on
+nn->blocked_locks_lru -- holds a raw pointer to its nfs4_client but
+no reference keeping the client alive. When the per-net laundromat
+reaps such a lock, freeing the nbl drops the owner reference
+held through flc_owner, and the final nfs4_put_stateowner()
+takes the client's cl_lock. Because the laundromat detaches the
+nbl first, __destroy_client() no longer finds it, so a concurrent
+force_expire_client() can free the client before nfs4_put_stateowner()
+runs, dereferencing cl_lock in freed memory.
+
+Pin the client with cl_rpc_users before dropping
+nn->blocked_locks_lock, and skip clients already expiring, whose
+blocked locks __destroy_client() frees while holding an owner
+reference. Take nn->client_lock outside nn->blocked_locks_lock.
+Every other site holds nn->blocked_locks_lock as a leaf, acquiring
+no further lock, so placing nn->client_lock outside it cannot form
+a lock-order cycle.
+
+Fixes: 7919d0a27f1e ("nfsd: add a LRU list for blocked locks")
+Cc: stable@vger.kernel.org
+Reviewed-by: Jeff Layton <jlayton@kernel.org>
+Link: https://patch.msgid.link/20260709-cel-v4-7-1d519d9be0cb@kernel.org
+Signed-off-by: Chuck Lever <cel@kernel.org>
+[ sashal: Replaced nbl->nbl_lock.c.flc_owner with fl_owner, and open-coded the put_client_no_renew() unpin because that helper is missing here. ]
+
+[Ankit: Backported for v5.10.z, declared clp in nfs4_laundromat() as
+the 5.10 function lacks that local.]
+Signed-off-by: Ankit Jain <ankit-aj.jain@broadcom.com>
+---
+ fs/nfsd/nfs4state.c | 28 +++++++++++++++++++++++++---
+ 1 file changed, 25 insertions(+), 3 deletions(-)
+
+diff --git a/fs/nfsd/nfs4state.c b/fs/nfsd/nfs4state.c
+index 9219171653004..7708a5a5fc26a 100644
+--- a/fs/nfsd/nfs4state.c
++++ b/fs/nfsd/nfs4state.c
+@@ -329,6 +329,16 @@ free_blocked_lock(struct nfsd4_blocked_lock *nbl)
+ 	kref_put(&nbl->nbl_kref, free_nbl);
+ }
+ 
++/* A blocked lock's fl_owner is its nfs4_lockowner. */
++static struct nfs4_client *
++nbl_client(struct nfsd4_blocked_lock *nbl)
++{
++	struct nfs4_lockowner *lo;
++
++	lo = (struct nfs4_lockowner *)nbl->nbl_lock.fl_owner;
++	return lo->lo_owner.so_client;
++}
++
+ static void
+ remove_blocked_locks(struct nfs4_lockowner *lo)
+ {
+@@ -6262,6 +6272,7 @@ nfs4_laundromat(struct nfsd_net *nn)
+ 	struct nfs4_ol_stateid *stp;
+ 	struct nfsd4_blocked_lock *nbl;
+ 	struct list_head *pos, *next, reaplist;
++	struct nfs4_client *clp;
+ 	struct laundry_time lt = {
+ 		.cutoff = ktime_get_boottime_seconds() - nn->nfsd4_lease,
+ 		.new_timeo = nn->nfsd4_lease
+@@ -6330,22 +6341,33 @@ nfs4_laundromat(struct nfsd_net *nn)
+ 	 * indefinitely once the lock does become free.
+ 	 */
+ 	BUG_ON(!list_empty(&reaplist));
++	spin_lock(&nn->client_lock);
+ 	spin_lock(&nn->blocked_locks_lock);
+-	while (!list_empty(&nn->blocked_locks_lru)) {
+-		nbl = list_first_entry(&nn->blocked_locks_lru,
+-					struct nfsd4_blocked_lock, nbl_lru);
++	list_for_each_safe(pos, next, &nn->blocked_locks_lru) {
++		nbl = list_entry(pos, struct nfsd4_blocked_lock, nbl_lru);
+ 		if (!state_expired(&lt, nbl->nbl_time))
+ 			break;
++		clp = nbl_client(nbl);
++		if (is_client_expired(clp))
++			continue;
++		atomic_inc(&clp->cl_rpc_users);
+ 		list_move(&nbl->nbl_lru, &reaplist);
+ 		list_del_init(&nbl->nbl_list);
+ 	}
+ 	spin_unlock(&nn->blocked_locks_lock);
++	spin_unlock(&nn->client_lock);
+ 
+ 	while (!list_empty(&reaplist)) {
+ 		nbl = list_first_entry(&reaplist,
+ 					struct nfsd4_blocked_lock, nbl_lru);
++		clp = nbl_client(nbl);
+ 		list_del_init(&nbl->nbl_lru);
+ 		free_blocked_lock(nbl);
++		if (atomic_dec_and_lock(&clp->cl_rpc_users, &nn->client_lock)) {
++			if (is_client_expired(clp))
++				wake_up_all(&expiry_wq);
++			spin_unlock(&nn->client_lock);
++		}
+ 	}
+ #ifdef CONFIG_NFSD_V4_2_INTER_SSC
+ 	/* service the server-to-server copy delayed unmount list */
+-- 
+2.53.0
+

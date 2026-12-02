@@ -450,3 +450,8 @@ Patch3209: 0001-sctp-add-INIT-verification-after-cookie-unpacking.patch
 Patch3210: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
 Patch3211: 0002-net-restore-refcount-ordering-for-lockless-socket-ac.patch
 %endif
+# Fixes CVE-2026-72472, CVE-2026-74474, CVE-2026-90036
+Patch3212: 0001-NFSD-Prevent-client-use-after-free-during-blocked-loc.patch
+Patch3213: 0001-NFSv4-nfs4_do_open-is-incorrectly-triggering-state-r.patch
+Patch3214: 0001-vxlan-use-pskb_network_may_pull-for-transmit-path-hea.patch
+Patch3215: 0002-nfs-use-nfsi-rwsem-to-protect-traversal-of-the-file-l.patch
