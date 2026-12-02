@@ -1,7 +1,7 @@
 Summary:        Configuration-management, application deployment, cloud provisioning system
 Name:           ansible
 Version:        2.14.12
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPLv3+
 URL:            https://www.ansible.com
 Group:          Development/Libraries
@@ -16,6 +16,7 @@ Source2: macros.ansible
 Source3: ansible_collection.py
 
 Patch0: CVE-2024-0690.patch
+Patch1: CVE-2026-105929.patch
 
 BuildArch: noarch
 
@@ -74,6 +75,8 @@ touch -r %{SOURCE3} %{buildroot}%{_rpmconfigdir}/%{name}_collection.py
 %{_rpmconfigdir}/%{name}_collection.py
 
 %changelog
+* Fri Nov 27 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 2.14.12-3
+- Fix CVE-2026-105929
 * Thu Feb 01 2024 Kuntal Nayak <nkuntal@vmware.com> 2.14.12-2
 - Fix CVE-2024-0690
 * Thu Jan 04 2024 Nitesh Kumar <kunitesh@vmware.com> 2.14.12-1
