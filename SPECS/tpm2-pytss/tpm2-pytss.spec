@@ -1,8 +1,8 @@
-%global build_if %{photon_subrelease} >= 91
+%global build_if %{photon_subrelease} >= 92
 
 Name:       tpm2-pytss
 Version:    2.3.0
-Release:    2%{?dist}
+Release:    3%{?dist}
 Summary:    Python bindings for tpm2-tss
 URL:        https://github.com/tpm2-software/tpm2-pytss
 Vendor:     VMware, Inc.
@@ -67,6 +67,8 @@ export PYTHONPATH=%{buildroot}%{python3_sitelib}
 %{python3_sitelib}/*
 
 %changelog
+* Wed Dec 02 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.3.0-3
+- Build for sr-92 and above
 * Wed Nov 04 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.3.0-2
 - extend release to 91
 * Thu Jun 04 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 2.3.0-1

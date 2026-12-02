@@ -5,7 +5,7 @@
 Summary:        Python SSH module
 Name:           python3-paramiko
 Version:        4.0.0
-Release:        1.1%{?dist}
+Release:        1.2%{?dist}
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -72,6 +72,8 @@ rm -rf %{buildroot}
 %{python3_sitelib}/*
 
 %changelog
+* Wed Dec 02 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 4.0.0-1.2
+- Bump release to rebuild with python3-cryptography 41.0.7 and python3-pyOpenSSL 23.3.0, which sr-91 uses
 * Mon Sep 21 2026 Prashant S Chauhan <prahant.singh-chauhan@broadcom.com> 4.0.0-1.1
 - Build for subrelease 92
 * Mon May 18 2026 Prashant S Chauhan <prahant.singh-chauhan@broadcom.com> 4.0.0-1
