@@ -1,0 +1,1 @@
+License: Apache-2.0 AND FSFAP AND GPL-3.0-or-later AND GPL-3.0-or-later WITH Autoconf-exception-macro AND MIT

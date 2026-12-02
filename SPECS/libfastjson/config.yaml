@@ -1,7 +1,15 @@
 sources:
-- archive: libfastjson-1.2304.0.tar.gz
-  archive_sha512sum: a43dc809c0fc073f8bddaebdf91c996ccfc6275d7dcc312762e8dfb366dc121c7698c316b71bd5b43f2f7e9b3c326c90cfa927ce415824a7d32dd5e6667048ab
-  skip_validation: true
+- archive: libfastjson-1.2609.0.tar.gz
+  archive_sha512sum: 5a2fcf7f83331bda684a4fa1bb9a0b630f7f006846c5a951ec428d9e2ad986b8dfae6c752a7cf0f86dff9aef43232c8ec7ca3a972889a3c70ea9cbebe241cb5c
+  name: libfastjson-1.2609.0
+  archive_type: upstream
+  skip_validation: false
+  url: https://github.com/rsyslog/libfastjson/archive/refs/tags/v1.2609.0.tar.gz
+  repo_url: https://github.com/rsyslog/libfastjson
+  commit_id: c2329f89006600703711271c6c39fe5181286264
+  skip_list: []
+  missing:
+  - .git
   spdx:
     package:
       detailed_description: 'LIBFASTJSON is fast json library for C It offers a small

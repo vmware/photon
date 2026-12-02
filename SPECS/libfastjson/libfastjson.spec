@@ -1,6 +1,8 @@
+%global build_if %{photon_subrelease} >= 92
+
 Summary:    A fast json library for C
 Name:       libfastjson
-Version:    1.2304.0
+Version:    1.2609.0
 Release:    1%{?dist}
 URL:        https://github.com/rsyslog/libfastjson
 Group:      System Environment/Base
@@ -54,6 +56,9 @@ make check %{?_smp_mflags}
 %{_libdir}/pkgconfig/libfastjson.pc
 
 %changelog
+* Tue Nov 24 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 1.2609.0-1
+- Upgrade to 1.2609.0
+- Fixes missing libm dependency (modf IFUNC) that crashes rsyslogd with glibc 2.43
 * Mon Apr 28 2025 Tapas Kundu <tapas.kundu@broadcom.com> 1.2304.0-1
 - update to 1.2304.0
 * Wed Dec 11 2024 Mukul Sikka <mukul.sikka@broadcom.com> 0.99.9-2

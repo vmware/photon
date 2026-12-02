@@ -2,8 +2,8 @@
 
 Summary:        The GnuTLS Transport Layer Security Library
 Name:           gnutls
-Version:        3.8.13
-Release:        3%{?dist}
+Version:        3.8.14
+Release:        1%{?dist}
 URL:            http://www.gnutls.org
 Group:          System Environment/Libraries
 Vendor:         VMware, Inc.
@@ -99,6 +99,9 @@ sed -i 's/&&/||/' ./tests/system-override-default-priority-string.sh
 %{_mandir}/man3/*
 
 %changelog
+* Mon Nov 23 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 3.8.14-1
+- Update to 3.8.14
+- Fixes CVE-2026-127039, CVE-2026-127040, CVE-2026-127231
 * Thu Jun 11 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 3.8.13-3
 - enforce runtime dependency on nettle 3.10
 * Wed May 20 2026 Keerthana K <keerthana.kalyanasundaram@broadcom.com> 3.8.13-2
