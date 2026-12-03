@@ -14,7 +14,7 @@
 Summary:        Kernel
 Name:           linux-secure
 Version:        5.10.275
-Release:        2%{?kat_build:.kat}%{?dist}
+Release:        3%{?kat_build:.kat}%{?dist}
 License:        GPLv2
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
@@ -411,6 +411,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Thu Dec 03 2026 Ajay Kaher <ajay.kaher@broadcom.com> 5.10.275-3
+- Apply CVE-2026-99676 patches only on aarch64
 * Tue Dec 01 2026 Ajay Kaher <ajay.kaher@broadcom.com> 5.10.275-2
 - Fix CVE-2026-53224, CVE-2026-72398, CVE-2026-74752, CVE-2026-89537,
   CVE-2026-89631, CVE-2026-90104, CVE-2026-99676

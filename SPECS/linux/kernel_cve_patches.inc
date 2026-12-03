@@ -444,6 +444,9 @@ Patch3207: 0001-smb-client-reject-a-tree-connect-response-whose-byte.patch
 Patch3208: 0001-NFSv4.1-zero-referring-call-lists-before-decoding.patch
 # Fixes CVE-2026-72398
 Patch3209: 0001-sctp-add-INIT-verification-after-cookie-unpacking.patch
+
+%ifarch aarch64
 # Fixes CVE-2026-99676
 Patch3210: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
 Patch3211: 0002-net-restore-refcount-ordering-for-lockless-socket-ac.patch
+%endif
