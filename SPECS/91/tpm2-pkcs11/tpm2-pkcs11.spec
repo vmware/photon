@@ -3,7 +3,7 @@
 Summary:        OSS implementation of the TCG TPM2 Software Stack (TSS2)
 Name:           tpm2-pkcs11
 Version:        1.8.0
-Release:        11%{?dist}
+Release:        10.1%{?dist}
 URL:            https://github.com/tpm2-software/tpm2-pkcs11
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -107,7 +107,8 @@ rm -rf %{buildroot}/*
 %{python3_sitelib}/*
 
 %changelog
-* Wed Dec 02 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.8.0-11
+* Thu Dec 03 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.8.0-10.1
+- Rebuild for sr-91
 - Bump release to rebuild with python3-cryptography 41.0.7 and python3-pyOpenSSL 23.3.0, which sr-91 uses; rebuild with tpm2-pytss 1.2.0 too
 * Thu Nov 19 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 1.8.0-10
 - Bump release as part of sqlite upgrade to 3.54.1
