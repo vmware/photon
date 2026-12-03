@@ -112,39 +112,24 @@ Patch3133: 0001-igmp-convert-struct-ip_sf_list-to-RCU.patch
 Patch3134: 0001-net-do-not-use-skb_mac_header-in-qdisc_pkt_len_init.patch
 Patch3135: 0002-net-pull-headers-in-qdisc_pkt_len_segs_init.patch
 Patch3136: 0003-net-reject-a-negative-TCP-header-offset-in-qdisc_pkt.patch
-# BEGIN CVE-2026-99590
+# Fix CVE-2026-99590
 Patch3137: 0001-ceph-clamp-the-inline-data-length-in-ceph_fill_inlin.patch
-# END CVE-2026-99590
-# BEGIN CVE-2026-99304
+# Fix CVE-2026-99304
 Patch3138: 0001-ceph-fix-integer-overflow-in-the-snap-trace-bounds-c.patch
-# END CVE-2026-99304
-# BEGIN CVE-2026-99366
+# Fix CVE-2026-99366
 Patch3139: 0001-nfsd-don-t-modify-a-session-slot-when-replaying-its-.patch
-# END CVE-2026-99366
-# BEGIN CVE-2026-99310
+# Fix CVE-2026-99310
 Patch3140: 0001-nfsd-hold-cl_lock-in-client_has_openowners.patch
-# END CVE-2026-99310
-# BEGIN CVE-2026-99362
+# Fix CVE-2026-99362
 Patch3141: 0001-nfsd-preflight-SEQUENCE-replies-before-accepting-a-s.patch
-# END CVE-2026-99362
-# BEGIN UNATTRIBUTED
-# CVE could not be determined for the patches below; they may be
-# fixes or prerequisites for any of: CVE-2026-74752, CVE-2026-99288, CVE-2026-99304, CVE-2026-99310, CVE-2026-99362, CVE-2026-99366, CVE-2026-99590, CVE-2026-99676
-Patch3142: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
-# END UNATTRIBUTED
-# BEGIN CVE-2026-74752
-Patch3143: 0001-sctp-validate-cookie-AUTH-state-before-use.patch
-# END CVE-2026-74752
-# BEGIN UNATTRIBUTED
-# CVE could not be determined for the patches below; they may be
-# fixes or prerequisites for any of: CVE-2026-74752, CVE-2026-99288, CVE-2026-99304, CVE-2026-99310, CVE-2026-99362, CVE-2026-99366, CVE-2026-99590, CVE-2026-99676
-Patch3144: 0001-tcp-Fix-potential-UAF-in-reqsk_timer_handler.patch
-# END UNATTRIBUTED
-# BEGIN CVE-2026-99288
-Patch3145: 0002-inet-reject-unhashed-sockets-during-established-look.patch
-# END CVE-2026-99288
-# BEGIN UNATTRIBUTED
-# CVE could not be determined for the patches below; they may be
-# fixes or prerequisites for any of: CVE-2026-74752, CVE-2026-99288, CVE-2026-99304, CVE-2026-99310, CVE-2026-99362, CVE-2026-99366, CVE-2026-99590, CVE-2026-99676
+# Fix CVE-2026-74752
+Patch3142: 0001-sctp-validate-cookie-AUTH-state-before-use.patch
+# Fix CVE-2026-99288
+Patch3143: 0001-tcp-Fix-potential-UAF-in-reqsk_timer_handler.patch
+Patch3144: 0002-inet-reject-unhashed-sockets-during-established-look.patch
+
+%ifarch aarch64
+# Fix CVE-2026-99676
+Patch3145: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
 Patch3146: 0003-net-restore-refcount-ordering-for-lockless-socket-ac.patch
-# END UNATTRIBUTED
+%endif
