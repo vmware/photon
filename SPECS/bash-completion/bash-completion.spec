@@ -3,7 +3,7 @@
 Summary:        Programmable completion for Bash
 Name:           bash-completion
 Version:        2.17.0
-Release:        4%{?dist}
+Release:        5%{?dist}
 URL:            https://github.com/scop/bash-completion
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -76,6 +76,9 @@ rm -rf %{buildroot}/*
 %{_datadir}/pkgconfig/%{name}.pc
 
 %changelog
+* Thu Dec 03 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.17.0-5
+- Bump release to sort above SPECS/92 2.17.0-4.1
+- Sync license.txt with SPECS/92 (add Autoconf exceptions to SPDX expression)
 * Thu Nov 19 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 2.17.0-4
 - Build for subrelease >= 93
 - Don't package interdiff completions
