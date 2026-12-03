@@ -80,7 +80,7 @@
 Summary:        Kernel
 Name:           linux
 Version:        6.12.111
-Release:        3.u2%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
+Release:        3.u3%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
 URL:            http://www.kernel.org/
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -1028,6 +1028,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %endif
 
 %changelog
+* Thu Dec 03 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.12.111-3.u3
+- Apply CVE-2026-99676 patches only on aarch64
 * Tue Dec 01 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.12.111-3.u2
 - Fixes CVE-2026-74752, CVE-2026-89537, CVE-2026-89631, CVE-2026-90104,
   CVE-2026-98981, CVE-2026-99153, CVE-2026-99288, CVE-2026-99304,

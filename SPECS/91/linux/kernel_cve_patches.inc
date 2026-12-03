@@ -123,14 +123,17 @@ Patch3095: 0001-tcp-Fix-potential-UAF-in-reqsk_timer_handler.patch
 Patch3096: 0002-inet-reject-unhashed-sockets-during-established-look.patch
 # Fixes CVE-2026-99304
 Patch3097: 0001-ceph-fix-integer-overflow-in-the-snap-trace-bounds-c.patch
-# Fixes CVE-2026-99676
-Patch3098: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
-Patch3099: 0002-net-restore-refcount-ordering-for-lockless-socket-ac.patch
 # Fixes CVE-2026-99590
-Patch3100: 0001-ceph-clamp-the-inline-data-length-in-ceph_fill_inlin.patch
+Patch3098: 0001-ceph-clamp-the-inline-data-length-in-ceph_fill_inlin.patch
 # Fixes CVE-2026-74752
-Patch3101: 0001-sctp-validate-cookie-AUTH-state-before-use.patch
+Patch3099: 0001-sctp-validate-cookie-AUTH-state-before-use.patch
 # Fixes CVE-2026-89537
-Patch3102: 0001-SUNRPC-Reject-short-RFC-4121-MIC-tokens-in-gss_krb5.patch
+Patch3100: 0001-SUNRPC-Reject-short-RFC-4121-MIC-tokens-in-gss_krb5.patch
 # Fixes CVE-2026-90104
-Patch3103: 0001-NFSv4.1-zero-referring-call-lists-before-decoding.patch
+Patch3101: 0001-NFSv4.1-zero-referring-call-lists-before-decoding.patch
+
+%ifarch aarch64
+# Fixes CVE-2026-99676
+Patch3102: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
+Patch3103: 0002-net-restore-refcount-ordering-for-lockless-socket-ac.patch
+%endif
