@@ -1,7 +1,7 @@
 Summary:        A portable, high level programming interface to various calling conventions
 Name:           sqlite
 Version:        3.54.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            http://www.sqlite.org
 Group:          System Environment/GeneralLibraries
 Vendor:         VMware, Inc.
@@ -11,6 +11,10 @@ Source0: https://github.com/sqlite/sqlite/archive/refs/tags/%{name}-version-%{ve
 
 Source1: license.txt
 %include %{SOURCE1}
+
+# Upstream trunk fixes, not in a release yet (latest is 3.54.1)
+Patch0: CVE-2026-119586-1.patch
+Patch1: CVE-2026-119586-2.patch
 
 BuildRequires:  tcl
 
@@ -99,6 +103,8 @@ rm -rf %{buildroot}/*
 %{_libdir}/libsqlite3.so.*
 
 %changelog
+* Thu Dec 03 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 3.54.1-2
+- Fix CVE-2026-119586, backport of upstream trunk commits ccfe1dfde6 and bf181220a0
 * Thu Nov 19 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 3.54.1-1
 - Upgrade to v3.54.1, includes the fixes of the dropped CVE patches
 - Build with --soname=legacy to keep libsqlite3.so.0
