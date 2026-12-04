@@ -3,7 +3,7 @@
 Summary:          NFS client utils
 Name:             nfs-utils
 Version:          2.9.1
-Release:          6%{?dist}
+Release:          7%{?dist}
 URL:              http://sourceforge.net/projects/nfs
 Group:            Applications/Nfs-utils-client
 Vendor:           VMware, Inc.
@@ -152,7 +152,7 @@ make check %{?_smp_mflags}
 
 %postun
 /sbin/ldconfig
-%systemd_postun_with_restart nfs-server.service
+%systemd_postun_with_reload nfs-server.service
 
 %clean
 rm -rf %{buildroot}/*
@@ -194,6 +194,8 @@ rm -rf %{buildroot}/*
 %{_bindir}/rpcgen
 
 %changelog
+* Fri Dec 04 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.9.1-7
+- Reload nfs-server.service instead of restarting it on package upgrade
 * Thu Nov 19 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 2.9.1-6
 - Bump release as part of sqlite upgrade to 3.54.1
 * Wed Nov 04 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.9.1-5
