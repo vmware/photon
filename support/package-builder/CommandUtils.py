@@ -4,6 +4,7 @@ import os
 import sys
 import subprocess
 import time
+import signal
 
 logger = None
 
@@ -95,10 +96,21 @@ class CommandUtils:
             new_env = env if clean_env else {**os.environ, **env}
 
         sp = subprocess.Popen(
-            args, cwd=cwd, env=new_env, shell=shell, stdout=fp, stderr=fp
+            args, cwd=cwd, env=new_env, shell=shell, stdout=fp, stderr=fp,
+            start_new_session=timeout is not None,
         )
 
-        out, err = sp.communicate(timeout=timeout)
+        try:
+            out, err = sp.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            # Kill the whole command group before a caller releases resources
+            # (notably the repository lock). Reap even if the child just exited.
+            try:
+                os.killpg(sp.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            sp.communicate()
+            raise
         rc = sp.returncode
 
         out = out.decode() if out else ""
