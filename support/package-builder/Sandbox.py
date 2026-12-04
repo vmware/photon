@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+import io
 
 from contextlib import ExitStack, suppress
 
@@ -317,7 +318,8 @@ class SystemdNspawn(Sandbox):
         args = []
         for bind in self.optionalMounts.get("binds", []):
             args += ["--bind-ro", f"{bind[0]}:{bind[1]}"]
-        for bind in self.optionalMounts.get("binds", []):
+        # Was "binds" here (copy-paste bug); read-write mounts were silently skipped.
+        for bind in self.optionalMounts.get("bindsrw", []):
             args += ["--bind", f"{bind[0]}:{bind[1]}"]
         return args
 
@@ -399,7 +401,6 @@ class SystemdNspawn(Sandbox):
         return fp
 
 
-@register(SandboxType.CONTAINER)
 class Container(Sandbox):
     def __init__(
         self,
@@ -408,6 +409,7 @@ class Container(Sandbox):
         optionalMounts,
         logger,
         cmdAudit=lambda cmd, env: None,
+        networkMode="host",
     ):
         import docker
 
@@ -416,6 +418,7 @@ class Container(Sandbox):
         self.containerName = "photon-sandbox-" + self.name.replace("+", "p")
         self.container = None
         self.baseImagePath = baseImagePath
+        self.networkMode = networkMode
 
     def create(self, network_required=False):
         mountVols = {
@@ -458,7 +461,7 @@ class Container(Sandbox):
             cap_add=cap_list,
             privileged=False,
             name=self.containerName,
-            network_mode="host",
+            network_mode=self.networkMode,
             volumes=mountVols,
             command=["-f", "/dev/null"],
         )
@@ -496,7 +499,7 @@ class Container(Sandbox):
         self.cmdAudit(["docker", "exec", self.containerName] + cmd, env)
 
         execInst = self.dockerClient.api.exec_create(
-            self.container.id, cmd=cmd, environment=env
+            self.container.id, cmd=cmd, environment=env, user=sandbox_user or "root"
         )
         # Only demux stdout/stderr when logfile is not specified.
         output = self.dockerClient.api.exec_start(
@@ -504,12 +507,18 @@ class Container(Sandbox):
         )
         if logfile:
             for chunk in output:
-                logfile.write(chunk)
+                # Docker exec_start yields bytes; decode for text-mode log files.
+                if isinstance(logfile, io.TextIOBase):
+                    logfile.write(chunk.decode("utf-8", errors="replace"))
+                else:
+                    logfile.write(chunk)
             output = (None, None)
         elif logfn and output[0]:
             logfn(output[0].decode("utf-8"))
 
         retval = self.dockerClient.api.exec_inspect(execInst["Id"])["ExitCode"]
+        if retval is None:
+            raise RuntimeError(f"Container command has no exit status: {cmd}")
         if retval and not ignore_rc:
             stdout = output[0].decode() if output[0] else ""
             stderr = output[1].decode() if output[1] else ""
@@ -534,7 +543,8 @@ class Container(Sandbox):
         if not os.path.isabs(dest):
             raise Exception(f"{dest} is not an absolute path")
         if isinstance(files, str):
-            arcnames = os.path.basename(dest)
+            files = [files]
+            arcnames = [os.path.basename(dest)]
             dest = os.path.dirname(dest)
         else:
             arcnames = [os.path.basename(f) for f in files]
@@ -554,6 +564,48 @@ class Container(Sandbox):
 
     def hasToolchain(self):
         return True
+
+
+@register(SandboxType.CONTAINER)
+class BuildContainer(Chroot):
+    """A Docker executor with the same host-visible build root as other backends.
+
+    TDNF populates the overlay on the host. Commands enter that root inside a
+    persistent Docker container; source copying and RPM publication therefore
+    use the same filesystem contract as chroot and nspawn.
+    """
+
+    def __init__(self, name, optionalMounts, logger, cmdAudit=lambda cmd, env: None):
+        super().__init__(name, optionalMounts, logger, cmdAudit)
+        self.runtime = None
+
+    def create(self, network_required=False):
+        super().create(network_required=network_required)
+        self.runtime = Container(
+            name=f"build-{self.name}",
+            baseImagePath=f"photon:{constants.releaseVersionToConsume}",
+            optionalMounts={"bindsrw": [[self.chrootPath, "/buildroot"]]},
+            logger=self.logger,
+            cmdAudit=self.cmdAudit,
+            networkMode="host" if network_required else "none",
+        )
+        self.runtime.create(network_required=network_required)
+
+    def runCmd(self, cmd, sandbox_user=None, network_required=False, shell=False, **kwargs):
+        if shell:
+            raise ValueError("BuildContainer.runCmd() does not support shell=True")
+        prefix = ["chroot"]
+        if sandbox_user:
+            prefix += ["--userspec", sandbox_user]
+        return self.runtime.runCmd(prefix + ["/buildroot"] + cmd, **kwargs)
+
+    def destroy(self):
+        try:
+            if self.runtime is not None:
+                self.runtime.destroy()
+        finally:
+            self.runtime = None
+            super().destroy()
 
 
 class Observer(object):
