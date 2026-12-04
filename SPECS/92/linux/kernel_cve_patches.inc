@@ -51,3 +51,9 @@ Patch3127: 0001-bpf-Invalidate-RCU-pointers-after-final-spin-unlock.patch
 # BEGIN CVE-2026-90401
 Patch3128: 0001-md-remove-REQ_NOWAIT-support-from-raid1-10-456.patch
 # END CVE-2026-90401
+# BEGIN CVE-2026-63941
+Patch3129: 0001-KVM-arm64-Extend-masking-facility-to-arbitrary-regis.patch
+Patch3130: 0002-KVM-arm64-Mark-set_sysreg_masks-as-inline-to-avoid-b.patch
+Patch3131: 0003-KVM-arm64-nv-Return-correct-RES0-bits-for-FGT-regist.patch
+Patch3132: 0004-KVM-arm64-Correctly-cap-ZCR_EL2-provided-by-a-guest-.patch
+# END CVE-2026-63941

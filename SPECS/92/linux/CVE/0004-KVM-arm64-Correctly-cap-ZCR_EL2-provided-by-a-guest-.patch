@@ -1,0 +1,172 @@
+From bf75a7da6346df30f13606635bda5a50c2cd1909 Mon Sep 17 00:00:00 2001
+From: Mark Brown <broonie@kernel.org>
+Date: Fri, 29 May 2026 00:01:44 +0100
+Subject: [PATCH 4/4] KVM: arm64: Correctly cap ZCR_EL2 provided by a guest
+ hypervisor
+
+[ Upstream commit 83726330748981372bde86ed5411d7b306612991 ]
+
+ZCR_EL2 can be updated by a VHE guest hypervisor either using ZCR_EL2
+(which traps) or ZCR_EL1 (which does not trap). KVM handles both in
+different way:
+
+- on ZCR_EL2 trap, ZCR_EL2.LEN is immediately capped at the VM's own
+  VL limit. This has the potential to break existing SW that relies
+  on the full LEN field to be stateful.
+
+- on ZCR_EL1 access, we do absolutely nothing.
+
+On restoring the SVE context for an L2 guest, we directly restore the
+guest hypervisor's view of ZCR_EL2 into the physical ZCR_EL2. If the
+guest's view of the register was updated using the ZCR_EL2 accessor,
+the value has already been sanitised (with the caveat mentioned above).
+
+But if the guest used ZCR_EL1, the raw value is written into the HW,
+and the L2 guest can now access VLs that it shouldn't.
+
+Fix all the above by moving the VL capping to the restore points,
+ensuring that:
+
+- the HW is always programmed with a capped value, irrespective of
+  the accessor being used,
+
+- the ZCR_EL2.LEN field is always completely stateful, irrespective
+  of the accessor being used.
+
+Additionally, move ZCR_EL2 to be a sanitised register, ensuring that
+only the LEN field is actually stateful. This requires some creative
+construction of the RES0 mask, as the sysreg generation script does
+not yet generate RAZ/WI fields.
+
+Fixes: b3d29a823099 ("KVM: arm64: nv: Handle ZCR_EL2 traps")
+Signed-off-by: Mark Brown <broonie@kernel.org>
+Cc: stable@vger.kernel.org
+Link: https://patch.msgid.link/20260529-kvm-arm64-fix-zcr-len-nv-v2-1-86cad51992bd@kernel.org
+[maz: rewrote commit message, tidy up access_zcr_el2()]
+Signed-off-by: Marc Zyngier <maz@kernel.org>
+[Srinidhi: back-ported this CVE fix to 6.12.119 on top of the three prerequisite commits above (a0162020095e2, 0f3a0f23f562, 2eb80a2eee18).
+The nested.c and sys_regs.c hunks are adapted to the 6.12 set_sysreg_masks() and vcpu_write_sys_reg() APIs; compile-checked on aarch64.]
+Signed-off-by: Srinidhi Rao <srinidhi.rao@broadcom.com>
+---
+ arch/arm64/include/asm/kvm_host.h       |  3 ++-
+ arch/arm64/kvm/hyp/include/hyp/switch.h | 16 ++++++++++------
+ arch/arm64/kvm/nested.c                 |  5 +++++
+ arch/arm64/kvm/sys_regs.c               | 11 +++--------
+ 4 files changed, 20 insertions(+), 15 deletions(-)
+
+diff --git a/arch/arm64/include/asm/kvm_host.h b/arch/arm64/include/asm/kvm_host.h
+index 6cc4643e0bcb6..03b1da1907c68 100644
+--- a/arch/arm64/include/asm/kvm_host.h
++++ b/arch/arm64/include/asm/kvm_host.h
+@@ -472,7 +472,6 @@ enum vcpu_sysreg {
+ 	MDCR_EL2,	/* Monitor Debug Configuration Register (EL2) */
+ 	CPTR_EL2,	/* Architectural Feature Trap Register (EL2) */
+ 	HACR_EL2,	/* Hypervisor Auxiliary Control Register */
+-	ZCR_EL2,	/* SVE Control Register (EL2) */
+ 	TTBR0_EL2,	/* Translation Table Base Register 0 (EL2) */
+ 	TTBR1_EL2,	/* Translation Table Base Register 1 (EL2) */
+ 	TCR_EL2,	/* Translation Control Register (EL2) */
+@@ -498,6 +497,8 @@ enum vcpu_sysreg {
+ 	/* Anything from this can be RES0/RES1 sanitised */
+ 	MARKER(__SANITISED_REG_START__),
+ 
++	ZCR_EL2,	/* SVE Control Register (EL2) */
++
+ 	/* Any VNCR-capable reg goes after this point */
+ 	MARKER(__VNCR_START__),
+ 
+diff --git a/arch/arm64/kvm/hyp/include/hyp/switch.h b/arch/arm64/kvm/hyp/include/hyp/switch.h
+index 9b387b56189f2..817c5aa136e00 100644
+--- a/arch/arm64/kvm/hyp/include/hyp/switch.h
++++ b/arch/arm64/kvm/hyp/include/hyp/switch.h
+@@ -316,11 +316,13 @@ static inline bool kvm_hyp_handle_mops(struct kvm_vcpu *vcpu, u64 *exit_code)
+ 
+ static inline void __hyp_sve_restore_guest(struct kvm_vcpu *vcpu)
+ {
++	u64 zcr_el2 = vcpu_sve_max_vq(vcpu) - 1;
++
+ 	/*
+ 	 * The vCPU's saved SVE state layout always matches the max VL of the
+ 	 * vCPU. Start off with the max VL so we can load the SVE state.
+ 	 */
+-	sve_cond_update_zcr_vq(vcpu_sve_max_vq(vcpu) - 1, SYS_ZCR_EL2);
++	sve_cond_update_zcr_vq(zcr_el2, SYS_ZCR_EL2);
+ 	__sve_restore_state(vcpu_sve_pffr(vcpu),
+ 			    &vcpu->arch.ctxt.fp_regs.fpsr,
+ 			    true);
+@@ -330,8 +332,10 @@ static inline void __hyp_sve_restore_guest(struct kvm_vcpu *vcpu)
+ 	 * nested guest, as the guest hypervisor could select a smaller VL. Slap
+ 	 * that into hardware before wrapping up.
+ 	 */
+-	if (vcpu_has_nv(vcpu) && !is_hyp_ctxt(vcpu))
+-		sve_cond_update_zcr_vq(__vcpu_sys_reg(vcpu, ZCR_EL2), SYS_ZCR_EL2);
++	if (vcpu_has_nv(vcpu) && !is_hyp_ctxt(vcpu)) {
++		zcr_el2 = min(zcr_el2, __vcpu_sys_reg(vcpu, ZCR_EL2));
++		sve_cond_update_zcr_vq(zcr_el2, SYS_ZCR_EL2);
++	}
+ 
+ 	write_sysreg_el1(__vcpu_sys_reg(vcpu, vcpu_sve_zcr_elx(vcpu)), SYS_ZCR);
+ }
+@@ -355,11 +359,11 @@ static inline void fpsimd_lazy_switch_to_guest(struct kvm_vcpu *vcpu)
+ 		return;
+ 
+ 	if (vcpu_has_sve(vcpu)) {
++		zcr_el2 = vcpu_sve_max_vq(vcpu) - 1;
++
+ 		/* A guest hypervisor may restrict the effective max VL. */
+ 		if (vcpu_has_nv(vcpu) && !is_hyp_ctxt(vcpu))
+-			zcr_el2 = __vcpu_sys_reg(vcpu, ZCR_EL2);
+-		else
+-			zcr_el2 = vcpu_sve_max_vq(vcpu) - 1;
++			zcr_el2 = min(zcr_el2, __vcpu_sys_reg(vcpu, ZCR_EL2));
+ 
+ 		write_sysreg_el2(zcr_el2, SYS_ZCR);
+ 
+diff --git a/arch/arm64/kvm/nested.c b/arch/arm64/kvm/nested.c
+index bdf165df9cc18..731c298739459 100644
+--- a/arch/arm64/kvm/nested.c
++++ b/arch/arm64/kvm/nested.c
+@@ -1218,6 +1218,11 @@ int kvm_init_nv_sysregs(struct kvm *kvm)
+ 		res0 |= SCTLR_EL1_EPAN;
+ 	set_sysreg_masks(kvm, SCTLR_EL1, res0, res1);
+ 
++	/* ZCR_EL2 - bits 8:4 are RAZ/WI so treat them as RES0 */
++	res0 = ZCR_ELx_RES0 | GENMASK_ULL(8, 4);
++	res1 = ZCR_ELx_RES1;
++	set_sysreg_masks(kvm, ZCR_EL2, res0, res1);
++
+ 	return 0;
+ }
+ 
+diff --git a/arch/arm64/kvm/sys_regs.c b/arch/arm64/kvm/sys_regs.c
+index 4ec2509f8c760..82bea3c87cb45 100644
+--- a/arch/arm64/kvm/sys_regs.c
++++ b/arch/arm64/kvm/sys_regs.c
+@@ -2306,21 +2306,16 @@ static bool access_zcr_el2(struct kvm_vcpu *vcpu,
+ 			   struct sys_reg_params *p,
+ 			   const struct sys_reg_desc *r)
+ {
+-	unsigned int vq;
+-
+ 	if (guest_hyp_sve_traps_enabled(vcpu)) {
+ 		kvm_inject_nested_sve_trap(vcpu);
+ 		return true;
+ 	}
+ 
+-	if (!p->is_write) {
++	if (!p->is_write)
+ 		p->regval = vcpu_read_sys_reg(vcpu, ZCR_EL2);
+-		return true;
+-	}
++	else
++		vcpu_write_sys_reg(vcpu, p->regval, ZCR_EL2);
+ 
+-	vq = SYS_FIELD_GET(ZCR_ELx, LEN, p->regval) + 1;
+-	vq = min(vq, vcpu_sve_max_vq(vcpu));
+-	vcpu_write_sys_reg(vcpu, vq - 1, ZCR_EL2);
+ 	return true;
+ }
+ 
+-- 
+2.53.0
+

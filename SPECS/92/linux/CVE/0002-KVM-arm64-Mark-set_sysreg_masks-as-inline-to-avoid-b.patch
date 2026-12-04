@@ -1,0 +1,48 @@
+From 8c87ac6f95fc8ddfa23b067e2f2f3bc77da54d54 Mon Sep 17 00:00:00 2001
+From: Marc Zyngier <maz@kernel.org>
+Date: Wed, 20 Nov 2024 11:15:16 +0000
+Subject: [PATCH 2/4] KVM: arm64: Mark set_sysreg_masks() as inline to avoid
+ build failure
+
+[ Upstream commit 0f3a0f23f5621b9a5a28c9235c950caf6e2012d5 ]
+
+When compiling with CONFIG_CC_OPTIMIZE_FOR_SIZE=y, set_sysreg_masks()
+fails to compile thanks to:
+
+	BUILD_BUG_ON(!__builtin_constant_p(sr));
+
+as the compiler doesn't identify sr as a constant, despite all the
+callers passing constants.
+
+Fix the issue by always inlining this function, which allows GCC to
+do the right thing.
+
+Reported-by: kernel test robot <lkp@intel.com>
+Closes: https://lore.kernel.org/oe-kbuild-all/202411201857.ZNudtGJl-lkp@intel.com/
+Fixes: a0162020095e2 ("KVM: arm64: Extend masking facility to arbitrary registers")
+Signed-off-by: Marc Zyngier <maz@kernel.org>
+Reviewed-by: Joey Gouly <joey.gouly@arm.com>
+Link: https://lore.kernel.org/r/20241120111516.304250-1-maz@kernel.org
+Signed-off-by: Oliver Upton <oliver.upton@linux.dev>
+[Srinidhi: cherry picked from commit 0f3a0f23f562 for linux 6.12.119]
+Signed-off-by: Srinidhi Rao <srinidhi.rao@broadcom.com>
+---
+ arch/arm64/kvm/nested.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/kvm/nested.c b/arch/arm64/kvm/nested.c
+index 02ad7f874d89d..bdf165df9cc18 100644
+--- a/arch/arm64/kvm/nested.c
++++ b/arch/arm64/kvm/nested.c
+@@ -957,7 +957,7 @@ u64 kvm_vcpu_apply_reg_masks(const struct kvm_vcpu *vcpu,
+ 	return v;
+ }
+ 
+-static void set_sysreg_masks(struct kvm *kvm, int sr, u64 res0, u64 res1)
++static __always_inline void set_sysreg_masks(struct kvm *kvm, int sr, u64 res0, u64 res1)
+ {
+ 	int i = sr - __SANITISED_REG_START__;
+ 
+-- 
+2.53.0
+

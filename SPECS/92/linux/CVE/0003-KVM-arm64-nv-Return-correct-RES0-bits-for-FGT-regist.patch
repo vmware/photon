@@ -1,0 +1,47 @@
+From 6fe22f716f0ffba2981d466bb9cff9aac0e7b683 Mon Sep 17 00:00:00 2001
+From: "Zenghui Yu (Huawei)" <zenghui.yu@linux.dev>
+Date: Wed, 21 Jan 2026 18:16:31 +0800
+Subject: [PATCH 3/4] KVM: arm64: nv: Return correct RES0 bits for FGT
+ registers
+
+[ Upstream commit 2eb80a2eee18762a33aa770d742d64fe47852c7e ]
+
+We had extended the sysreg masking infrastructure to more general
+registers, instead of restricting it to VNCR-backed registers, since
+commit a0162020095e ("KVM: arm64: Extend masking facility to arbitrary
+registers"). Fix kvm_get_sysreg_res0() to reflect this fact.
+
+Note that we're sure that we only deal with FGT registers in
+kvm_get_sysreg_res0(), the
+
+	if (sr < __VNCR_START__)
+
+is actually a never false, which should probably be removed later.
+
+Fixes: 69c19e047dfe ("KVM: arm64: Add TCR2_EL2 to the sysreg arrays")
+Signed-off-by: Zenghui Yu (Huawei) <zenghui.yu@linux.dev>
+Link: https://patch.msgid.link/20260121101631.41037-1-zenghui.yu@linux.dev
+Signed-off-by: Marc Zyngier <maz@kernel.org>
+Cc: stable@vger.kernel.org
+[Srinidhi: cherry picked from commit 2eb80a2eee18 for linux 6.12.119]
+Signed-off-by: Srinidhi Rao <srinidhi.rao@broadcom.com>
+---
+ arch/arm64/kvm/emulate-nested.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/kvm/emulate-nested.c b/arch/arm64/kvm/emulate-nested.c
+index 3d0c786ffa5df..8c028a74634c4 100644
+--- a/arch/arm64/kvm/emulate-nested.c
++++ b/arch/arm64/kvm/emulate-nested.c
+@@ -2119,7 +2119,7 @@ static u64 kvm_get_sysreg_res0(struct kvm *kvm, enum vcpu_sysreg sr)
+ 
+ 	masks = kvm->arch.sysreg_masks;
+ 
+-	return masks->mask[sr - __VNCR_START__].res0;
++	return masks->mask[sr - __SANITISED_REG_START__].res0;
+ }
+ 
+ static bool check_fgt_bit(struct kvm *kvm, bool is_read,
+-- 
+2.53.0
+
