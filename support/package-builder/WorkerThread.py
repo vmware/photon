@@ -20,26 +20,24 @@ class WorkerThread(threading.Thread):
     def run(self):
         ThreadPool.ThreadPool.makeWorkerThreadActive(self.name)
         self.logger.debug(f"Thread {self.name} is starting now")
-        while True:
-            pkg, buildStage, buildMode = Scheduler.Scheduler.getNextPackageToBuild()
-            doneList = Scheduler.Scheduler.getDoneList()
-            if not pkg:
-                break
-            pkgBuilder = PackageBuilder(
-                pkg, self.mapPackageToCycle, self.pkgBuildType, buildStage, buildMode
-            )
-
-            start = time.monotonic()
-            try:
+        pkg = None
+        try:
+            while True:
+                pkg = None
+                pkg, buildStage, buildMode = Scheduler.Scheduler.getNextPackageToBuild(wait=True)
+                if not pkg:
+                    break
+                doneList = Scheduler.Scheduler.getDoneList()
+                pkgBuilder = PackageBuilder(
+                    pkg, self.mapPackageToCycle, self.pkgBuildType, buildStage, buildMode
+                )
+                start = time.monotonic()
                 pkgBuilder.build(doneList)
-            except Exception as e:
-                self.logger.exception(e)
-                Scheduler.Scheduler.notifyPackageBuildFailed(pkg)
-                self.logger.debug(f"Thread {self.name} stopped building package: {pkg}")
-                self.statusEvent.set()
-                break
-            elapsed = time.monotonic() - start
-            Scheduler.Scheduler.notifyPackageBuildCompleted(pkg, elapsed)
-
-        ThreadPool.ThreadPool.makeWorkerThreadInActive(self.name)
-        self.logger.debug(f"Thread {self.name} is going to rest")
+                elapsed = time.monotonic() - start
+                Scheduler.Scheduler.notifyPackageBuildCompleted(pkg, elapsed)
+        except BaseException as e:
+            self.logger.exception(e)
+            Scheduler.Scheduler.notifyWorkerFailed(self.name, pkg)
+        finally:
+            ThreadPool.ThreadPool.makeWorkerThreadInActive(self.name)
+            self.logger.debug(f"Thread {self.name} is going to rest")

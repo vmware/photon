@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import WorkerThread
+import threading
 
 
 class ThreadPool(object):
@@ -12,6 +13,8 @@ class ThreadPool(object):
     pkgBuildType = "chroot"
     logger = None
     statusEvent = None
+    # Guards concurrent modifications to activeWorkerThreads and inactiveWorkerThreads.
+    lock = threading.Lock()
 
     @staticmethod
     def clear():
@@ -32,28 +35,23 @@ class ThreadPool(object):
 
     @staticmethod
     def makeWorkerThreadActive(threadName):
-        if threadName in ThreadPool.inactiveWorkerThreads:
-            ThreadPool.inactiveWorkerThreads.remove(threadName)
-        ThreadPool.activeWorkerThreads.append(threadName)
+        with ThreadPool.lock:
+            if threadName in ThreadPool.inactiveWorkerThreads:
+                ThreadPool.inactiveWorkerThreads.remove(threadName)
+            if threadName not in ThreadPool.activeWorkerThreads:
+                ThreadPool.activeWorkerThreads.append(threadName)
 
     @staticmethod
     def makeWorkerThreadInActive(threadName):
-        if threadName in ThreadPool.activeWorkerThreads:
-            ThreadPool.activeWorkerThreads.remove(threadName)
-        ThreadPool.inactiveWorkerThreads.append(threadName)
+        with ThreadPool.lock:
+            if threadName in ThreadPool.activeWorkerThreads:
+                ThreadPool.activeWorkerThreads.remove(threadName)
+            if threadName not in ThreadPool.inactiveWorkerThreads:
+                ThreadPool.inactiveWorkerThreads.append(threadName)
 
     @staticmethod
     def startWorkerThread(threadName):
         ThreadPool.mapWorkerThreads[threadName].start()
-
-    @staticmethod
-    def activateWorkerThreads(numOfThreadsToActivate):
-        while ThreadPool.inactiveWorkerThreads and numOfThreadsToActivate > 0:
-            threadName = ThreadPool.inactiveWorkerThreads.pop()
-            ThreadPool.addWorkerThread(threadName)
-            ThreadPool.startWorkerThread(threadName)
-            ThreadPool.makeWorkerThreadActive(threadName)
-            numOfThreadsToActivate = numOfThreadsToActivate - 1
 
     @staticmethod
     def join_all():

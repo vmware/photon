@@ -8,7 +8,6 @@ from constants import BuildMode, BuildStage, constants
 from Logger import Logger
 from SpecData import SPECS
 from StringUtils import StringUtils
-from ThreadPool import ThreadPool
 
 
 class DependencyGraphNode(object):
@@ -69,10 +68,12 @@ class DependencyGraphNode(object):
         return f"{self.packageName}-{self.packageVersion}"
 
 
+
 class Scheduler(object):
     lock = threading.Lock()
+    condition = threading.Condition(lock)
     listOfAlreadyBuiltPackages = set()
-    listOfPackagesToBuild = []
+    listOfPackagesToBuild = set()
     listOfPackagesCurrentlyBuilding = set()
     sortedList = []
     listOfPackagesNextToBuild = PriorityQueue()
@@ -85,6 +86,9 @@ class Scheduler(object):
     mapPackagesToGraphNodes = {}
     buildStage = BuildStage.NONE
     buildMode = BuildMode.STANDARD
+    remainingDependencies = {}
+    waitingParents = {}
+    queuedPackages = set()
 
     # ---------- build-cost / load tracking -----------------------------------
 
@@ -160,14 +164,17 @@ class Scheduler(object):
 
     @staticmethod
     def setParams(sortedList, listOfAlreadyBuiltPackages):
-        Scheduler.sortedList = sortedList
-
-        Scheduler.listOfAlreadyBuiltPackages = listOfAlreadyBuiltPackages
-
-        for pkg in Scheduler.sortedList:
-            pkgName, pkgVersion = StringUtils.splitPackageNameAndVersion(pkg)
-            if pkg not in Scheduler.listOfAlreadyBuiltPackages:
-                Scheduler.listOfPackagesToBuild.append(pkg)
+        Scheduler.sortedList = list(dict.fromkeys(sortedList))
+        Scheduler.listOfAlreadyBuiltPackages = set(listOfAlreadyBuiltPackages)
+        Scheduler.listOfPackagesToBuild = (
+            set(Scheduler.sortedList) - Scheduler.listOfAlreadyBuiltPackages
+        )
+        Scheduler.mapPackagesToGraphNodes = {}
+        Scheduler.priorityMap = {}
+        Scheduler.remainingDependencies = {}
+        Scheduler.waitingParents = {}
+        Scheduler.queuedPackages = set()
+        Scheduler.stopScheduling = False
 
         Scheduler.listOfPackagesCurrentlyBuilding = set()
         Scheduler.listOfPackagesNextToBuild = PriorityQueue()
@@ -188,10 +195,21 @@ class Scheduler(object):
         # all the `make check`s in parallel.
         skipGraphBuild = constants.rpmCheck
         Scheduler._setPriorities(skipGraphBuild)
+        for package in Scheduler.listOfPackagesToBuild:
+            dependencies = set()
+            if not skipGraphBuild:
+                dependencies = {
+                    str(node)
+                    for node in Scheduler.mapPackagesToGraphNodes[package].childPkgNodes
+                } - Scheduler.listOfAlreadyBuiltPackages
+            Scheduler.remainingDependencies[package] = len(dependencies)
+            for dependency in dependencies:
+                Scheduler.waitingParents.setdefault(dependency, set()).add(package)
+        Scheduler._getListNextPackagesReadyToBuild()
 
     @staticmethod
     def notifyPackageBuildCompleted(package, elapsed=0.0):
-        with Scheduler.lock:
+        with Scheduler.condition:
             if package in Scheduler.listOfPackagesCurrentlyBuilding:
                 Scheduler.listOfPackagesCurrentlyBuilding.remove(package)
                 Scheduler.listOfAlreadyBuiltPackages.add(package)
@@ -206,11 +224,19 @@ class Scheduler(object):
                     Scheduler.buildTimings[pkgName] = elapsed
                 if not constants.rpmCheck:
                     Scheduler._markPkgNodeAsBuilt(package)
+                for parent in Scheduler.waitingParents.pop(package, set()):
+                    Scheduler.remainingDependencies[parent] -= 1
+                    if Scheduler.remainingDependencies[parent] == 0:
+                        Scheduler._enqueue(parent)
                 Scheduler.printStatus()
+                Scheduler.condition.notify_all()
+                if not Scheduler.listOfPackagesToBuild and not Scheduler.listOfPackagesCurrentlyBuilding:
+                    if Scheduler.event is not None:
+                        Scheduler.event.set()
 
     @staticmethod
     def notifyPackageBuildFailed(package):
-        with Scheduler.lock:
+        with Scheduler.condition:
             if package in Scheduler.listOfPackagesCurrentlyBuilding:
                 Scheduler.listOfPackagesCurrentlyBuilding.remove(package)
                 pkgCost = Scheduler._getWeight(package) - 1
@@ -221,12 +247,23 @@ class Scheduler(object):
                     )
                 Scheduler.listOfFailedPackages.append(package)
                 Scheduler.printStatus()
+            Scheduler.stopScheduling = True
+            if Scheduler.event is not None:
+                Scheduler.event.set()
+            Scheduler.condition.notify_all()
+
+    @staticmethod
+    def notifyWorkerFailed(worker, package=None):
+        Scheduler.notifyPackageBuildFailed(package)
+        if package is None:
+            with Scheduler.lock:
+                Scheduler.listOfFailedPackages.append(f"Worker {worker}")
 
     @staticmethod
     def isAllPackagesBuilt():
-        if Scheduler.listOfPackagesToBuild:
-            return False
-        return True
+        return not (Scheduler.listOfPackagesToBuild or
+                    Scheduler.listOfPackagesCurrentlyBuilding or
+                    Scheduler.listOfFailedPackages)
 
     @staticmethod
     def isAnyPackagesFailedToBuild():
@@ -241,31 +278,26 @@ class Scheduler(object):
         return False
 
     @staticmethod
-    def getNextPackageToBuild():
-        with Scheduler.lock:
-            if Scheduler.stopScheduling:
-                return None, Scheduler.buildStage, Scheduler.buildMode
+    def getNextPackageToBuild(wait=False):
+        with Scheduler.condition:
+            while True:
+                if Scheduler.stopScheduling:
+                    return None, Scheduler.buildStage, Scheduler.buildMode
+                if not Scheduler.listOfPackagesNextToBuild.empty():
+                    break
+                if not Scheduler.listOfPackagesCurrentlyBuilding:
+                    if Scheduler.listOfPackagesToBuild:
+                        blocked = sorted(Scheduler.listOfPackagesToBuild)
+                        raise RuntimeError(f"No runnable packages; blocked dependencies: {blocked}")
+                    if Scheduler.event is not None:
+                        Scheduler.event.set()
+                    return None, Scheduler.buildStage, Scheduler.buildMode
+                if not wait:
+                    return None, Scheduler.buildStage, Scheduler.buildMode
+                Scheduler.condition.wait()
 
-            if not Scheduler.listOfPackagesToBuild:
-                if Scheduler.event is not None:
-                    Scheduler.event.set()
-
-            if Scheduler.listOfPackagesNextToBuild.empty():
-                Scheduler._getListNextPackagesReadyToBuild()
-
-            if Scheduler.listOfPackagesNextToBuild.empty():
-                return None, Scheduler.buildStage, Scheduler.buildMode
-
-            packageTup = Scheduler.listOfPackagesNextToBuild.get()
-
-            package = packageTup[1]
-            if (
-                not constants.startSchedulerServer
-                and Scheduler.listOfPackagesNextToBuild.qsize() > 0
-            ):
-                ThreadPool.activateWorkerThreads(
-                    Scheduler.listOfPackagesNextToBuild.qsize()
-                )
+            _, package = Scheduler.listOfPackagesNextToBuild.get()
+            Scheduler.queuedPackages.remove(package)
             Scheduler.listOfPackagesCurrentlyBuilding.add(package)
             Scheduler.listOfPackagesToBuild.remove(package)
             pkgCost = Scheduler._getWeight(package) - 1
@@ -289,7 +321,8 @@ class Scheduler(object):
 
     @staticmethod
     def getDoneList():
-        return list(Scheduler.listOfAlreadyBuiltPackages)
+        with Scheduler.lock:
+            return list(Scheduler.listOfAlreadyBuiltPackages)
 
     @staticmethod
     def _publishBuildDependencies():
@@ -389,6 +422,7 @@ class Scheduler(object):
             for childPkgNode in pkgNode.installRequiresPkgNodes:
                 pkgNode.childPkgNodes.add(childPkgNode)
                 childPkgNode.parentPkgNodes.add(pkgNode)
+
 
     def _optimizeGraph():
         r"""
@@ -566,23 +600,6 @@ class Scheduler(object):
                 pkgNode.childPkgNodes.add(newChildPkgNode)
                 newChildPkgNode.parentPkgNodes.add(pkgNode)
 
-    def _calculateAllRequiredPackagesPerNode():
-        """
-        pkgNode contains information about spec package without deeping into
-        subpackages.
-        getRequiresTreeOfBasePkgsForPkg() creates full build time dependency
-        list base on subpackages dependencies by walking the tree of:
-            BuildRequires and their Requires tree + Requires and their
-            Requires tree
-        Let's keep graph simple by caching this preprocessed information per
-        each pkgNode.
-        It shouldn't add much memory overhead.
-        """
-        for package in Scheduler.sortedList:
-            pkgNode = Scheduler.mapPackagesToGraphNodes[package]
-            pkgNode.allRequiredPackages.extend(
-                SPECS.getData().getRequiresTreeOfBasePkgsForPkg(package)
-            )
 
     def _calculateCriticalChainWeights():
         r"""
@@ -700,9 +717,21 @@ class Scheduler(object):
                 pkgNode.numVisits = 0
 
     def _buildGraph():
-        Scheduler._createGraphNodes()
-        Scheduler._optimizeGraph()
-        Scheduler._calculateAllRequiredPackagesPerNode()
+        if Scheduler.buildStage == BuildStage.CORE_TOOLCHAIN:
+            # Preserve the bootstrap graph, which can consume snapshot RPMs
+            # for runtime dependencies while replacing the core toolchain.
+            Scheduler._createGraphNodes()
+            Scheduler._optimizeGraph()
+        else:
+            Scheduler._createNodes()
+            for package in Scheduler.sortedList:
+                node = Scheduler.mapPackagesToGraphNodes[package]
+                dependencies = SPECS.getData().getBuildRequiresTreeOfBasePkgsForPkg(package)
+                node.allRequiredPackages = list(dependencies)
+                for dependency in dependencies:
+                    child = Scheduler.mapPackagesToGraphNodes[dependency]
+                    node.childPkgNodes.add(child)
+                    child.parentPkgNodes.add(node)
         Scheduler._calculateCriticalChainWeights()
 
     @staticmethod
@@ -865,33 +894,6 @@ class Scheduler(object):
         Scheduler.logger.debug("set Priorities: Priority of all packages")
         Scheduler.logger.debug(Scheduler.priorityMap)
 
-    @staticmethod
-    def _checkNextPackageIsReadyToBuild(package):
-        pkgNode = Scheduler.mapPackagesToGraphNodes[package]
-        if pkgNode.built == 1:
-            Scheduler.logger.warning(
-                "This pkg %s-%s is already built,"
-                "but still present in listOfPackagesToBuild"
-                % (pkgNode.packageName, pkgNode.packageVersion)
-            )
-            return False
-
-        if Scheduler.buildStage == BuildStage.CORE_TOOLCHAIN:
-            # For CoreToolchain list just use the graph
-            for childPkgNode in pkgNode.childPkgNodes:
-                if childPkgNode.built == 0:
-                    return False
-        else:
-            """
-            For the rest of the packages with parallel build we have to
-            consider entire
-            tree of dependencies cached in allRequiredPackages set.
-            """
-            for p in pkgNode.allRequiredPackages:
-                if not Scheduler.mapPackagesToGraphNodes[p].built:
-                    return False
-
-        return True
 
     @staticmethod
     def _markPkgNodeAsBuilt(package):
@@ -901,69 +903,12 @@ class Scheduler(object):
 
     @staticmethod
     def _getListNextPackagesReadyToBuild():
-        # Two separate gates, applied independently to each candidate:
-        #
-        # 1. Heavy gate — enforces "at most one heavy package building at a
-        #    time."  A package with cost >= BUILD_COST_FAIL_THRESHOLD is
-        #    skipped when:
-        #      • heavyPackagesBuilding >= 1: a heavy package is already running
-        #      • heavyAdmittedThisBatch: another heavy was queued earlier in
-        #        this same call.  Without this flag, a single call with
-        #        currentLoad=0 would bypass the running-load check and enqueue
-        #        all ready heavy packages at once; waiting threads would then
-        #        dequeue them simultaneously before heavyPackagesBuilding was
-        #        ever incremented.
-        #    Light packages (cost < BUILD_COST_FAIL_THRESHOLD) are never
-        #    blocked by this gate — they always run freely alongside a heavy.
-        #
-        # 2. Capacity gate — limits total projected running load to
-        #    maxConcurrentLoad.  Uses projectedLoad (currentLoad + costs of
-        #    packages already admitted in this batch) so that the budget is not
-        #    exceeded even when currentLoad hasn't been updated yet.
-        heavyAdmittedThisBatch = False
-        projectedLoad = Scheduler.currentLoad
-
         for pkg in Scheduler.listOfPackagesToBuild:
-            if pkg in Scheduler.listOfPackagesCurrentlyBuilding:
-                continue
-            if not (constants.rpmCheck or Scheduler._checkNextPackageIsReadyToBuild(pkg)):
-                continue
+            if Scheduler.remainingDependencies[pkg] == 0:
+                Scheduler._enqueue(pkg)
 
-            pkgCost = Scheduler._getWeight(pkg) - 1
-            isHeavy = pkgCost > Scheduler.BUILD_COST_FAIL_THRESHOLD
-
-            # Gate 1 — heavy packages only
-            if isHeavy and (
-                Scheduler.heavyPackagesBuilding >= 1 or heavyAdmittedThisBatch
-            ):
-                Scheduler.logger.debug(
-                    "Deferring heavy '%s' (cost=%d, heavyBuilding=%d).",
-                    pkg,
-                    pkgCost,
-                    Scheduler.heavyPackagesBuilding,
-                )
-                continue
-
-            # Gate 2 — all packages; guard (projectedLoad > 0) prevents
-            # deadlock when a lone package's cost exceeds the per-thread budget.
-            if (
-                Scheduler.maxConcurrentLoad > 0
-                and projectedLoad > 0
-                and projectedLoad + pkgCost > Scheduler.maxConcurrentLoad
-            ):
-                Scheduler.logger.debug(
-                    "Throttling '%s' (cost=%d, projected=%d, max=%d).",
-                    pkg,
-                    pkgCost,
-                    projectedLoad,
-                    Scheduler.maxConcurrentLoad,
-                )
-                continue
-
-            if isHeavy:
-                heavyAdmittedThisBatch = True
-            projectedLoad += pkgCost
-            Scheduler.listOfPackagesNextToBuild.put(
-                (-Scheduler._getPriority(pkg), pkg)
-            )
-            Scheduler.logger.debug(f"Adding {pkg} to the schedule list")
+    @staticmethod
+    def _enqueue(package):
+        if package in Scheduler.listOfPackagesToBuild and package not in Scheduler.queuedPackages:
+            Scheduler.listOfPackagesNextToBuild.put((-Scheduler._getPriority(package), package))
+            Scheduler.queuedPackages.add(package)

@@ -441,6 +441,23 @@ class SpecData(object):
                 result.append(bp)
         return result
 
+    def getBuildRequiresTreeOfBasePkgsForPkg(self, pkg):
+        # Only installed build inputs must be available before building pkg.
+        # pkg's own runtime requirements may form perfectly valid cycles.
+        pending = list(self.getBuildRequiresForPkg(pkg))
+        seen = set()
+        result = set()
+        while pending:
+            dependency = pending.pop()
+            if dependency in seen:
+                continue
+            seen.add(dependency)
+            base = self.getBasePkg(dependency)
+            if base != pkg:
+                result.add(base)
+            pending.extend(self.getRequiresForPkg(dependency))
+        return sorted(result)
+
     def getRequiresForPackage(self, package, version):
         requiresList = []
         for specObj in self.getSpecObjects(package):
