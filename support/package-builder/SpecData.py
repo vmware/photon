@@ -282,9 +282,12 @@ class SpecData(object):
                 elif depPkg.compare == "=":
                     if LooseVersion(verrel) == LooseVersion(depPkg.version):
                         return obj.version
-                    x = obj.version.rsplit("-", 1)[0]
-                    y = depPkg.version.rsplit("-", 1)[0]
-                    if LooseVersion(x) == LooseVersion(y):
+                    # A version-only requirement permits any release, but an
+                    # explicit release (and epoch) must match in full.
+                    if "-" not in depPkg.version and (
+                        LooseVersion(verrel.rsplit("-", 1)[0])
+                        == LooseVersion(depPkg.version)
+                    ):
                         return obj.version
                 elif depPkg.compare == "<":
                     if LooseVersion(verrel) < LooseVersion(depPkg.version):
@@ -335,6 +338,7 @@ class SpecData(object):
         return buildRequiresList
 
     def getStrictBRsForPkg(self, package, version):
+        """Return version constraints from ordinary BuildRequires entries."""
         packages = []
         for pkg in self._getSpecObjField(
             package, version, field=lambda x: x.buildRequires
@@ -381,6 +385,8 @@ class SpecData(object):
         ):
             if pkg.compare and pkg.compare == "=":
                 packages.append(f"{pkg.package}-{pkg.version}")
+            elif pkg.compare:
+                packages.append(f"{pkg.package} {pkg.compare} {pkg.version}")
             else:
                 # if no version deps for publishrpms - use just name
                 packages.append(pkg.package)

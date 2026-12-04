@@ -38,7 +38,6 @@ class SpecParser(object):
         self.defs = {}
         self.defs["_arch"] = arch
         self.conditionalCheckMacroEnabled = False
-        self.macro_pattern = re.compile(r"%{(\S+?)\}")
         self.specfile = specfile
         self.skipSpec = False
 
@@ -48,7 +47,10 @@ class SpecParser(object):
 
     def _parseSpecFile(self, file):
         lines = []
-        inMacro = 0
+        # Keep check-only dependency routing scoped to the selected branch.
+        # Includes inherit the caller's scope, but their own conditionals are local.
+        inherited_check = self.conditionalCheckMacroEnabled
+        conditions = []
 
         with open(file) as specFile:
             lines = specFile.read().splitlines()
@@ -56,38 +58,62 @@ class SpecParser(object):
         i = 0
         totalLines = len(lines)
 
-        def skip_conditional_body():
-            deep = 1
-            nonlocal i
-            nonlocal inMacro
-            while i < totalLines and deep:
-                i += 1
-                line = lines[i].strip()
-                if self._isConditionalMacroStart(line):
-                    deep += 1
-                elif self._isConditionalMacroElse(line) and deep == 1:
-                    deep -= 1
-                    inMacro += 1
-                elif self._isConditionalMacroEnd(line):
-                    deep -= 1
+        def evaluate_condition(line):
+            arch_condition = self._isConditionalArch(line)
+            if arch_condition:
+                selected = arch_condition(self.arch, self._readConditionalArch(line))
+                return selected, selected
+            selected = self._isConditionTrue(line)
+            without_check = selected
+            if self._isConditionalCheckMacro(line):
+                # A selected branch is check-only only if disabling with_check
+                # would select a different branch.
+                without_check = self._isConditionTrue(
+                    line, macroOverrides={"with_check": "0"}
+                )
+            return selected, without_check
 
         while i < totalLines:
             line = lines[i].strip()
-            if cond := self._isConditionalArch(line):
-                if not cond(self.arch, self._readConditionalArch(line)):
-                    skip_conditional_body()
-                else:
-                    inMacro += 1
-            elif self._isIfCondition(line):
-                if not self._isConditionTrue(line):
-                    skip_conditional_body()
-                else:
-                    inMacro += 1
-            elif self._isConditionalMacroElse(line) and inMacro:
-                skip_conditional_body()
-                inMacro -= 1
-            elif self._isConditionalMacroEnd(line) and inMacro:
-                inMacro -= 1
+            if self._isConditionalArch(line) or self._isIfCondition(line):
+                parent_active = not conditions or conditions[-1]["active"]
+                parent_check = self.conditionalCheckMacroEnabled
+                selected, without_check = (
+                    evaluate_condition(line) if parent_active else (False, False)
+                )
+                conditions.append({
+                    "parent_active": parent_active,
+                    "parent_check": parent_check,
+                    "active": parent_active and selected,
+                    "taken": selected,
+                    "without_check_taken": without_check,
+                    "check_only": parent_check or (selected and not without_check),
+                })
+            elif self._isConditionalMacroElif(line) and conditions:
+                current = conditions[-1]
+                selected, without_check = (
+                    evaluate_condition(line)
+                    if current["parent_active"] and not current["taken"]
+                    else (False, False)
+                )
+                current["active"] = current["parent_active"] and not current["taken"] and selected
+                current["check_only"] = current["parent_check"] or (
+                    current["without_check_taken"] or not without_check
+                )
+                current["taken"] = current["taken"] or selected
+                current["without_check_taken"] = current["without_check_taken"] or without_check
+            elif self._isConditionalMacroElse(line) and conditions:
+                current = conditions[-1]
+                current["active"] = current["parent_active"] and not current["taken"]
+                current["check_only"] = (
+                    current["parent_check"] or current["without_check_taken"]
+                )
+                current["taken"] = True
+            elif self._isConditionalMacroEnd(line) and conditions:
+                conditions.pop()
+            elif conditions and not conditions[-1]["active"]:
+                i += 1
+                continue
             elif self._isSpecMacro(line):
                 macro, i = self._readMacroFromFile(i, lines)
                 self._updateSpecMacro(macro)
@@ -112,7 +138,10 @@ class SpecParser(object):
                             self._isSpecMacro(line)
                             or self._isPackageMacro(line)
                             or self._isDefinition(line)
-                            or self._isIfCondition(line)
+                            or self._isConditionalMacroStart(line)
+                            or self._isConditionalMacroElse(line)
+                            or self._isConditionalMacroElif(line)
+                            or self._isConditionalMacroEnd(line)
                         ):
                             break
                         if description:
@@ -147,12 +176,6 @@ class SpecParser(object):
                 self._readExtraBuildRequires(line, self.packages[self.currentPkg])
             elif self._isDefinition(line):
                 self._readDefinition(line)
-            elif self._isConditionalCheckMacro(line):
-                self.conditionalCheckMacroEnabled = True
-            elif self.conditionalCheckMacroEnabled and self._isConditionalMacroEnd(
-                line
-            ):
-                self.conditionalCheckMacroEnabled = False
             elif self._isInclude(line):
                 include = line.split()
                 if len(include) == 2:
@@ -164,6 +187,9 @@ class SpecParser(object):
                     self._parseSpecFile(includeFile)
             else:
                 self.specAdditionalContent += f"{line}\n"
+            self.conditionalCheckMacroEnabled = (
+                conditions[-1]["check_only"] if conditions else inherited_check
+            )
             i += 1
 
     def _readPkgNameFromPackageMacro(self, data, basePkgName=None):
@@ -185,89 +211,81 @@ class SpecParser(object):
             return True, basePkgName
         return True, pkgName
 
-    def _replaceMacros(self, string):
+    def _replaceMacros(self, string, macroOverrides=None):
+        """Expand known macros, preserving unknown macros and recursive cycles.
+
+        Rewrote from the previous regex-based approach to handle properly nested
+        ``%{...}`` tokens and prevent infinite expansion of self-referential or
+        mutually recursive macros. ``macroOverrides`` lets callers evaluate a
+        condition under a hypothetical macro value without mutating parser state;
+        used by _parseSpecFile to detect check-only branches.
         """
-        Replace all macros in given string with corresponding values.
+        overrides = macroOverrides or {}
+        sources = (
+            overrides, self.defs, constants.userDefinedMacros,
+            constants.getAdditionalMacros(self.packages["default"].name),
+        )
 
-        For example: a string '%{name}-%{version}.tar.gz' will be
-        transformed to 'foo-2.0.tar.gz'.
+        def find_macro(name):
+            for macros in sources:
+                if name in macros:
+                    return True, str(macros[name])
+            return False, ""
 
-        :return A string where all macros in given input are substituted
-        as good as possible.
-        """
+        def expand(text, expanding=()):
+            result = []
+            start = 0
+            while (opening := text.find("%{", start)) != -1:
+                result.append(text[start:opening])
+                depth, closing = 1, opening + 2
+                while closing < len(text) and depth:
+                    if text.startswith("%{", closing):
+                        depth += 1
+                        closing += 2
+                    elif text[closing] == "}":
+                        depth -= 1
+                        closing += 1
+                    else:
+                        closing += 1
+                if depth:
+                    result.append(text[opening:])
+                    return "".join(result)
+                original = text[opening:closing]
+                content = text[opening + 2:closing - 1]
+                negative = content.startswith("!?")
+                conditional = negative or content.startswith("?")
+                if conditional:
+                    content = content[2:] if negative else content[1:]
+                    name, separator, fallback = content.partition(":")
+                    defined, value = find_macro(name)
+                    if defined == negative:
+                        replacement = ""
+                    elif separator:
+                        replacement = expand(fallback, expanding)
+                    elif defined and name not in expanding:
+                        replacement = expand(value, expanding + (name,))
+                    else:
+                        replacement = ""
+                else:
+                    name = content
+                    defined, value = find_macro(name)
+                    replacement = (
+                        expand(value, expanding + (name,))
+                        if defined and name not in expanding else original
+                    )
+                result.append(replacement)
+                start = closing
+            result.append(text[start:])
+            return "".join(result)
 
-        def _is_conditional(macro):
-            return macro.startswith(("?", "!"))
-
-        def _test_conditional(macro):
-            if macro[0] == "?":
-                return True
-            if macro[0] == "!":
-                return False
-            raise Exception("Given string is not a conditional macro")
-
-        def _is_macro_defined(macro):
-            return (
-                (macro in self.defs.keys())
-                or (macro in constants.userDefinedMacros.keys())
-                or (
-                    macro
-                    in constants.getAdditionalMacros(
-                        self.packages["default"].name
-                    ).keys()
+        # Preserve support for the existing unbraced macro form.
+        for macros in (overrides, constants.userDefinedMacros, self.defs):
+            for macroName, value in macros.items():
+                string = re.sub(
+                    r"%" + re.escape(macroName) + r"\b",
+                    lambda match, value=value: str(value), string,
                 )
-            )
-
-        def _get_macro(macro):
-            if macro in self.defs.keys():
-                return self.defs[macro]
-
-            if macro in constants.userDefinedMacros.keys():
-                return constants.userDefinedMacros[macro]
-
-            if (
-                macro
-                in constants.getAdditionalMacros(self.packages["default"].name).keys()
-            ):
-                return constants.getAdditionalMacros(self.packages["default"].name)[
-                    macro
-                ]
-
-            raise Exception(f"Unknown macro: {macro}")
-
-        def _macro_repl(match):
-            macro_name = match.group(1)
-            if _is_conditional(macro_name):
-                parts = macro_name[1:].split(":")
-                assert parts
-                retv = ""
-                if _test_conditional(macro_name):  # ?
-                    if _is_macro_defined(parts[0]):
-                        if len(parts) == 2:
-                            retv = parts[1]
-                        else:
-                            retv = _get_macro(parts[0])
-                else:  # !
-                    if _is_macro_defined(parts[0]):
-                        if len(parts) == 2:
-                            retv = parts[1]
-                return retv
-
-            if _is_macro_defined(macro_name):
-                return _get_macro(macro_name)
-            return match.string[match.start() : match.end()]  # noqa: E203
-
-        # User macros
-        for macroName, value in constants.userDefinedMacros.items():
-            macro = f"%{macroName}"
-            if string.find(macro) != -1:
-                string = string.replace(macro, value)
-        # Spec definitions
-        for macroName, value in self.defs.items():
-            macro = f"%{macroName}"
-            if string.find(macro) != -1:
-                string = string.replace(macro, value)
-        return re.sub(self.macro_pattern, _macro_repl, string)
+        return expand(string)
 
     def _readMacroFromFile(self, currentPos, lines):
         macro = self.rpmMacro()
@@ -314,6 +332,8 @@ class SpecParser(object):
             or self._isSpecMacro(line)
             or self._isConditionalMacroStart(line)
             or self._isConditionalMacroEnd(line)
+            or self._isConditionalMacroElse(line)
+            or self._isConditionalMacroElif(line)
         )
 
     def _parseBuildIf(self, line):
@@ -579,21 +599,15 @@ class SpecParser(object):
         return True
 
     def _isConditionalCheckMacro(self, line):
-        data = line.strip()
-        words = data.split()
-        if len(words) != 2:
-            return False
-        if words[0] != "%if" or "with_check" not in words[1]:
-            return False
-        return True
+        return re.search(r"%\{[!?]*with_check(?=[:}])|%with_check\b", line) is not None
 
     def _isIfCondition(self, line):
-        return line.startswith("%if ")
+        return re.match(r"^%if\s", line) is not None
 
-    def _isConditionTrue(self, line, full_condition=False):
+    def _isConditionTrue(self, line, full_condition=False, macroOverrides=None):
         words = line.strip().split()
         if len(words) == 1:
-            cond = self._replaceMacros(words[0])
+            cond = self._replaceMacros(words[0], macroOverrides)
             return eval(f"({cond}) != 0")
 
         cond = ""
@@ -607,7 +621,7 @@ class SpecParser(object):
                 else:
                     cond = f"{cond} {w} "
             else:
-                val = self._replaceMacros(w).lstrip("0")
+                val = self._replaceMacros(w, macroOverrides).lstrip("0")
                 if not val:
                     val = "0"
                 cond = f"{cond} {val}"
@@ -618,6 +632,9 @@ class SpecParser(object):
 
     def _isConditionalMacroStart(self, line):
         return line.startswith("%if")
+
+    def _isConditionalMacroElif(self, line):
+        return re.match(r"^%elif\s", line) is not None
 
     def _isConditionalMacroElse(self, line):
         return line.startswith("%else")
