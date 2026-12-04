@@ -22,31 +22,51 @@ def split_evr(evr):
 
 
 def rpmvercmp_part(a, b):
+    """Compare RPM version/release parts, including tilde and caret ordering.
+
+    RPM recognizes only ASCII letters and digits. Other separators are ignored,
+    except ``~`` (prerelease) and ``^`` (snapshot after the base version).
     """
-    Compares individual version or release strings using RPM logic.
-    """
+    if a == b:
+        return 0
 
-    def split_segments(s):
-        return re.findall(r"\d+|[a-zA-Z]+|[^a-zA-Z\d]+", s)
+    pattern = r"[0-9]+|[A-Za-z]+|[~^]"
+    left = iter(re.findall(pattern, a))
+    right = iter(re.findall(pattern, b))
+    x, y = next(left, ""), next(right, "")
 
-    sa = split_segments(a)
-    sb = split_segments(b)
-
-    while sa or sb:
-        x = sa.pop(0) if sa else ""
-        y = sb.pop(0) if sb else ""
-
-        if x == y:
-            continue
-
-        if x.isdigit():
-            if not y.isdigit():
+    while x or y:
+        if x == "~" or y == "~":
+            if x != "~":
                 return 1
-            return (int(x) > int(y)) - (int(x) < int(y))
-        if y.isdigit():
-            return -1
+            if y != "~":
+                return -1
+        elif x == "^" or y == "^":
+            # A snapshot follows the base version but precedes its next segment.
+            if not x:
+                return -1
+            if not y:
+                return 1
+            if x != "^":
+                return 1
+            if y != "^":
+                return -1
+        else:
+            if not x or not y:
+                return 1 if x else -1
+            x_numeric = "0" <= x[0] <= "9"
+            y_numeric = "0" <= y[0] <= "9"
+            if x_numeric != y_numeric:
+                return 1 if x_numeric else -1
+            if x_numeric:
+                # Avoid integer conversion limits for arbitrarily long versions.
+                x, y = x.lstrip("0"), y.lstrip("0")
+                if len(x) != len(y):
+                    return 1 if len(x) > len(y) else -1
+            if x != y:
+                return 1 if x > y else -1
 
-        return (x > y) - (x < y)
+        x, y = next(left, ""), next(right, "")
 
     return 0
 
