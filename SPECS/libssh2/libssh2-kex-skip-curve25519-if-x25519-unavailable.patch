@@ -1,0 +1,142 @@
+From cce3908d9867a2a4c62d5ad3f4ca73bd1429ae79 Mon Sep 17 00:00:00 2001
+From: Srinidhi Rao <srinidhi.rao@broadcom.com>
+Date: Fri, 4 Dec 2026 10:50:59 +0000
+Subject: [PATCH] kex: do not offer curve25519 when X25519 is unavailable
+
+libssh2 offers curve25519-sha256 and curve25519-sha256@libssh.org first
+whenever it is built with X25519 support (LIBSSH2_ED25519). Whether
+X25519 can actually be used is only known at runtime: OpenSSL 3.4 and
+later FIPS providers mark X25519 as not approved (fips=no), so with
+"default_properties = fips=yes" EVP_PKEY_CTX_new_id(EVP_PKEY_X25519)
+key generation fails. The server still selects curve25519 because the
+client lists it first, and the handshake aborts with
+LIBSSH2_ERROR_KEY_EXCHANGE_FAILURE (-8), "Unable to exchange encryption
+keys", although ecdh-sha2-nistp256 would work.
+
+When building KEXINIT, probe X25519 key generation through the crypto
+backend once and leave the curve25519 methods out of the default KEX
+list if it fails. The client-side agreement then only considers methods
+present in the KEXINIT that was actually sent, so client and server
+always agree on the same method and the probe is not repeated.
+
+Not changed: KEX lists set by the application with
+libssh2_session_method_pref(), and libssh2_session_supported_algs(),
+which can still report curve25519.
+
+Signed-off-by: Srinidhi Rao <srinidhi.rao@broadcom.com>
+---
+ src/kex.c | 67 +++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ 1 file changed, 65 insertions(+), 2 deletions(-)
+
+diff --git a/src/kex.c b/src/kex.c
+index 4ca9c34..1cd792b 100644
+--- a/src/kex.c
++++ b/src/kex.c
+@@ -3267,6 +3267,43 @@ static const LIBSSH2_KEX_METHOD *libssh2_kex_methods[] = {
+     NULL
+ };
+ 
++#define LIBSSH2_KEX_METHODS_COUNT \
++    (sizeof(libssh2_kex_methods) / sizeof(libssh2_kex_methods[0]))
++
++/* kex_default_methods
++ * Copy the default KEX method list into 'out' (LIBSSH2_KEX_METHODS_COUNT
++ * entries), leaving out methods the crypto backend cannot perform at
++ * runtime. A backend can be built with X25519 support while the active
++ * configuration does not provide it: OpenSSL 3.4 and later FIPS providers
++ * mark X25519 as not approved (fips=no), so it cannot be fetched when
++ * "default_properties = fips=yes" is set. Offering curve25519 then lets the
++ * server select it and the key exchange fails.
++ */
++static void
++kex_default_methods(LIBSSH2_SESSION *session,
++                    const LIBSSH2_KEX_METHOD **out)
++{
++    const LIBSSH2_KEX_METHOD **m = libssh2_kex_methods;
++#if LIBSSH2_ED25519
++    int curve25519_ok = (_libssh2_curve25519_new(session, NULL, NULL) == 0);
++#else
++    (void)session;
++#endif
++
++    while(*m) {
++#if LIBSSH2_ED25519
++        if(!curve25519_ok &&
++           (*m == &kex_method_ssh_curve25519_sha256 ||
++            *m == &kex_method_ssh_curve25519_sha256_libssh)) {
++            m++;
++            continue;
++        }
++#endif
++        *out++ = *m++;
++    }
++    *out = NULL;
++}
++
+ typedef struct _LIBSSH2_COMMON_METHOD
+ {
+     const char *name;
+@@ -3360,9 +3397,13 @@ static int kexinit(LIBSSH2_SESSION * session)
+         uint32_t comp_cs_len, comp_sc_len;
+         uint32_t mac_cs_len, mac_sc_len;
+         uint32_t lang_cs_len, lang_sc_len;
++        const LIBSSH2_KEX_METHOD *kex_methods[LIBSSH2_KEX_METHODS_COUNT];
++
++        if(!session->kex_prefs)
++            kex_default_methods(session, kex_methods);
+ 
+         kex_len =
+-            LIBSSH2_METHOD_PREFS_LEN(session->kex_prefs, libssh2_kex_methods);
++            LIBSSH2_METHOD_PREFS_LEN(session->kex_prefs, kex_methods);
+         hostkey_len =
+             LIBSSH2_METHOD_PREFS_LEN(session->hostkey_prefs,
+                                      libssh2_hostkey_methods());
+@@ -3412,7 +3453,7 @@ static int kexinit(LIBSSH2_SESSION * session)
+            inefficient from a CPU standpoint, but it saves multiple
+            malloc/realloc calls */
+         LIBSSH2_METHOD_PREFS_STR(s, kex_len, session->kex_prefs,
+-                                 libssh2_kex_methods);
++                                 kex_methods);
+         LIBSSH2_METHOD_PREFS_STR(s, hostkey_len, session->hostkey_prefs,
+                                  libssh2_hostkey_methods());
+         LIBSSH2_METHOD_PREFS_STR(s, crypt_cs_len, session->local.crypt_prefs,
+@@ -3677,6 +3718,8 @@ static int kex_agree_kex_hostkey(LIBSSH2_SESSION * session, unsigned char *kex,
+                                  size_t hostkey_len)
+ {
+     const LIBSSH2_KEX_METHOD **kexp = libssh2_kex_methods;
++    unsigned char *offered = NULL;
++    size_t offered_len = 0;
+     unsigned char *s;
+     const unsigned char *strict =
+         (unsigned char *)"kex-strict-s-v00@openssh.com";
+@@ -3724,7 +3767,27 @@ static int kex_agree_kex_hostkey(LIBSSH2_SESSION * session, unsigned char *kex,
+         return -1;
+     }
+ 
++    /* Agree only on methods offered in the KEXINIT we sent. kexinit() may
++     * have left some out (see kex_default_methods()); matching against the
++     * sent list keeps client and server on the same method without
++     * re-running the availability check. Layout: packet type (1),
++     * cookie (16), then the uint32 length and name-list of KEX methods. */
++    if(session->local.kexinit && session->local.kexinit_len >= 21) {
++        size_t len = _libssh2_ntohu32(session->local.kexinit + 17);
++        if(len <= session->local.kexinit_len - 21) {
++            offered = session->local.kexinit + 21;
++            offered_len = len;
++        }
++    }
++
+     while(*kexp && (*kexp)->name) {
++        if(offered &&
++           !_libssh2_kex_agree_instr(offered, offered_len,
++                                     (const unsigned char *)(*kexp)->name,
++                                     strlen((*kexp)->name))) {
++            kexp++;
++            continue;
++        }
+         s = _libssh2_kex_agree_instr(kex, kex_len,
+                                      (unsigned char *) (*kexp)->name,
+                                      strlen((*kexp)->name));
+-- 
+2.53.0
+

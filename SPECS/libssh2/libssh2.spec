@@ -3,7 +3,7 @@
 Summary:        libssh2 is a library implementing the SSH2 protocol.
 Name:           libssh2
 Version:        1.11.1
-Release:        6%{?dist}
+Release:        7%{?dist}
 URL:            https://www.libssh2.org
 Group:          System Environment/NetworkingLibraries
 Vendor:         VMware, Inc.
@@ -29,6 +29,8 @@ Patch6: CVE-2026-66034.patch
 Patch7: CVE-2026-66035.patch
 # Fix CVE-2026-58051
 Patch8: CVE-2026-58051.patch
+# Do not offer curve25519 KEX when X25519 is unavailable in FIPS mode
+Patch9: libssh2-kex-skip-curve25519-if-x25519-unavailable.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  zlib-devel
@@ -84,6 +86,8 @@ autoreconf -vif
 %{_mandir}/man3/*
 
 %changelog
+* Fri Dec 04 2026 Srinidhi Rao <srinidhi.rao@broadcom.com> 1.11.1-7
+- Do not offer curve25519 KEX when X25519 is unavailable.
 * Mon Aug 31 2026 Harinadh Dommaraju <harinadh.dommaraju@broadcom.com> 1.11.1-6
 - Fix CVE-2026-58051, CVE-2026-58050, CVE-2026-66032, CVE-2026-66033, CVE-2026-66034, CVE-2026-66035
 * Tue Jun 30 2026 HarinadhD <harinadh.dommaraju@broadcom.com> 1.11.1-5
