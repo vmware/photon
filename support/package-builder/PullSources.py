@@ -3,8 +3,8 @@
 import os
 import hashlib
 import requests
-import string
-import random
+import tempfile
+import fcntl
 
 from CommandUtils import CommandUtils
 
@@ -21,20 +21,30 @@ def isFileHashOkay(filepath, checksum):
     csum = hashlib.sha512()
     chash = checksum
 
-    try:
-        f = open(filepath, "rb")
-        csum.update(f.read())
-    finally:
-        f.close()
+    with open(filepath, "rb") as f:
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            csum.update(block)
 
     return csum.hexdigest() == chash
 
 
 def get(package, source, checksum, sourcesPath, URLs, logger):
-    if not os.path.isdir(sourcesPath):
-        os.mkdir(sourcesPath)
+    os.makedirs(sourcesPath, exist_ok=True)
+    destfile = os.path.join(sourcesPath, source)
+    # Multiple worker threads building different packages may try to fetch the
+    # same source concurrently. An exclusive per-file flock serialises the
+    # check-and-replace so only one downloader runs; the rest reuse the
+    # validated result. The lock file must remain at a stable inode.
+    with open(f"{destfile}.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _getLocked(package, source, checksum, sourcesPath, URLs, logger)
 
-    sourcePath = CommandUtils.findFile(source, sourcesPath)
+
+def _getLocked(package, source, checksum, sourcesPath, URLs, logger):
+    destfile = os.path.join(sourcesPath, source)
+    sourcePath = ([destfile] if os.path.isfile(destfile)
+                  else CommandUtils.findFile(source, sourcesPath))
+
     if sourcePath:
         if len(sourcePath) > 1:
             raise Exception(
@@ -43,21 +53,16 @@ def get(package, source, checksum, sourcesPath, URLs, logger):
             )
         if isFileHashOkay(sourcePath[0], checksum):
             # Use file from sourcesPath
-            return
+            return sourcePath[0]
         logger.info(f"Checksum of {sourcePath[0]} does not match.")
+        # Repair an existing nested cache entry in place as well.
+        destfile = sourcePath[0]
     for baseurl in URLs:
-        """
-        From url:
-        https://packages.broadcom.com/photon/photon_sources/1.0/<filename>
-        """
+        # From URL: https://packages.broadcom.com/photon/photon_sources/1.0/<filename>
         url = f"{baseurl}/{source}"
-        destfile = os.path.join(sourcesPath, source)
         logger.debug(f"Downloading: {url}")
         try:
-            downloadFile(url, destfile)
-            if not isFileHashOkay(destfile, checksum):
-                raise Exception(f"Invalid checksum for package {package} file {source}")
-            return
+            return downloadFile(url, destfile, checksum)
         except requests.exceptions.HTTPError as e:
             logger.exception(e)
             # on any HTTP errors - try next config
@@ -67,36 +72,32 @@ def get(package, source, checksum, sourcesPath, URLs, logger):
     raise Exception(f"Missing source: {source}")
 
 
-def downloadFile(url, destfile):
+def downloadFile(url, destfile, checksum=None):
     # We need to provide atomicity for file downloads. That is,
     # the file should be visible in its canonical location only
     # when the download is complete. To achieve that, first
     # download to a temporary location (on the same filesystem)
     # and then rename it to the final destination filename.
 
-    random_str = "".join(
-        [random.choice(string.ascii_letters + string.digits) for _ in range(6)]
-    )
-
-    temp_file = f"{destfile}-{random_str}"
-
-    response = requests.get(url, stream=True)
-
-    if not response.ok:
-        # Something went wrong
-        response.raise_for_status()
-
-    with open(temp_file, "wb") as handle:
-        for block in response.iter_content(4096):
-            if not block:
-                break
-            handle.write(block)
-        handle.flush()
-    response.close()
-
-    if os.path.exists(destfile):
-        os.remove(temp_file)
-    else:
-        os.rename(temp_file, destfile)
-
-    return destfile
+    temp_file = None
+    try:
+        with requests.get(url, stream=True, timeout=(30, 120)) as response:
+            response.raise_for_status()
+            with tempfile.NamedTemporaryFile(
+                mode="wb", dir=os.path.dirname(destfile) or ".",
+                prefix=".download-", delete=False,
+            ) as handle:
+                temp_file = handle.name
+                digest = hashlib.sha512()
+                for block in response.iter_content(1024 * 1024):
+                    if block:
+                        handle.write(block)
+                        digest.update(block)
+        if checksum is not None and digest.hexdigest() != checksum:
+            raise ValueError(f"Invalid checksum for {url}")
+        os.chmod(temp_file, 0o644)
+        os.replace(temp_file, destfile)
+        return destfile
+    finally:
+        if temp_file is not None and os.path.exists(temp_file):
+            os.remove(temp_file)
