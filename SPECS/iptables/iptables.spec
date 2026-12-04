@@ -2,7 +2,7 @@
 Summary:        Linux kernel packet control tool
 Name:           iptables
 Version:        1.8.13
-Release:        3%{?dist}
+Release:        4%{?dist}
 URL:            http://www.netfilter.org/projects/iptables
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -129,7 +129,7 @@ if [ $1 -eq 0 ]; then
   done
 fi
 /sbin/ldconfig
-%systemd_postun_with_restart %{name}.service
+%systemd_postun %{name}.service
 
 %clean
 rm -rf %{buildroot}/*
@@ -180,6 +180,9 @@ rm -rf %{buildroot}/*
 %{_mandir}/man3/*
 
 %changelog
+* Fri Dec 04 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.8.13-4
+- Do not restart iptables.service on package upgrade; its stop action flushes
+  all chains and sets policy ACCEPT, leaving the firewall open.
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.8.13-3
 - Extended to build for subrelease 91 and above
 * Thu Apr 09 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 1.8.13-2

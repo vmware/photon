@@ -1,7 +1,7 @@
 Summary:        A filtering tool for a Linux-based bridging firewall.
 Name:           ebtables
 Version:        2.0.11
-Release:        4%{?dist}
+Release:        5%{?dist}
 URL:            http://ebtables.netfilter.org
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -79,7 +79,7 @@ if [ $1 -eq 0 ]; then
   alternatives --remove %{name} %{_sbindir}/%{name}-legacy
 fi
 /sbin/ldconfig
-%systemd_postun_with_restart ebtables.service
+%systemd_postun ebtables.service
 
 %clean
 rm -rf %{buildroot}/*
@@ -98,6 +98,10 @@ rm -rf %{buildroot}/*
 %ghost %{_sbindir}/ebtables{,-save,-restore}
 
 %changelog
+* Fri Dec 04 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.0.11-5
+- Do not restart ebtables.service on package upgrade; its stop action flushes
+  the bridge filter rules. Use %%systemd_postun instead of
+  %%systemd_postun_with_restart, matching Fedora/RHEL.
 * Thu Mar 12 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 2.0.11-4
 - Require alternatives instead of chkconfig
 * Thu Dec 12 2024 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 2.0.11-3

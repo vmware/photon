@@ -3,7 +3,7 @@
 Summary:        Netfilter Tables userspace utillites
 Name:           nftables
 Version:        1.1.6
-Release:        2%{?dist}
+Release:        3%{?dist}
 Group:          Development/Security
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -122,7 +122,7 @@ chmod 700 %{buildroot}%{_sysconfdir}/%{name}
 %systemd_preun %{name}.service
 
 %postun
-%systemd_postun_with_restart %{name}.service
+%systemd_postun_with_reload %{name}.service
 /sbin/ldconfig
 
 %files
@@ -152,6 +152,11 @@ chmod 700 %{buildroot}%{_sysconfdir}/%{name}
 %{python3_sitelib}/%{name}/
 
 %changelog
+* Fri Dec 04 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.1.6-3
+- Reload nftables.service instead of restarting it on package upgrade;
+  %%systemd_postun_with_restart runs ExecStop (nft flush ruleset), leaving the
+  firewall open during the restart window. Use %%systemd_postun_with_reload,
+  whose ExecReload atomically reloads the ruleset.
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.1.6-2
 - Extended to build for subrelease 91 and above
 * Tue Mar 31 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.1.6-1
