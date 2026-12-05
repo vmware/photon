@@ -57,8 +57,19 @@
 %global canister_build 1
 %endif
 
+%ifarch x86_64
 %if 0%{?acvp_build}
 %global fips 1
+%endif
+%endif
+
+# acvp_build and kat_build are x86_64-only: the canister they certify is
+# arch/x86 crypto and the only ACVP config is config_x86_64_acvp. Refuse them
+# on any other architecture instead of building with x86_64 inputs.
+%ifnarch x86_64
+%if 0%{?acvp_build} || 0%{?kat_build}
+%{error:acvp_build and kat_build are x86_64-only; refusing to build for %{_target_cpu}}
+%endif
 %endif
 
 # Set default FIPS flags
@@ -1020,7 +1031,7 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 
 %changelog
 * Sat Dec 05 2026 Daniel Casota <dcasota@gmail.com> 6.12.119-3
-- Share canister/.config handling via canister_config.inc; fixes the fips=0 path
+- Share canister_config.inc; build the canister against the current kernel
 * Mon Nov 30 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 6.12.119-2
 - Fixes CVE-2026-72283, CVE-2026-90317, CVE-2026-90401
 * Mon Nov 23 2026 Gerrit Photon <svc.photon-ci@broadcom.com> 6.12.119-1
