@@ -3121,12 +3121,14 @@ index abb33d9ba..3e3cc4d55 100644
  		       driver, PTR_ERR(tfm));
  		return PTR_ERR(tfm);
  	}
-@@ -4211,19 +3908,19 @@ static int test_akcipher_one(struct crypto_akcipher *tfm,
+@@ -4211,21 +3908,21 @@ static int test_akcipher_one(struct crypto_akcipher *tfm,
  			      /* Run asymmetric encrypt */
  			      crypto_akcipher_encrypt(req), &wait);
- 	if (err) {
--		pr_err("alg: akcipher: %s test failed. err %d\n", op, err);
-+		fcw_printk(KERN_ERR pr_fmt() "alg: akcipher: %s test failed. err %d\n", op, err);
+ 	if (err != vecs->verify_error) {
+-		pr_err("alg: akcipher: %s test failed: expected %d, got %d\n",
++		fcw_printk(KERN_ERR pr_fmt() "alg: akcipher: %s test failed: expected %d, got %d\n",
+ 		       op, vecs->verify_error, err);
+ 		err = err ?: -EINVAL;
  		goto free_all;
  	}
  	if (!vecs->siggen_sigver_test && c) {
