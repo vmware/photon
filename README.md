@@ -1,4 +1,4 @@
-![Photon](https://vmware.github.io/photon/favicons/favicon-32x32.png "VMware Photon")
+![Photon](https://vmware.github.io/photon/docs-v5/images/photonos-logo-sm.png "VMware Photon")
 
 # Photon OS: Linux Container Host
 
