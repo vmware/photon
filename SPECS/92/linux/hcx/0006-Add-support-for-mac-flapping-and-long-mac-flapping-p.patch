@@ -22,6 +22,8 @@ without the bridge having seen the real arp request or reply.
 
 Signed-off-by: Srish Srinivasan <ssrish@vmware.com>
 Signed-off-by: Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com>
+[Brennan: Refresh trailing context of __br_handle_local_finish() for 6.12.121.]
+Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
 ---
  net/bridge/br_device.c   |   3 +
  net/bridge/br_fdb.c      | 146 +++++++++++++++++++++++++++++++++++++--
@@ -331,7 +333,7 @@ index 408559d16..73c5e3023 100644
 +		br_fdb_update(p->br, p, eth_hdr(skb)->h_source, vid, 0, skb);
  }
  
- /* note: already called with rcu_read_lock */
+ /* okfn of the link-local NF_BR_LOCAL_IN hook in br_handle_frame(). It is
 diff --git a/net/bridge/br_private.h b/net/bridge/br_private.h
 index db31d918d..50b34f3b1 100644
 --- a/net/bridge/br_private.h

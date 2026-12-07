@@ -1,4 +1,4 @@
-From 933c8ebeef72dec8f943e635201e4f8da262d62b Mon Sep 17 00:00:00 2001
+From aefdf8dee7cc8c413c7cb6ccf93b0fffef49bd5f Mon Sep 17 00:00:00 2001
 From: Alexey Makhalov <amakhalov@vmware.com>
 Date: Fri, 22 Dec 2017 15:13:17 -0800
 Subject: [PATCH] 9p: vsock transport for 9p
@@ -18,38 +18,43 @@ One would do:
 $ mount -t9p -otrans=vsock 1234 /mnt
 
 Signed-off-by: Him Kalyan Bordoloi <bordoloih@vmware.com>
+
+[Brennan : Adapted for v6.12.120 ]
+Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
 ---
- net/9p/trans_fd.c | 68 +++++++++++++++++++++++++++++++++++++++++++++++
- 1 file changed, 68 insertions(+)
+ net/9p/trans_fd.c | 71 +++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 71 insertions(+)
 
 diff --git a/net/9p/trans_fd.c b/net/9p/trans_fd.c
-index d0eb03ada704..ecc9ae2e7843 100644
+index 780d4ee39..7b1ea5ade 100644
 --- a/net/9p/trans_fd.c
 +++ b/net/9p/trans_fd.c
-@@ -20,6 +20,8 @@
+@@ -21,6 +21,8 @@
  #include <linux/un.h>
  #include <linux/uaccess.h>
  #include <linux/inet.h>
 +#include <linux/vmw_vmci_defs.h>
 +#include <uapi/linux/vm_sockets.h>
  #include <linux/file.h>
- #include <linux/parser.h>
+ #include <linux/fs_context.h>
  #include <linux/slab.h>
-@@ -985,6 +987,59 @@ static int p9_bind_privport(struct socket *sock)
-	return err;
+@@ -870,6 +872,62 @@ static int p9_bind_privport(struct socket *sock)
+ 	return err;
  }
 
 +static int
-+p9_fd_create_vsock(struct p9_client *client, const char *addr, char *args)
++p9_fd_create_vsock(struct p9_client *client, struct fs_context *fc)
 +{
++	const char* addr = fc->source;
++	struct v9fs_context *ctx = fc->fs_private;
 +	int err;
 +	struct socket *csocket;
 +	struct sockaddr_vm vsock_server;
 +	struct p9_fd_opts opts;
 +
-+	err = parse_opts(args, &opts);
-+	if (err < 0)
-+		return err;
++
++	/* opts are already parsed in context */
++	opts = ctx->fd_opts;
 +
 +	csocket = NULL;
 +
@@ -92,11 +97,12 @@ index d0eb03ada704..ecc9ae2e7843 100644
 +
 +	return p9_socket_open(client, csocket);
 +}
-
++
  static int
- p9_fd_create_tcp(struct p9_client *client, const char *addr, char *args)
-@@ -1105,6 +1160,18 @@ p9_fd_create(struct p9_client *client, const char *addr, char *args)
-	return 0;
+ p9_fd_create_tcp(struct p9_client *client, struct fs_context *fc)
+ {
+@@ -990,6 +1048,18 @@ p9_fd_create(struct p9_client *client, struct fs_context *fc)
+ 	return 0;
  }
 
 +static struct p9_trans_module p9_vsock_trans = {
@@ -112,15 +118,16 @@ index d0eb03ada704..ecc9ae2e7843 100644
 +};
 +
  static struct p9_trans_module p9_tcp_trans = {
-	.name = "tcp",
-	.maxsize = MAX_SOCK_BUF,
-@@ -1182,6 +1249,7 @@ static void p9_poll_workfn(struct work_struct *work)
+ 	.name = "tcp",
+ 	.maxsize = MAX_SOCK_BUF,
+@@ -1067,6 +1137,7 @@ static void p9_poll_workfn(struct work_struct *work)
 
  static int __init p9_trans_fd_init(void)
  {
 +	v9fs_register_trans(&p9_vsock_trans);
-	v9fs_register_trans(&p9_tcp_trans);
-	v9fs_register_trans(&p9_unix_trans);
-	v9fs_register_trans(&p9_fd_trans);
+ 	v9fs_register_trans(&p9_tcp_trans);
+ 	v9fs_register_trans(&p9_unix_trans);
+ 	v9fs_register_trans(&p9_fd_trans);
 --
-2.35.6
+2.53.0
+

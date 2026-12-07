@@ -32,13 +32,16 @@ Before fix: a.txt can't be listed in the directory
 After fix: a.txt can be seen in the directory
 
 Test unicode string as well, it works as expected.
+[Brennan: Adapt to v9fs_get_tree() from the fs_context mount API. Pass 0 as
+ lookup flags to v9fs_ci_volume() instead of the mount flags.]
+Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
 ---
  fs/9p/Makefile     |   1 +
  fs/9p/vfs_ci.c     | 190 +++++++++++++++++++++++++++++++++++++++++++++
  fs/9p/vfs_ci.h     |  18 +++++
  fs/9p/vfs_dentry.c |  11 +++
- fs/9p/vfs_super.c  |  14 +++-
- 5 files changed, 233 insertions(+), 1 deletion(-)
+ fs/9p/vfs_super.c  |  12 ++++++++++++
+ 5 files changed, 231 insertions(+)
  create mode 100644 fs/9p/vfs_ci.c
  create mode 100644 fs/9p/vfs_ci.h
 
@@ -314,8 +317,8 @@ diff --git a/fs/9p/vfs_super.c b/fs/9p/vfs_super.c
 index 489db161a..0233bda37 100644
 --- a/fs/9p/vfs_super.c
 +++ b/fs/9p/vfs_super.c
-@@ -21,12 +21,14 @@
- #include <linux/fscache.h>
+@@ -22,12 +22,14 @@
+ #include <linux/fs_context.h>
  #include <net/9p/9p.h>
  #include <net/9p/client.h>
 +#include <linux/namei.h>
@@ -329,22 +332,13 @@ index 489db161a..0233bda37 100644
  
  static const struct super_operations v9fs_super_ops, v9fs_super_ops_dotl;
  
-@@ -113,7 +115,7 @@ static struct dentry *v9fs_mount(struct file_system_type *fs_type, int flags,
- 	struct p9_fid *fid;
- 	int retval = 0;
- 
--	p9_debug(P9_DEBUG_VFS, "\n");
-+	p9_debug(P9_DEBUG_VFS, "mount options='%s'\n", (char *)data);
- 
- 	v9ses = kzalloc(sizeof(struct v9fs_session_info), GFP_KERNEL);
- 	if (!v9ses)
-@@ -156,6 +158,16 @@ static struct dentry *v9fs_mount(struct file_system_type *fs_type, int flags,
+@@ -132,6 +134,16 @@ static int v9fs_get_tree(struct fs_context *fc)
  		goto release_sb;
  	v9fs_fid_add(root, &fid);
  
 +	/* VDFS: Determine whether the volume has ci xattr set*/
 +	if ((v9ses->cache == CACHE_LOOSE || v9ses->cache == CACHE_FSCACHE)) {
-+		if (v9fs_ci_volume(root, flags)) {
++		if (v9fs_ci_volume(root, 0)) {
 +			sb->s_d_op = &v9fs_cached_dentry_ci_operations;
 +			/* Refresh the dentry operations in the root dentry */
 +			d_set_d_op(sb->s_root, sb->s_d_op);
@@ -353,8 +347,8 @@ index 489db161a..0233bda37 100644
 +		}
 +	}
  	p9_debug(P9_DEBUG_VFS, " simple set mount, return 0\n");
- 	return dget(sb->s_root);
- 
+ 	fc->root = dget(sb->s_root);
+ 	return 0;
 -- 
 2.43.7
 

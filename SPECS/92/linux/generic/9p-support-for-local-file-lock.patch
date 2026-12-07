@@ -8,6 +8,8 @@ of current kernel. Can be used to speedup performance when
 the client has monopoly access to server resource or/and
 where 9p server does not support file locking.
 Can be enabled by "local_lock" mount options.
+[Brennan: Port to the fs_context mount API (fs_parameter_spec) used by 6.12.]
+Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
 ---
  Documentation/filesystems/9p.rst |  4 ++++
  fs/9p/v9fs.c                     |  7 +++++++
@@ -16,7 +18,7 @@ Can be enabled by "local_lock" mount options.
  4 files changed, 22 insertions(+), 3 deletions(-)
 
 diff --git a/Documentation/filesystems/9p.rst b/Documentation/filesystems/9p.rst
-index 2bbf68b56..523e036da 100644
+index 2bbf68b56b0d..523e036dae60 100644
 --- a/Documentation/filesystems/9p.rst
 +++ b/Documentation/filesystems/9p.rst
 @@ -238,6 +238,10 @@ Options
@@ -31,42 +33,42 @@ index 2bbf68b56..523e036da 100644
  
  Behavior
 diff --git a/fs/9p/v9fs.c b/fs/9p/v9fs.c
-index 281a1ed03..45fe8f39f 100644
+index 938aa0197c47..b00b657f49d8 100644
 --- a/fs/9p/v9fs.c
 +++ b/fs/9p/v9fs.c
-@@ -43,6 +43,8 @@ enum {
+@@ -49,6 +49,8 @@ enum {
  	Opt_access, Opt_posixacl,
  	/* Lock timeout option */
  	Opt_locktimeout,
 +	/* Local lock */
 +	Opt_local_lock,
- 	/* Error token */
- 	Opt_err
- };
-@@ -63,6 +65,7 @@ static const match_table_t tokens = {
- 	{Opt_access, "access=%s"},
- 	{Opt_posixacl, "posixacl"},
- 	{Opt_locktimeout, "locktimeout=%u"},
-+	{Opt_local_lock, "local_lock"},
- 	{Opt_err, NULL}
- };
  
-@@ -369,6 +372,10 @@ static int v9fs_parse_options(struct v9fs_session_info *v9ses, char *opts)
- 			v9ses->session_lock_timeout = (long)option * HZ;
- 			break;
+ 	/* Client options */
+ 	Opt_msize, Opt_trans, Opt_legacy, Opt_version,
+@@ -103,6 +105,7 @@ const struct fs_parameter_spec v9fs_param_spec[] = {
+ 	fsparam_string	("access",	Opt_access),
+ 	fsparam_flag	("posixacl",	Opt_posixacl),
+ 	fsparam_u32	("locktimeout",	Opt_locktimeout),
++	fsparam_flag	("local_lock",	Opt_local_lock),
  
-+		case Opt_local_lock:
-+			v9ses->flags |= V9FS_LOCAL_LOCK;
-+			break;
+ 	/* client options */
+ 	fsparam_u32	("msize",	Opt_msize),
+@@ -318,6 +321,10 @@ int v9fs_parse_param(struct fs_context *fc, struct fs_parameter *param)
+ 		session_opts->session_lock_timeout = (long)result.uint_32 * HZ;
+ 		break;
+ 
++	case Opt_local_lock:
++		session_opts->flags |= V9FS_LOCAL_LOCK;
++		break;
 +
- 		default:
- 			continue;
- 		}
+ 	/* Options for client */
+ 	case Opt_msize:
+ 		if (result.uint_32 < 4096) {
 diff --git a/fs/9p/v9fs.h b/fs/9p/v9fs.h
-index 698c43dd5..9dd33721d 100644
+index 135598d5a68f..f4aacd3897af 100644
 --- a/fs/9p/v9fs.h
 +++ b/fs/9p/v9fs.h
-@@ -40,7 +40,8 @@ enum p9_session_flags {
+@@ -43,7 +43,8 @@ enum p9_session_flags {
  	V9FS_NO_XATTR       = 0x40,
  	V9FS_IGNORE_QV      = 0x80, /* ignore qid.version for cache hints */
  	V9FS_DIRECT_IO      = 0x100,
@@ -77,10 +79,10 @@ index 698c43dd5..9dd33721d 100644
  
  /**
 diff --git a/fs/9p/vfs_file.c b/fs/9p/vfs_file.c
-index 348cc90bf..afd5aecde 100644
+index de0d1f74de46..850c5117232c 100644
 --- a/fs/9p/vfs_file.c
 +++ b/fs/9p/vfs_file.c
-@@ -132,6 +132,10 @@ static int v9fs_file_do_lock(struct file *filp, int cmd, struct file_lock *fl)
+@@ -137,6 +137,10 @@ static int v9fs_file_do_lock(struct file *filp, int cmd, struct file_lock *fl)
  	if (res < 0)
  		goto out;
  
@@ -91,7 +93,7 @@ index 348cc90bf..afd5aecde 100644
  	/* convert posix lock to p9 tlock args */
  	memset(&flock, 0, sizeof(flock));
  	/* map the lock type */
-@@ -156,8 +160,6 @@ static int v9fs_file_do_lock(struct file *filp, int cmd, struct file_lock *fl)
+@@ -161,8 +165,6 @@ static int v9fs_file_do_lock(struct file *filp, int cmd, struct file_lock *fl)
  	if (IS_SETLKW(cmd))
  		flock.flags = P9_LOCK_FLAGS_BLOCK;
  
@@ -100,7 +102,7 @@ index 348cc90bf..afd5aecde 100644
  	/*
  	 * if its a blocked request and we get P9_LOCK_BLOCKED as the status
  	 * for lock request, keep on trying
-@@ -224,6 +226,7 @@ static int v9fs_file_getlock(struct file *filp, struct file_lock *fl)
+@@ -229,6 +231,7 @@ static int v9fs_file_getlock(struct file *filp, struct file_lock *fl)
  {
  	struct p9_getlock glock;
  	struct p9_fid *fid;
@@ -108,7 +110,7 @@ index 348cc90bf..afd5aecde 100644
  	int res = 0;
  
  	fid = filp->private_data;
-@@ -237,6 +240,10 @@ static int v9fs_file_getlock(struct file *filp, struct file_lock *fl)
+@@ -242,6 +245,10 @@ static int v9fs_file_getlock(struct file *filp, struct file_lock *fl)
  	if (fl->c.flc_type != F_UNLCK)
  		return res;
  

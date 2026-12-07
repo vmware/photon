@@ -15,11 +15,9 @@ Patch3032: 0003-net_sched-initialize-qdisc_skb_cb-skb-pkt_segs-in-qd.patch
 Patch3033: 0004-net-use-qdisc_pkt_len_segs_init-in-sch_handle_ingres.patch
 Patch3034: 0005-net-dropreason-add-SKB_DROP_REASON_RECURSION_LIMIT.patch
 Patch3035: 0006-net-plumb-drop-reasons-to-__dev_queue_xmit.patch
-Patch3038: 0009-xfrm-Do-not-clobber-inner-headers-when-already-set.patch
 Patch3040: 0001-netfs-Fix-missing-barriers-when-accessing-stream-sub.patch
 Patch3042: 0001-netfs-Fix-netfs_read_to_pagecache-to-pause-on-subreq.patch
 Patch3046: 0001-netfs-Fix-barriering-when-walking-subrequest-list.patch
-Patch3055: 0002-filemap-Add-folio_next_pos.patch
 Patch3056: 0003-netfs-Fix-potential-for-tearing-in-remote_i_size-and.patch
 Patch3057: 0004-cifs-Fix-undefined-variables.patch
 Patch3061: 0001-netfilter-x_tables-add-and-use-xt_unregister_table_p.patch
@@ -37,8 +35,6 @@ Patch3108: 0001-smb-client-fix-UAF-and-buffer-leak-in-cifs_check_tra.patch
 Patch3109: 0002-perf-stat-Introduce-perf_env__get_cpu_topology-to-gu.patch
 Patch3110: 0003-perf-tools-Use-perf_env__get_cpu_topology-in-machine.patch
 Patch3113: 0002-ceph-fix-use-after-free-in-check_new_map-after-early.patch
-# Fixes CVE-2026-98570, CVE-2026-98810
-Patch3122: 0001-net-ipv6-keep-room-for-the-mac-header-in-dst_dev_ove.patch
 Patch3123: 0001-wifi-mac80211-fix-slab-out-of-bounds-read-in-ieee802.patch
 # Fixes CVE-2026-92500
 Patch3125: 0001-ext4-use-fsdata-to-track-inline-data-write-state-and.patch

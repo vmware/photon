@@ -9,14 +9,14 @@ options parser limits it to 16 bits. It is safe to extend
 it since it is internal structure and does not break
 existing code.
 ---
- net/9p/trans_fd.c | 2 +-
+ include/net/9p/client.h | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)
 
-diff --git a/net/9p/trans_fd.c b/net/9p/trans_fd.c
-index e7ec72e..5d42d84 100644
---- a/net/9p/trans_fd.c
-+++ b/net/9p/trans_fd.c
-@@ -53,7 +53,7 @@ static struct p9_trans_module p9_fd_trans;
+diff --git a/include/net/9p/client.h b/include/net/9p/client.h
+index 9f3079c..0d68ab3 100644
+--- a/include/net/9p/client.h
++++ b/include/net/9p/client.h
+@@ -157,7 +157,7 @@ struct p9_client_opts {
  struct p9_fd_opts {
  	int rfd;
  	int wfd;

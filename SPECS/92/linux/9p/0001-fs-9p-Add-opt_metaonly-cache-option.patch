@@ -21,14 +21,17 @@ By-default opt_metaonly will be unset.
 Example: cache=loose, metaonly
 
 Signed-off-by: Ajay Kaher <akaher@vmware.com>
+[Brennan: Port to the fs_context mount API (fs_parameter_spec) used by 6.12.]
+Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
 ---
  Documentation/filesystems/9p.rst |  1 +
- fs/9p/v9fs.c                     | 10 ++++++++++
+ fs/9p/v9fs.c                     | 11 +++++++++++
  fs/9p/v9fs.h                     |  1 +
- 3 files changed, 12 insertions(+)
+ include/net/9p/client.h          |  1 +
+ 4 files changed, 14 insertions(+)
 
 diff --git a/Documentation/filesystems/9p.rst b/Documentation/filesystems/9p.rst
-index 523e036da..15554e010 100644
+index 523e036dae60..15554e010d7b 100644
 --- a/Documentation/filesystems/9p.rst
 +++ b/Documentation/filesystems/9p.rst
 @@ -238,6 +238,7 @@ Options
@@ -40,10 +43,10 @@ index 523e036da..15554e010 100644
    local_lock	Use only local posix locking from the perspective of "this"
  		kernel. Do not perform server side locking.
 diff --git a/fs/9p/v9fs.c b/fs/9p/v9fs.c
-index 099cb6719..2277b987c 100644
+index b00b657f49d8..a4987e993794 100644
 --- a/fs/9p/v9fs.c
 +++ b/fs/9p/v9fs.c
-@@ -41,6 +41,8 @@ enum {
+@@ -47,6 +47,8 @@ enum {
  	Opt_nodevmap, Opt_noxattr, Opt_directio, Opt_ignoreqv,
  	/* Access options */
  	Opt_access, Opt_posixacl,
@@ -52,15 +55,15 @@ index 099cb6719..2277b987c 100644
  	/* Lock timeout option */
  	Opt_locktimeout,
  	/* Local lock */
-@@ -66,6 +68,7 @@ static const match_table_t tokens = {
- 	{Opt_posixacl, "posixacl"},
- 	{Opt_locktimeout, "locktimeout=%u"},
- 	{Opt_local_lock, "local_lock"},
-+	{Opt_metaonly, "metaonly"},
- 	{Opt_err, NULL}
- };
+@@ -106,6 +108,7 @@ const struct fs_parameter_spec v9fs_param_spec[] = {
+ 	fsparam_flag	("posixacl",	Opt_posixacl),
+ 	fsparam_u32	("locktimeout",	Opt_locktimeout),
+ 	fsparam_flag	("local_lock",	Opt_local_lock),
++	fsparam_flag	("metaonly",	Opt_metaonly),
  
-@@ -152,6 +155,9 @@ int v9fs_show_options(struct seq_file *m, struct dentry *root)
+ 	/* client options */
+ 	fsparam_u32	("msize",	Opt_msize),
+@@ -184,6 +187,9 @@ int v9fs_show_options(struct seq_file *m, struct dentry *root)
  	if (v9ses->flags & V9FS_NO_XATTR)
  		seq_puts(m, ",noxattr");
  
@@ -70,22 +73,30 @@ index 099cb6719..2277b987c 100644
  	return p9_show_client_options(m, v9ses->clnt);
  }
  
-@@ -372,6 +378,10 @@ static int v9fs_parse_options(struct v9fs_session_info *v9ses, char *opts)
- 			v9ses->session_lock_timeout = (long)option * HZ;
- 			break;
+@@ -321,6 +327,10 @@ int v9fs_parse_param(struct fs_context *fc, struct fs_parameter *param)
+ 		session_opts->session_lock_timeout = (long)result.uint_32 * HZ;
+ 		break;
  
-+		case Opt_metaonly:
-+			v9ses->metaonly = true;
-+			break;
++	case Opt_metaonly:
++		session_opts->metaonly = true;
++		break;
 +
- 		case Opt_local_lock:
- 			v9ses->flags |= V9FS_LOCAL_LOCK;
- 			break;
+ 	case Opt_local_lock:
+ 		session_opts->flags |= V9FS_LOCAL_LOCK;
+ 		break;
+@@ -412,6 +422,7 @@ static void v9fs_apply_options(struct v9fs_session_info *v9ses,
+ 	ctx->session_opts.cachetag = NULL;
+ #endif
+ 	v9ses->cache = ctx->session_opts.cache;
++	v9ses->metaonly = ctx->session_opts.metaonly;
+ 	v9ses->uid = ctx->session_opts.uid;
+ 	v9ses->session_lock_timeout = ctx->session_opts.session_lock_timeout;
+ }
 diff --git a/fs/9p/v9fs.h b/fs/9p/v9fs.h
-index 9dd33721d..48834f09f 100644
+index f4aacd3897af..de7b37cf84a9 100644
 --- a/fs/9p/v9fs.h
 +++ b/fs/9p/v9fs.h
-@@ -114,6 +114,7 @@ struct v9fs_session_info {
+@@ -117,6 +117,7 @@ struct v9fs_session_info {
  	unsigned short debug;
  	unsigned int afid;
  	unsigned int cache;
@@ -93,6 +104,18 @@ index 9dd33721d..48834f09f 100644
  #ifdef CONFIG_9P_FSCACHE
  	char *cachetag;
  	struct fscache_volume *fscache;
+diff --git a/include/net/9p/client.h b/include/net/9p/client.h
+index 0d68ab3b0f0c..37040664e5cf 100644
+--- a/include/net/9p/client.h
++++ b/include/net/9p/client.h
+@@ -203,6 +203,7 @@ struct p9_session_opts {
+ 	unsigned short debug;
+ 	unsigned int afid;
+ 	unsigned int cache;
++	bool metaonly;
+ #ifdef CONFIG_9P_FSCACHE
+ 	char *cachetag;
+ #endif
 -- 
 2.43.7
 
