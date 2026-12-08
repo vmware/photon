@@ -3,7 +3,7 @@
 Summary:        Package manager
 Name:           rpm
 Version:        4.16.1.3
-Release:        23%{?dist}
+Release:        24%{?dist}
 License:        GPLv2+
 URL:            http://rpm.org
 Group:          Applications/System
@@ -41,6 +41,7 @@ Patch14: 0015-fix-division-by-zero-in-elfdeps-RhBug-2299414.patch
 Patch15: 0016-CVE-2026-84837.patch
 Patch16: 0017-CVE-2026-95519.patch
 Patch17: 0018-CVE-2026-95520.patch
+Patch18: 0019-CVE-2026-95521.patch
 
 Requires: bash
 Requires: zstd-libs
@@ -360,6 +361,8 @@ rm -rf %{buildroot}
 %{_mandir}/man8/rpm-plugin-systemd-inhibit.8*
 
 %changelog
+* Tue Dec 08 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.16.1.3-24
+- Fix CVE-2026-95521
 * Fri Nov 06 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.16.1.3-23
 - Security fixes
 * Mon Jan 05 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.16.1.3-22
