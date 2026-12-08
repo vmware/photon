@@ -1,12 +1,12 @@
 %global build_if %{photon_subrelease} <= 90
 
 %global VER 7.1.2
-%global Patchlevel 32
+%global Patchlevel 37
 %global major_version 7
 
 Name:           ImageMagick
-Version:        7.1.2.32
-Release:        1.1.1%{?dist}
+Version:        7.1.2.37
+Release:        1%{?dist}
 Summary:        An X application for displaying and manipulating images
 Group:          Development/Libraries
 Vendor:         VMware, Inc.
@@ -175,6 +175,8 @@ rm PerlMagick/demo/Generic.ttf
 %{_libdir}/libMagick++-%{major_version}.Q16HDRI.so.*
 
 %changelog
+* Tue Dec 08 2026 Michelle Wang <michelle.wang@broadcom.com> 7.1.2.37-1
+- Upgrade to 7.1.2.37, fixes CVE-2026-119123, CVE-2026-116149 and CVE-2026-108693
 * Wed Oct 07 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 7.1.2.32-1.1.1
 - Upgrade to 7.1.2.32, fixes multiple CVEs
 * Mon May 11 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 7.1.2.19-1.1.1
