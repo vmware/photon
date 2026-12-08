@@ -5,8 +5,8 @@
 
 Summary:        Text editor
 Name:           vim
-Version:        9.2.0670
-Release:        1.1.1%{?dist}
+Version:        9.2.0907
+Release:        0.0.1%{?dist}
 URL:            http://www.vim.org
 Group:          Applications/Editors
 Vendor:         VMware, Inc.
@@ -184,6 +184,8 @@ fi
 %{_bindir}/vimdiff
 
 %changelog
+* Tue Dec 08 2026 Dweep Advani <dweep.advani@broadcom.com> 9.2.0907-0.0.1
+- Upgrade to version 9.2.0907
 * Thu Jun 18 2026 Dweep Advani <dweep.advani@broadcom.com> 9.2.0670-1.1.1
 - Upgrade to latest vim 9.2.0670
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 9.2.0136-2.2.1
