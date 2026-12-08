@@ -5,7 +5,7 @@
 
 Name:           rubygem-http
 Version:        5.3.1
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        An easy-to-use client library for making requests from Ruby.
 Group:          Development/Libraries
 Vendor:         VMware, Inc.
@@ -52,6 +52,8 @@ method chaining system for building requests, similar to Python's Requests.
 %{gemdir}
 
 %changelog
+* Tue Dec 08 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 5.3.1-3
+- Bump release for rubygem-addressable upgrade
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 5.3.1-2
 - Extended to build for subrelease 91 and above
 * Mon Jan 19 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 5.3.1-1

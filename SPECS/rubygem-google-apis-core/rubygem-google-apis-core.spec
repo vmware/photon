@@ -6,7 +6,7 @@
 Summary:        Common utility and base classes for legacy Google REST clients
 Name:           rubygem-google-apis-core
 Version:        1.0.2
-Release:        2%{?dist}
+Release:        3%{?dist}
 Group:          Development/Languages
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -57,6 +57,8 @@ rm -rf %{buildroot}/*
 %{gemdir}
 
 %changelog
+* Tue Dec 08 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 1.0.2-3
+- Bump release for rubygem-addressable upgrade
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.0.2-2
 - Extended to build for subrelease 91 and above
 * Mon Jan 19 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 1.0.2-1

@@ -6,7 +6,7 @@
 Summary:        This is a simple REST client for Cloud Storage JSON API V1
 Name:           rubygem-google-apis-storage_v1
 Version:        0.59.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Group:          Development/Languages
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -57,6 +57,8 @@ rm -rf %{buildroot}/*
 %{gemdir}
 
 %changelog
+* Tue Dec 08 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 0.59.0-3
+- Bump release for rubygem-addressable upgrade
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 0.59.0-2
 - Extended to build for subrelease 91 and above
 * Mon Jan 19 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 0.59.0-1

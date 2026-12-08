@@ -4,8 +4,8 @@
 %global gem_name addressable
 
 Name: rubygem-addressable
-Version:        2.8.8
-Release:        3%{?dist}
+Version:        2.10.0
+Release:        1%{?dist}
 Summary:        An easy-to-use client library for making requests from Ruby.
 Group:          Development/Libraries
 Vendor:         VMware, Inc.
@@ -16,10 +16,6 @@ Source0:        https://rubygems.org/downloads/%{gem_name}-%{version}.gem
 
 Source1: license.txt
 %include %{SOURCE1}
-
-Patch0:         CVE-2026-35611-1.patch
-Patch1:         CVE-2026-35611-2.patch
-Patch2:         CVE-2026-35611-3.patch
 
 BuildArch: noarch
 
@@ -35,7 +31,6 @@ It more closely conforms to the relevant RFCs and adds support for IRIs and URI 
 
 %prep
 %gem_unpack %{SOURCE0}
-%autopatch -p1
 
 %build
 %gem_build
@@ -48,6 +43,8 @@ It more closely conforms to the relevant RFCs and adds support for IRIs and URI 
 %{gemdir}
 
 %changelog
+* Tue Dec 08 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 2.10.0-1
+- Upgrade to 2.10.0 to fix multiple CVEs
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.8.8-3
 - Extended to build for subrelease 91 and above
 * Wed Apr 22 2026 Mukul Sikka <mukul.sikka@broadcom.com> 2.8.8-2

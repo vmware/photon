@@ -1,13 +1,13 @@
 sources:
-- archive: addressable-2.8.8.gem
-  archive_sha512sum: a8457764d7bb88ffa62576bfc9af5ff8b36a6aa88a2d46a9ffc1ca90508391415fa2e51ed0238d6a91203e560766b46c59e44cdb5181e9d172e77f9545f4d1e9
+- archive: addressable-2.10.0.gem
+  archive_sha512sum: 40ed433748af3b564a7334cfc5fd2552e717cee81d33fb05084134802fb79297f9c1955d0883cb5b9736dc0216069578f39c04d611d508195eb08ce712336d4c
   skip_validation: true
   spdx:
     package:
       detailed_description: 'Addressable is a replacement for the URI implementation
         that is part of Ruby''s standard library. It more closely conforms to the
         relevant RFCs and adds support for IRIs and URI templates. '
-      home_page: https://rubygems.org/gems/addressable/versions/2.8.8
+      home_page: https://rubygems.org/gems/addressable/versions/2.10.0
       license_concluded: Apache-2.0
       license_declared: Apache-2.0
       short_summary: An easy-to-use client library for making requests from Ruby.
