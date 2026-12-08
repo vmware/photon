@@ -4,7 +4,7 @@
 Summary:    Package manager
 Name:       rpm
 Version:    4.18.2
-Release:    8.8%{?dist}
+Release:    8.9%{?dist}
 URL:        http://rpm.org
 Group:      Applications/System
 Vendor:     VMware, Inc.
@@ -38,6 +38,7 @@ Patch13: 0013-CVE-2026-84838.patch
 Patch14: 0014-CVE-2026-95519.patch
 Patch15: 0015-CVE-2026-95520.patch
 Patch16: 0016-CVE-2026-103242.patch
+Patch17: 0017-CVE-2026-95521.patch
 
 Requires:   bash
 Requires:   zstd-libs
@@ -355,6 +356,8 @@ rm -rf %{buildroot}
 %{_mandir}/man8/%{name}-plugin-selinux.8.gz
 
 %changelog
+* Tue Dec 08 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.18.2-8.9
+- Fix CVE-2026-95521
 * Thu Nov 19 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 4.18.2-8.8
 - Bump release as part of sqlite upgrade to 3.54.1
 * Mon Nov 16 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.18.2-8.7
