@@ -69,3 +69,6 @@ Patch3146: 0001-serial-core-fix-NULL-pointer-dereference-in-serial_c.patch
 # BEGIN CVE-2026-98800
 Patch3147: 0001-bpf-Wait-for-an-RCU-tasks-grace-period-before-freein.patch
 # END CVE-2026-98800
+# BEGIN CVE-2026-98341
+Patch3148: 0001-wifi-cfg80211-don-t-free-driver-owned-scan-requests.patch
+# END CVE-2026-98341
