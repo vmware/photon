@@ -1,12 +1,12 @@
 sources:
-- archive: tdnf-3.6.6.tar.gz
+- archive: tdnf-3.6.7.tar.gz
   archive_type: upstream
-  archive_sha512sum: 195d8ac737ab953c637194b0a046bb1495d925236a608877646a6ebec440b1d1dc9c4e8e1e41a8482c8c9134cca6596ab6ffb3869568ddded405722e1a9acbbd
-  version: 3.6.6
-  name: tdnf-3.6.6
-  url: https://github.com/vmware/tdnf/archive/refs/tags/v3.6.6.tar.gz
+  archive_sha512sum: 0ee92a4a84aa60515982818b265ba683f72e54fbc1f144957a5428ac5b325ef87e0af9678290831caae572293d4b12a9980973f88b1d45f29f3d99cfb3bdfba9
+  version: 3.6.7
+  name: tdnf-3.6.7
+  url: https://github.com/vmware/tdnf/archive/refs/tags/v3.6.7.tar.gz
   repo_url: https://github.com/vmware/tdnf.git
-  commit_id: 4443c899528875fa5eabfd01898ebc5e9088c9cd
+  commit_id: 90017401d6d7d5d97004d3589d79832704d9b400
   spdx:
     package:
       detailed_description: tdnf - tiny dandified yum

@@ -1,7 +1,7 @@
-From d768cf0e61558c245a1e7dcbfaa92ed08956838c Mon Sep 17 00:00:00 2001
+From 9eae1913e03ecda97b724d1b46152f99806b53aa Mon Sep 17 00:00:00 2001
 From: Oliver Kurth <oliver.kurth@broadcom.com>
 Date: Thu, 21 May 2026 18:35:47 +0000
-Subject: [PATCH 3/7] remove redundant TDNFFreeReposInternal()
+Subject: [PATCH 3/5] remove redundant TDNFFreeReposInternal()
 
 Signed-off-by: Oliver Kurth <oliver.kurth@broadcom.com>
 ---
@@ -11,7 +11,7 @@ Signed-off-by: Oliver Kurth <oliver.kurth@broadcom.com>
  3 files changed, 7 insertions(+), 39 deletions(-)
 
 diff --git a/client/api.c b/client/api.c
-index d61d0e9..596a8f7 100644
+index bfd239b..6cae9f7 100644
 --- a/client/api.c
 +++ b/client/api.c
 @@ -2603,7 +2603,7 @@ TDNFCloseHandle(
@@ -24,7 +24,7 @@ index d61d0e9..596a8f7 100644
          if(pTdnf->pConf)
          {
 diff --git a/client/prototypes.h b/client/prototypes.h
-index 70f1b87..03c1c8a 100644
+index 95cdbc3..dd849e4 100644
 --- a/client/prototypes.h
 +++ b/client/prototypes.h
 @@ -719,11 +719,6 @@ TDNFCloneRepo(
@@ -40,10 +40,10 @@ index 70f1b87..03c1c8a 100644
  uint32_t
  TDNFPrepareAllPackages(
 diff --git a/client/repolist.c b/client/repolist.c
-index f022ef5..05b8e86 100644
+index c34a517..827723f 100644
 --- a/client/repolist.c
 +++ b/client/repolist.c
-@@ -345,7 +345,7 @@ error:
+@@ -353,7 +353,7 @@ error:
      }
      if(pReposAll)
      {
@@ -52,7 +52,7 @@ index f022ef5..05b8e86 100644
      }
      goto cleanup;
  }
-@@ -381,7 +381,7 @@ cleanup:
+@@ -389,7 +389,7 @@ cleanup:
  error:
      if(pRepo)
      {
@@ -61,7 +61,7 @@ index f022ef5..05b8e86 100644
      }
      goto cleanup;
  }
-@@ -445,7 +445,7 @@ error:
+@@ -453,7 +453,7 @@ error:
      }
      if(pRepo)
      {
@@ -70,7 +70,7 @@ index f022ef5..05b8e86 100644
      }
      goto cleanup;
  }
-@@ -517,7 +517,7 @@ error:
+@@ -525,7 +525,7 @@ error:
      }
      if(pRepo)
      {
@@ -79,7 +79,7 @@ index f022ef5..05b8e86 100644
      }
      goto cleanup;
  }
-@@ -595,7 +595,7 @@ error:
+@@ -603,7 +603,7 @@ error:
      }
      if(pRepo)
      {
@@ -88,8 +88,8 @@ index f022ef5..05b8e86 100644
      }
      goto cleanup;
  }
-@@ -755,7 +755,7 @@ error:
-     TDNF_SAFE_FREE_MEMORY(pRepo);
+@@ -763,7 +763,7 @@ error:
+     TDNFFreeRepos(pRepo);
      if(pRepos)
      {
 -        TDNFFreeReposInternal(pRepos);
@@ -97,7 +97,7 @@ index f022ef5..05b8e86 100644
      }
      goto cleanup;
  }
-@@ -997,30 +997,3 @@ error:
+@@ -1005,30 +1005,3 @@ error:
      goto cleanup;
  }
  

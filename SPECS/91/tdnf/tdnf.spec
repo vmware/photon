@@ -6,8 +6,8 @@
 
 Summary:        dnf/yum equivalent using C libs
 Name:           tdnf
-Version:        3.6.6
-Release:        0.2%{?buildtag}%{?dist}
+Version:        3.6.7
+Release:        0.1%{?buildtag}%{?dist}
 Vendor:         VMware, Inc.
 Distribution:   Photon
 URL:            https://github.com/vmware/%{name}
@@ -26,8 +26,6 @@ Patch1: 0002-make-sslcacert-sslclientkey-sslclientcert-gloabl-set.patch
 Patch2: 0003-remove-redundant-TDNFFreeReposInternal.patch
 Patch3: 0004-use-SSL_CERT_FILE-environment-variable.patch
 Patch4: 0005-add-a-test-for-sslcacert-settings-and-SSL_CERT_FILE.patch
-Patch5: 0006-check-use-solver_findallproblemrules.patch
-Patch6: 0007-add-a-test-for-detailed-solver-problem-reports.patch
 
 Requires:       rpm-libs
 Requires:       curl-libs
@@ -258,6 +256,8 @@ rm -f %{_var}/cache/%{name}/cached-updateinfo.txt
 %{_unitdir}/%{name}-automatic-notifyonly.service
 
 %changelog
+* Wed Dec 09 2026 Oliver Kurth <oliver.kurth@broadcom.com> 3.6.7-0.1
+- update to 3.6.7
 * Thu Nov 19 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 3.6.6-0.2
 - Bump release as part of sqlite upgrade to 3.54.1
 * Sat Nov 07 2026 Oliver Kurth <oliver.kurth@broadcom.com> 3.6.6-0.1

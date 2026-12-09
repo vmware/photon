@@ -1,7 +1,7 @@
-From 8f37e06cbd6d87a3c79d72386acc0cead9a3db6c Mon Sep 17 00:00:00 2001
+From 4d3fd010cf31ba8719c47e42b52d01ceea87d43b Mon Sep 17 00:00:00 2001
 From: Oliver Kurth <oliver.kurth@broadcom.com>
 Date: Thu, 21 May 2026 23:10:42 +0000
-Subject: [PATCH 4/7] use SSL_CERT_FILE environment variable
+Subject: [PATCH 4/5] use SSL_CERT_FILE environment variable
 
 Signed-off-by: Oliver Kurth <oliver.kurth@broadcom.com>
 ---
@@ -9,10 +9,10 @@ Signed-off-by: Oliver Kurth <oliver.kurth@broadcom.com>
  1 file changed, 10 insertions(+)
 
 diff --git a/client/repolist.c b/client/repolist.c
-index 05b8e86..1f73f83 100644
+index 827723f..aecf95c 100644
 --- a/client/repolist.c
 +++ b/client/repolist.c
-@@ -289,6 +289,16 @@ TDNFLoadRepoData(
+@@ -293,6 +293,16 @@ TDNFLoadRepoData(
          }
      }
  

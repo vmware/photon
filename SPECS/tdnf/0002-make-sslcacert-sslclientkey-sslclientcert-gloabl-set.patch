@@ -1,7 +1,7 @@
-From 9a7e9fc83ed4009e64e8552da84150c4aeec99ab Mon Sep 17 00:00:00 2001
+From 79ca886c4d395b724876601127f21f2f3321522e Mon Sep 17 00:00:00 2001
 From: Oliver Kurth <oliver.kurth@broadcom.com>
 Date: Thu, 21 May 2026 18:26:56 +0000
-Subject: [PATCH 2/7] make sslcacert, sslclientkey, sslclientcert gloabl
+Subject: [PATCH 2/5] make sslcacert, sslclientkey, sslclientcert gloabl
  settings
 
 Signed-off-by: Oliver Kurth <oliver.kurth@broadcom.com>
@@ -14,7 +14,7 @@ Signed-off-by: Oliver Kurth <oliver.kurth@broadcom.com>
  5 files changed, 51 insertions(+), 4 deletions(-)
 
 diff --git a/client/config.c b/client/config.c
-index faa258e..80b3754 100644
+index 35210c0..662f44c 100644
 --- a/client/config.c
 +++ b/client/config.c
 @@ -179,6 +179,18 @@ TDNFConfigFromCnfTree(PTDNF_CONF pConf, struct cnfnode *cn_top)
@@ -47,10 +47,10 @@ index faa258e..80b3754 100644
          TDNF_SAFE_FREE_MEMORY(pConf->pszVarReleaseVer);
          TDNF_SAFE_FREE_MEMORY(pConf->pszVarBaseArch);
 diff --git a/client/repolist.c b/client/repolist.c
-index e167c89..f022ef5 100644
+index f2ae8c7..c34a517 100644
 --- a/client/repolist.c
 +++ b/client/repolist.c
-@@ -533,7 +533,7 @@ TDNFCreateRepo(
+@@ -541,7 +541,7 @@ TDNFCreateRepo(
      uint32_t dwError = 0;
      PTDNF_REPO_DATA pRepo = NULL;
  
@@ -59,7 +59,7 @@ index e167c89..f022ef5 100644
      {
          dwError = ERROR_TDNF_INVALID_PARAMETER;
          BAIL_ON_TDNF_ERROR(dwError);
-@@ -560,6 +560,21 @@ TDNFCreateRepo(
+@@ -568,6 +568,21 @@ TDNFCreateRepo(
      pRepo->nSkipIfUnavailable = TDNF_REPO_DEFAULT_SKIP;
      pRepo->nGPGCheck = pTdnf->pConf->nGPGCheck;
      pRepo->nSSLVerify = pTdnf->pConf->nSSLVerify;
@@ -81,7 +81,7 @@ index e167c89..f022ef5 100644
      pRepo->lMetadataExpire = TDNF_REPO_DEFAULT_METADATA_EXPIRE;
      pRepo->nPriority = TDNF_REPO_DEFAULT_PRIORITY;
      pRepo->nTimeout = TDNF_REPO_DEFAULT_TIMEOUT;
-@@ -996,6 +1011,11 @@ TDNFFreeReposInternal(
+@@ -1004,6 +1019,11 @@ TDNFFreeReposInternal(
          TDNF_SAFE_FREE_STRINGARRAY(pRepo->ppszBaseUrls);
          TDNF_SAFE_FREE_MEMORY(pRepo->pszMetaLink);
          TDNF_SAFE_FREE_MEMORY(pRepo->pszMirrorList);
