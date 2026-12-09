@@ -2,7 +2,7 @@
 
 Summary:        A JavaScript runtime built on Chrome's V8 JavaScript engine.
 Name:           nodejs
-Version:        22.23.5
+Version:        22.24.0
 Release:        0.0.1%{?dist}
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -13,9 +13,6 @@ Source0: https://nodejs.org/download/release/v%{version}/node-v%{version}.tar.gz
 
 Source1: license.txt
 %include %{SOURCE1}
-
-# From https://github.com/nodejs/node/pull/66419
-Source2: nodejs-tz-2026e-icudt78l.dat.bz2
 
 BuildRequires:  (coreutils or coreutils-selinux)
 BuildRequires:  zlib-devel
@@ -51,8 +48,6 @@ for developing applications that use nodejs.
 
 %prep
 %autosetup -p1 -n node-v%{version}
-
-cp -fv %{SOURCE2} deps/icu-small/source/data/in/icudt78l.dat.bz2
 
 rm -r deps/zlib \
       deps/zstd \
@@ -110,6 +105,11 @@ done
 %{_docdir}/node/gdbinit
 
 %changelog
+* Wed Dec 09 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 22.24.0-0.0.1
+- Upgrade to 22.24.0 to fix CVE-2026-143941, CVE-2026-143942, CVE-2026-143943, CVE-2026-143948,
+- CVE-2026-143884, CVE-2026-144275, CVE-2026-143937, CVE-2026-143938, CVE-2026-143940,
+- CVE-2026-144276, CVE-2026-144277, CVE-2026-143947, CVE-2026-144283, CVE-2026-123873
+- Drop the 2026e tz data Source2, already bundled upstream
 * Wed Nov 18 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 22.23.5-0.0.1
 - Upgrade to 22.23.5 to fix multiple CVEs
 * Wed Oct 21 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 22.23.4-0.0.1

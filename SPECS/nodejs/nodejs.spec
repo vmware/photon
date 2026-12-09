@@ -1,8 +1,8 @@
-%global build_if %{photon_subrelease} >= 91
+%global build_if %{photon_subrelease} >= 92
 
 Summary:        A JavaScript runtime built on Chrome's V8 JavaScript engine.
 Name:           nodejs
-Version:        26.13.1
+Version:        26.15.0
 Release:        1%{?dist}
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -13,10 +13,6 @@ Source0: https://nodejs.org/download/release/v%{version}/node-v%{version}.tar.gz
 
 Source1: license.txt
 %include %{SOURCE1}
-
-# Bundled npm brace-expansion 5.0.9 -> 5.0.11 fixes
-Patch0: CVE-2026-102276.patch
-Patch1: CVE-2026-102278.patch
 
 BuildRequires:  (coreutils or coreutils-selinux)
 BuildRequires:  clang-devel
@@ -113,6 +109,11 @@ done
 %{_docdir}/node/gdbinit
 
 %changelog
+* Wed Dec 09 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 26.15.0-1
+- Upgrade to 26.15.0 to fix CVE-2026-143941, CVE-2026-143942, CVE-2026-143943, CVE-2026-143948,
+- CVE-2026-143884, CVE-2026-144275, CVE-2026-143937, CVE-2026-143938, CVE-2026-143940,
+- CVE-2026-144276, CVE-2026-144277, CVE-2026-143947, CVE-2026-144283, CVE-2026-123873,
+- CVE-2026-143936, CVE-2026-143949, CVE-2026-143946
 * Wed Nov 18 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 26.13.1-1
 - Upgrade to v26.13.1 to fix multiple CVEs
 - Drop respect-openssl-api-level.patch, merged upstream

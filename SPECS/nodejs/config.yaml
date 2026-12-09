@@ -1,12 +1,12 @@
 sources:
-- archive: node-v26.13.1.tar.gz
-  archive_sha512sum: 0e29dabf41d531efb0f35b751c1afeee1b1a7d5711f6bbc3f482b348287c30f87e6e7cb60864a715751a2e850cdc349571d25795aa48addb82006ca0c329a56d
-  name: node-v26.13.1
+- archive: node-v26.15.0.tar.gz
+  archive_sha512sum: 8a23475fb0ddb946c2083aa4237ebd9ae006de0d793608496be21f06b97e78a7656aa7653ae6ca327e2b471d5ed9782dfa21c8a4f4540ea9bdf9981adbe6d728
+  name: node-v26.15.0
   archive_type: upstream
   skip_validation: false
-  url: https://nodejs.org/download/release/v26.13.1/node-v26.13.1.tar.gz
+  url: https://nodejs.org/download/release/v26.15.0/node-v26.15.0.tar.gz
   repo_url: https://github.com/nodejs/node.git
-  commit_id: e9c277643b0249c50f6e6de5413be8a88ea11b6a
+  commit_id: d818f1a89471e73fe9d139b743784b7a9d24224c
   skip_list:
   - v8.nix
   missing:
@@ -245,27 +245,27 @@ sources:
   - zlib.json
   license_manual_review:
   - file_paths:
-    - node-v26.13.1/deps/npm/node_modules/spdx-license-ids/index.json
+    - node-v26.15.0/deps/npm/node_modules/spdx-license-ids/index.json
     sha256sum: d5ef45aff38fd904a68c563bf5814172bb0caa656220be820b3a81601e637241
     spdx_exp: ''
   # index.json contains list of all licenses in an array as string for parsing.
   # Removed AGPL-30, AGPL-1.0, CC-BY-SA & SSPL-1.0
   - file_paths:
-    - node-v26.13.1/deps/npm/node_modules/spdx-license-ids/deprecated.json
+    - node-v26.15.0/deps/npm/node_modules/spdx-license-ids/deprecated.json
     sha256sum: 29c9e630daa0adc09dec96ddeb6f81d1046210e81824bebda6486250450fb130
     spdx_exp: ''
   # index.js contains list of all Licenses for identification purpose.
   # Removed AGPL-1.0, AGPL-2.0, AGPL-3.0 & AGPL-3.0-or-later
   - file_paths:
-    - node-v26.13.1/deps/npm/test/schemas/cyclonedx/spdx.schema.json
+    - node-v26.15.0/deps/npm/test/schemas/cyclonedx/spdx.schema.json
     sha256sum: 4f6e2b05c05d26a4f2dc5879fbc2fca94b0a28db46289d0c51345621b71cfbfc
     spdx_exp: ''
   # spdx.schema.json contains all Licenses as strings for identification purpose
   # Removed AGPL-1.0, AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0, AGPL-3.0-only,
   # AGPL-3.0-or-later, CC-BY-SA-2.0, CC-BY-SA-4.0 & SSPL-1.0
   - file_paths:
-    - node-v26.13.1/tools/doc/package-lock.json
-    sha256sum: b044cacc3ef141d3a3bc1f00cc13429bb34aa60ae942c069ca8934b99020089b
+    - node-v26.15.0/tools/doc/package-lock.json
+    sha256sum: 46cd281a64b8bc500d6c00ce0e72f3db1b7eba70f50cb37b3b57e4f0f04d1cf3
     spdx_exp: ''
   # Lock file of the doc generation tooling, which is not built or shipped.
   # It only names the licenses of npm peer dependencies (@orama/core and
