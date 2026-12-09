@@ -1,9 +1,9 @@
 %global VER 7.1.2
-%global Patchlevel 32
+%global Patchlevel 37
 %global major_version 7
 
 Name:           ImageMagick
-Version:        7.1.2.32
+Version:        7.1.2.37
 Release:        1%{?dist}
 Summary:        An X application for displaying and manipulating images
 Group:          Development/Libraries
@@ -13,7 +13,7 @@ License:        ImageMagick
 Url:            http://www.imagemagick.org
 
 Source0:        https://github.com/ImageMagick/ImageMagick/archive/refs/tags/%{name}-%{VER}-%{Patchlevel}.tar.gz
-%define sha512 %{name}=e6132ffdec21eacff5da9f9513c70e01a284292eb90265e9eda3eb1a1e8dc9014e3fc9d88fecffc8db2a50424001bc50f4dd8ee026a7c18f09a18b2983b92a7b
+%define sha512 %{name}=10c0d1945de2f0b16ac65a415a5cf4fb6965f7a00dacdc70d971366960281edafe91988cc369092f236afccd0a0c33e4b5a8b86e910c0023c3d68ed8d8466300
 
 Requires:       %{name}-libs = %{version}-%{release}
 Requires:       libgomp
@@ -172,6 +172,8 @@ rm PerlMagick/demo/Generic.ttf
 %{_libdir}/libMagick++-%{major_version}.Q16HDRI.so.*
 
 %changelog
+* Wed Dec 09 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 7.1.2.37-1
+- Upgrade to v7.1.2.37, fixes CVE-2026-119123, CVE-2026-116149 and CVE-2026-108693
 * Tue Oct 20 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 7.1.2.32-1
 - Upgrade to v7.1.2.32, fixes CVE-2026-86420 and CVE-2026-86421
 * Tue Jun 23 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 7.1.2.26-1
