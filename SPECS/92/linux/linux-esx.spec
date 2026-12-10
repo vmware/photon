@@ -29,7 +29,7 @@
 Summary:        Kernel
 Name:           linux-esx
 Version:        6.12.121
-Release:        3%{?dist}
+Release:        4%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -606,6 +606,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Tue Dec 15 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 6.12.121-4
+- Fixes CVE-2026-98589
 * Fri Dec 11 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 6.12.121-3
 - sched/debug: Fix avg_vruntime() usage
 * Thu Dec 10 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 6.12.121-2

@@ -70,3 +70,6 @@ Patch3137: 0001-wifi-cfg80211-restore-netns_immutable-on-failures.patch
 Patch3138: 0002-wifi-cfg80211-undo-netns-switch-if-renaming-the-wiph.patch
 Patch3139: 0003-wifi-cfg80211-get-the-wiphy-out-of-a-dying-network-n.patch
 # END CVE-2026-98330
+# BEGIN CVE-2026-98589
+Patch3140: 0001-bpf-Reject-pkt-arguments-in-mutating-subprogs.patch
+# END CVE-2026-98589
