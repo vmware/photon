@@ -21,7 +21,8 @@ Source0: https://sourceforge.net/projects/e1000/files/ice%20stable/%{src_ver}/ic
 %endif
 
 %if "%{src_ver}" == "2.7.6"
-Release:        1%{?kernelsubrelease}%{?dist}
+Release:        2%{?kernelsubrelease}%{?dist}
+Patch0: 0001-hwmon-only-use-hwmon-if-it-is-actually-available.patch
 %endif
 
 %if "%{src_ver}" == "1.14.9"
@@ -97,6 +98,8 @@ find %{buildroot}%{_modulesdir} -name *.ko -type f -print0 | xargs -0 chmod u+x
 
 %changelog
 %if "%{src_ver}" == "2.7.6"
+* Thu Dec 10 2026 Ankit Jain <ankit-aj.jain@broadcom.com> %{PKG_VERSION}-2
+- Fix build when hwmon is disabled
 * Fri Nov 13 2026 Ankit Jain <ankit-aj.jain@broadcom.com> %{PKG_VERSION}-1
 - Upgrade ice driver to v2.7.6
 * Wed Nov 04 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 2.6.7-2
