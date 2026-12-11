@@ -29,7 +29,7 @@
 Summary:        Kernel
 Name:           linux-esx
 Version:        6.12.121
-Release:        5%{?dist}
+Release:        6%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -611,6 +611,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Wed Dec 16 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 6.12.121-6
+- Fixes CVE-2026-98814
 * Tue Dec 15 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.12.121-5
 - drm/amdgpu,i915: make HWMON and ACPI_VIDEO optional
 - Disable CONFIG_HWMON/CONFIG_ACPI_VIDEO so amdgpu loads when those

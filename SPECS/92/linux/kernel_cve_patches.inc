@@ -73,3 +73,6 @@ Patch3139: 0003-wifi-cfg80211-get-the-wiphy-out-of-a-dying-network-n.patch
 # BEGIN CVE-2026-98589
 Patch3140: 0001-bpf-Reject-pkt-arguments-in-mutating-subprogs.patch
 # END CVE-2026-98589
+# BEGIN CVE-2026-98814
+Patch3141: 0001-nvme-fix-command-effects-log-lifetime-for-multipath-.patch
+# END CVE-2026-98814
