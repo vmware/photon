@@ -4,7 +4,7 @@
 Summary:        ipmitool - Utility for IPMI control
 Name:           ipmitool
 Version:        1.8.19
-Release:        8%{?dist}
+Release:        9%{?dist}
 Group:          System Environment/Utilities
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -77,6 +77,8 @@ rm -rf %{buildroot}
 %{_datadir}/misc/enterprise-numbers
 
 %changelog
+* Fri Dec 11 2026 Gerrit Photon <svc.photon-ci@broadcom.com> 1.8.19-9
+- Update enterprise-numbers file for IANA to 2026-12-11
 * Mon Nov 16 2026 Michelle Wang <michelle.wang@broadcom.com> 1.8.19-8
 - Update enterprise-numbers file for IANA last updated 2026-11-13
 * Mon Nov 9 2026 Michelle Wang <michelle.wang@broadcom.com> 1.8.19-7
