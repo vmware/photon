@@ -1,6 +1,6 @@
 Summary:        A JavaScript runtime built on Chrome's V8 JavaScript engine.
 Name:           nodejs
-Version:        22.23.5
+Version:        22.24.0
 Release:        1%{?dist}
 License:        MIT
 Group:          Applications/System
@@ -9,11 +9,7 @@ Distribution:   Photon
 URL:            https://github.com/nodejs/node
 
 Source0: https://nodejs.org/download/release/v%{version}/node-v%{version}.tar.gz
-%define sha512 node=b204f97554dfa81e362eae9fa2c8ede4b4f83afc15109c389fba74f440b5419db774c79394985e565d351f1b2d968994b16ea03701f2c1df45fe60be3eb0133f
-
-# From https://github.com/nodejs/node/pull/66419
-Source1: nodejs-tz-2026e-icudt78l.dat.bz2
-%define sha512 nodejs-tz-2026e-icudt78l=56d676c280fe174599721cf07ea7d7728c10569627f2520b09f0680dade8c47af596c1b727f7594fc2120e2d427ded57fcc1dff23c530e621512b83a4792fcc7
+%define sha512 node=27083b45c2685a9b68ccf194030bb47fc8db6d735cb04eea28fa94f34c9d6dc0945b9fa275c8649d13b02f73f7ad23a70f044e859505457c147fa7d3aa0a6175
 
 BuildRequires:  (coreutils or coreutils-selinux)
 BuildRequires:  zlib-devel
@@ -47,8 +43,6 @@ for developing applications that use nodejs.
 
 %prep
 %autosetup -p1 -n node-v%{version}
-
-cp -fv %{SOURCE1} deps/icu-small/source/data/in/icudt78l.dat.bz2
 
 rm -r deps/zlib \
       deps/nghttp2
@@ -104,6 +98,8 @@ done
 %{_docdir}/node/gdbinit
 
 %changelog
+* Fri Dec 11 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 22.24.0-1
+- Upgrade to v22.24.0
 * Wed Nov 18 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 22.23.5-1
 - Upgrade to 22.23.5, fixes multiple CVEs
 * Wed Oct 21 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 22.23.4-1
