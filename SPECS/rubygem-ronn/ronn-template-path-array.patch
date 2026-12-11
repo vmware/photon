@@ -1,0 +1,28 @@
+From 044a246863a0c2899de3cd69ae471c4cc0957a67 Mon Sep 17 00:00:00 2001
+From: Michelle Wang <michelle.wang@broadcom.com>
+Date: Fri, 11 Dec 2026 22:55:09 +0000
+Subject: [PATCH] template: handle Array template_path from newer mustache
+
+In mustache 1.1.3 Mustache.template_path returns an Array, while 1.1.1
+returned a String. Wrapping it in another Array produced a nested Array in
+style_path and made 'ronn' fail with:
+  undefined method 'strip' for an instance of Array
+
+Use Array() so both String and Array are handled.
+---
+ lib/ronn/template.rb | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/lib/ronn/template.rb b/lib/ronn/template.rb
+index 2c89667..9c9cd4d 100644
+--- a/lib/ronn/template.rb
++++ b/lib/ronn/template.rb
+@@ -7,7 +7,7 @@ module Ronn
+ 
+     def initialize(document, style_path=ENV['RONN_STYLE'].to_s.split(':'))
+       @document = document
+-      @style_path = style_path + [Template.template_path]
++      @style_path = style_path + Array(Template.template_path)
+     end
+ 
+     def render(template='default')
