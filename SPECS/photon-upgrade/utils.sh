@@ -1,21 +1,21 @@
 source ${PHOTON_UPGRADE_UTILS_DIR}/constants.sh
 
-function echo() {
+echo() {
   builtin echo -e "$(date '+%FT%T%z') $*"
 }
 
-function echoerr() {
+echoerr() {
   echo "$*" 1>&2
 }
 
-function write_to_syslog() {
+write_to_syslog() {
   $LOGGER -t photon-upgrade -- "$@"
 }
 
 # To be called on irrecoverable error. It provides a user with actionable items
 # to help debugging. When in the precheck mode, abort() simply returns the
 # the provided exit code so that all the prechecks can complete
-function abort() {
+abort() {
   local rc=$1
   shift
 
@@ -33,7 +33,7 @@ function abort() {
   exit $rc
 }
 
-function write_to_syslog() {
+write_to_syslog() {
   $LOGGER -t photon-upgrade -- "$@"
 }
 
@@ -42,7 +42,7 @@ function write_to_syslog() {
 # interfering with enabled services and report the same to the caller.
 # restore_units()
 # Returns: $ERETRY_EAGAIN when such files are found
-function find_incorrect_units() {
+find_incorrect_units() {
   local src=/etc/systemd/system/multi-user.target.wants
   local -a wes_arr=()  # List of unexpected systemd-units in multi-user.target
 
@@ -69,7 +69,7 @@ function find_incorrect_units() {
 # discover any user created files in multi-user.target.wants under /etc, which
 # are not valid systemd unit files
 # Returns: $ERETRY_EAGAIN when such files are found
-function find_files_for_review() {
+find_files_for_review() {
   local src=/etc/systemd/system/multi-user.target.wants
   local -a files_arr=()  # List of unexpected pollutant files in multi-user.target
 
@@ -97,7 +97,7 @@ function find_files_for_review() {
 # provided state
 # e.g. get_services_by_state(enabled) - will return space separated list of
 # enabled services
-function get_services_by_state() {
+get_services_by_state() {
   local state=$1
 
   ${SYSTEMCTL} list-unit-files \
@@ -106,26 +106,58 @@ function get_services_by_state() {
   return $?
 }
 
-function rebuilddb() {
+rebuilddb() {
   local rc=0
+  local pkg_list=""
+  local check_ok=0
 
-  echo "Rebuilding RPMDB."
-  ${RPM} --rebuilddb
-  rc=$?
-  if [ $rc -ne 0 ]; then
-    abort $rc "Failed rebuilding installed package database."
+  echo "Checking RPMDB integrity..."
+
+  if ${RPMDB} --help 2>&1 | $GREP -q -- "--verifydb"; then
+    if ${RPMDB} --verifydb &>/dev/null; then
+      check_ok=1
+    else
+      echo "RPMDB verification failed. Rebuilding..."
+    fi
+  else
+    if ${RPM} -qa &>/dev/null; then
+      check_ok=1
+    else
+      echo "RPMDB query failed. Rebuilding..."
+    fi
   fi
-  echo "successfully rebuilt RPMDB."
+
+  if [ "$check_ok" -ne 0 ]; then
+    pkg_list="$(${RPM} -qa)"
+    if [ -n "$pkg_list" ]; then
+      echo "RPMDB is healthy and populated. Skipping rebuild."
+      return 0
+    fi
+    echo "RPMDB check passed, but package list is empty (corrupted indices). Rebuilding..."
+  fi
+
+  ${RPMDB} --rebuilddb
+  rc=$?
+
+  if [ $rc -ne 0 ]; then
+    abort $rc "ERROR: Failed rebuilding installed package database."
+  fi
+
+  if [ -z "$(${RPM} -qa)" ]; then
+    abort 1 "ERROR: RPMDB is intact/rebuilt but completely empty (0 packages found)."
+  fi
+
+  echo "Successfully rebuilt RPMDB."
 }
 
 # Finds packages which are installed from the provided package names in args
-function find_installed_packages() {
+find_installed_packages() {
   $RPM -q --queryformat="%{NAME}\n" $* | $GREP -v 'is not installed'
 }
 
 # Usage: install_pkgs p1 p2 p3 ...
 # installs named packages using tdnf
-function install_pkgs() {
+install_pkgs() {
   [ $# -eq 0 ] && return 0
   ${TDNF} $REPOS_OPT $ASSUME_YES_OPT install $*
   return $?
@@ -158,7 +190,7 @@ erase_pkgs() {
 # Backs up configurations, if any, of package names provided as arguments into
 # the temporary backup location provided as the first argument. The backed up
 # configurations will be restored by restore_configs().
-function backup_configs() {
+backup_configs() {
   local backup_root_dir
   local p
   local f
@@ -199,7 +231,7 @@ function backup_configs() {
         $MKDIR -p "$tgt_dir"
         rc=$?
         if [ $rc -eq 0 ]; then
-          builtin read mode user group <<< $($STAT -c "%a %U %G" $src_dir)
+          builtin read mode user group < <($STAT -c "%a %U %G" $src_dir)
           $CHMOD $mode "$tgt_dir" && $CHOWN "$user:$group" "$tgt_dir" || \
             echoerr "Warning: failed setting mode to $mode or ownership to $user:$group for $tgt_dir/"
         fi
@@ -231,7 +263,7 @@ function backup_configs() {
 # Restores the configurations, if any, from the backup location provided as
 # argument into the original location, backup of which were created by
 # backup_configs() earlier.
-function restore_configs() {
+restore_configs() {
   local backup_root_dir
   local bkup_obj
   local orig_obj
@@ -251,7 +283,7 @@ function restore_configs() {
   done
   if [ ${#dir_arr[@]} -gt 0 ]; then
     echo "Restoring configurations of packages."
-    while read bkup_obj; do
+    while IFS= read -r bkup_obj; do
       orig_obj="${bkup_obj:$len}"
       orig_dir="$($DIRNAME $orig_obj)"
       if [ -d "$orig_dir" ]; then
@@ -260,7 +292,7 @@ function restore_configs() {
             echoerr "Warning: failed restoring $bkup_obj to $orig_obj"
         fi
       fi
-    done <<< $($FIND ${dir_arr[@]} ! -type d)
+    done < <("$FIND" "${dir_arr[@]}" ! -type d)
     echo "Configurations of packages were restored."
   fi
 
@@ -279,18 +311,18 @@ function restore_configs() {
   done
 }
 
-function get_root_device() {
+get_root_device() {
   $SED -nE 's#^.*\broot=(\S+)\s+.*#\1#p' /proc/cmdline
 }
 
-function get_boot_id() {
+get_boot_id() {
   $CAT /proc/sys/kernel/random/boot_id
 }
 
 # Usage: save_replaced_pkgs_state
 # Saves replaced_pkgs_map hash in the state file during update_os
 # to be retrieved during subsequent resume operation, if needed
-function save_replaced_pkgs_state() {
+save_replaced_pkgs_state() {
   local s="$(declare -p replaced_pkgs_map)"
   echo "Saving package information."
   builtin echo "${s#*=}" > "$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[REPLACED_PKGS_DATA]}"
@@ -299,7 +331,7 @@ function save_replaced_pkgs_state() {
 # Usage: restore_replaced_pkgs_state
 # Retrieves replaced_pkgs_map hash saved earlier via save_replaced_pkgs_state
 # in the state file during one of the earlier inocation oF update_os
-function restore_replaced_pkgs_state() {
+restore_replaced_pkgs_state() {
   local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[REPLACED_PKGS_DATA]}"
   local k=''
 
@@ -316,7 +348,7 @@ function restore_replaced_pkgs_state() {
 # Usage: save_deprecated_pkgs_state
 # Saves deprecated_packages_arr array in the state file during update_os
 # to be retrieved during subsequent resume operation, if needed
-function save_deprecated_pkgs_state() {
+save_deprecated_pkgs_state() {
   local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[DEPRECATED_PKGS_DATA]}"
   echo "Saving deprecated packages information."
   $PRINTF "%s\n" ${deprecated_pkgs_to_remove_arr[@]} > "$fn"
@@ -324,7 +356,7 @@ function save_deprecated_pkgs_state() {
 
 # Usage: restore_deprecated_pkgs_state
 # Restores deprecated_packages_arr array from the earlier saved state uring update_os
-function restore_deprecated_pkgs_state() {
+restore_deprecated_pkgs_state() {
   local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[DEPRECATED_PKGS_DATA]}"
   echo "Restoring saved deprecated packages information."
   [ -e "$fn" ] && read -d "\n" -a deprecated_pkgs_to_remove_arr < "$fn"
@@ -333,7 +365,7 @@ function restore_deprecated_pkgs_state() {
 # Usage: save_extra_erased_pkgs_state
 # Saves extra_erased_pkgs_arr array in the state file during update_os
 # to be retrieved during subsequent resume operation, if needed
-function save_extra_erased_pkgs_state() {
+save_extra_erased_pkgs_state() {
   local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[EXTRA_ERASED_PKGS_DATA]}"
   echo "Saving information of impacted packages due to removal of other packages."
   $PRINTF "%s\n" ${extra_erased_pkgs_arr[@]} > "$fn"
@@ -341,7 +373,7 @@ function save_extra_erased_pkgs_state() {
 
 # Usage: restore_deprecated_pkgs_state
 # Restores deprecated_packages_arr array from the earlier saved state uring update_os
-function restore_extra_erased_pkgs_state() {
+restore_extra_erased_pkgs_state() {
   local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[EXTRA_ERASED_PKGS_DATA]}"
   echo "Restoring information of impacted packages."
   [ -e "$fn" ] && read -d "\n" -a extra_erased_pkgs_arr < "$fn"
@@ -349,7 +381,7 @@ function restore_extra_erased_pkgs_state() {
 
 # Usage: save_failed_step
 # Caches the failed step in the state file
-function save_failed_step() {
+save_failed_step() {
   local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[STEPFAILED]}"
   echo "Saving current state '$1'"
   builtin echo "$1" > "$fn"
@@ -357,7 +389,7 @@ function save_failed_step() {
 
 # Usage: retrieve_failed_step
 # From the earlier invocation of update_os(), which step had failed
-function retrieve_failed_step() {
+retrieve_failed_step() {
   local fn="$PERSISTENT_STATE_LOC/${STATE_FILES_MAP[STEPFAILED]}"
   if [ -e "$fn" ]; then
     $CAT "$fn"
@@ -367,9 +399,9 @@ function retrieve_failed_step() {
 }
 
 # Usage: mark_successful_update_os
-# The function cleans up the state files and state directory maintained for
+# The cleans up the state files and state directory maintained for
 # making update_os() resumable
-function complete_update_os() {
+complete_update_os() {
   echo "Cleaning up saved states."
   $RM -rf $PERSISTENT_STATE_LOC
 }

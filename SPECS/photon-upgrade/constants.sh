@@ -14,6 +14,7 @@ MV=/usr/bin/mv
 PRINTF=/usr/bin/printf
 RM=/usr/bin/rm
 RPM=/usr/bin/rpm
+RPMDB=/usr/bin/rpmdb
 SED=/usr/bin/sed
 SORT=/usr/bin/sort
 STAT=/usr/bin/stat

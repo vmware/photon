@@ -3,7 +3,7 @@
 Summary:        Photon upgrade scripts
 Name:           photon-upgrade
 Version:        1.1
-Release:        10.3.1%{?dist}
+Release:        10.3.2%{?dist}
 Group:          System Environment/Base
 URL:            https://vmware.github.io/photon
 Vendor:         VMware, Inc.
@@ -60,6 +60,8 @@ rm -rf %{buildroot}
 %{_datadir}/bash-completion/completions/%{name}
 
 %changelog
+* Sat Dec 12 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.1-10.3.2
+- Optimize rebuilddb calls, rebuild db only when needed
 * Wed Nov 04 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.1-10.3.1
 - Build for sr-90 only
 * Tue Sep 15 2026 Dweep Advani <dweep.advani@broadcom.com> 1.1-10.3
