@@ -1,7 +1,7 @@
 Summary:        Photon upgrade scripts
 Name:           photon-upgrade
 Version:        1.2
-Release:        7%{?dist}
+Release:        8%{?dist}
 License:        Apache License
 Group:          System Environment/Base
 URL:            https://vmware.github.io/photon
@@ -37,15 +37,17 @@ from 4.0 to 5.0.
 %build
 
 %install
-mkdir -p %{buildroot}%{_bindir} %{buildroot}%{_libdir}/%{name}
-install -m550 %{SOURCE0} %{buildroot}%{_bindir}
-install -m440 %{SOURCE1} %{buildroot}%{_libdir}/%{name}
-install -m440 %{SOURCE2} %{buildroot}%{_libdir}/%{name}
-install -m440 %{SOURCE3} %{buildroot}%{_libdir}/%{name}
-install -m440 %{SOURCE4} %{buildroot}%{_libdir}/%{name}
-install -m440 %{SOURCE5} %{buildroot}%{_libdir}/%{name}
-install -m440 %{SOURCE6} %{buildroot}%{_libdir}/%{name}
-install -m440 %{SOURCE7} %{buildroot}%{_libdir}/%{name}
+install -Dm 0550 %{SOURCE0} -t %{buildroot}%{_bindir}
+
+install -Dm 0440 \
+    %{SOURCE1} \
+    %{SOURCE2} \
+    %{SOURCE3} \
+    %{SOURCE4} \
+    %{SOURCE5} \
+    %{SOURCE6} \
+    %{SOURCE7} \
+    -t %{buildroot}%{_libdir}/%{name}
 
 %clean
 rm -rf %{buildroot}
@@ -56,6 +58,8 @@ rm -rf %{buildroot}
 %{_libdir}/*
 
 %changelog
+* Mon Nov 16 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.2-8
+- Optimize rebuilddb calls, rebuild db only when needed
 * Thu Sep 10 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.2-7
 - Add python3-configobj to 92 deprecated package list
 * Mon Sep 07 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.2-6
