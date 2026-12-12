@@ -1,14 +1,14 @@
 sources:
-- archive: rpm-6.1.0.tar.bz2
-  archive_sha512sum: e07324fd7b32f650713edd904801c77fa0796f72b53bec863ad7d332f3ad5897a67840ec0c1a84ce1e67ef2fdd69dff17ad72e0601c07bba7b4e7798cd9af77a
+- archive: rpm-6.1.1.tar.bz2
+  archive_sha512sum: 59149328c48a0520f16270b98f0c09195656f0228902c4f7b8089c92b11b5f23b832c7755bca98e9cb3705fe8ab82f42a0d31431e970693ec1794169f70d115a
   archive_type: upstream
-  name: rpm-6.1.0
-  version: 6.1.0
-  url: https://github.com/rpm-software-management/rpm/releases/download/rpm-6.1.0-release/rpm-6.1.0.tar.bz2
+  name: rpm-6.1.1
+  version: 6.1.1
+  url: https://github.com/rpm-software-management/rpm/releases/download/rpm-6.1.1-release/rpm-6.1.1.tar.bz2
   repo_url: https://github.com/rpm-software-management/rpm
-  commit_id: f832c7e69945248dd5bcfcacfd10c176ee300fa2
+  commit_id: 2522d6d20aea9e2e3c9ea12c6f1e4ab8410b125f
   skip_list: []
-  missing: ['*.po', ChangeLog, rpm.pot, vi.po, zh_TW.po, README, POTFILES.in, Makevars, CMakeLists.txt, LINGUAS]
+  missing: ['*.po', ChangeLog, rpm.pot, README, POTFILES.in, Makevars, CMakeLists.txt, LINGUAS]
   spdx:
     package:
       detailed_description: 'RPM package manager'

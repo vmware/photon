@@ -3,8 +3,8 @@
 
 Summary:    Package manager
 Name:       rpm
-Version:    6.1.0
-Release:    7%{?dist}
+Version:    6.1.1
+Release:    1%{?dist}
 URL:        http://rpm.org
 Group:      Applications/System
 Vendor:     VMware, Inc.
@@ -33,15 +33,9 @@ Patch8: 0009-rpm-6.0-rpmformat.patch
 Patch9: 0010-rpm-6.0-vfylevel.patch
 Patch10: 0011-dilute-user-group-requires.patch
 Patch11: 0012-Treat-scriptlet-failures-as-non-fatal-by-default.patch
-Patch12: 0013-CVE-2026-78367.patch
 Patch13: 0013-Preserve-build-environment-details-in-source-rpm.patch
 Patch14: 0014-add-pager-support-to-rpm-changelog.patch
 Patch15: 0015-brp-strip-use-strip-unneeded-when-debuginfo-is-disab.patch
-Patch16: 0016-CVE-2026-84837.patch
-Patch17: 0017-CVE-2026-84838.patch
-Patch18: 0018-CVE-2026-95519.patch
-Patch19: 0019-CVE-2026-95520.patch
-Patch20: 0020-CVE-2026-103242.patch
 
 Requires:   bash
 Requires:   zstd-libs
@@ -390,6 +384,8 @@ rm -rf %{buildroot}
 %{_mandir}/man8/%{name}-plugin-unshare.8*
 
 %changelog
+* Sat Dec 12 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 6.1.1-1
+- Upgrade to v6.1.1
 * Thu Nov 19 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 6.1.0-7
 - Bump release as part of sqlite upgrade to 3.54.1
 * Mon Nov 16 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 6.1.0-6
