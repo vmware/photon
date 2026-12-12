@@ -4,7 +4,7 @@
 Summary:        Contains the GNU compiler collection
 Name:           gcc
 Version:        12.5.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 URL:            http://gcc.gnu.org
 Group:          Development/Tools
 Vendor:         VMware, Inc.
@@ -19,6 +19,8 @@ Patch0:         PLUGIN_TYPE_CAST.patch
 Patch1:         0001-gcc-add-plugin-callback-before-struct-layout.patch
 Patch2:         0001-libsanitizer-Fix-build-with-glibc-2.42.patch
 Patch3:         0001-sanitizer_common-Remove-reference-to-obsolete-termio.patch
+# Fix CVE-2026-102010
+Patch4:         CVE-2026-102010.patch
 
 Requires:       libstdc++-devel = %{version}-%{release}
 Requires:       libgcc-devel = %{version}-%{release}
@@ -328,6 +330,8 @@ GFORTRAN_SUM_FILE=host-%{_host}/gcc/testsuite/gfortran/gfortran.sum
 %endif
 
 %changelog
+* Sat Dec 12 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 12.5.0-3
+- Fix CVE-2026-102010
 * Wed Nov 04 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 12.5.0-2
 - extend release to 91
 * Sat Aug 08 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 12.5.0-1
