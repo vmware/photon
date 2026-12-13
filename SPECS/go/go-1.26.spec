@@ -16,7 +16,7 @@
 
 Summary:        Go
 Name:           go1.26
-Version:        1.26.10
+Version:        1.26.11
 Release:        1%{?dist}
 URL:            https://golang.org
 License:        BSD
@@ -26,13 +26,16 @@ Distribution:   Photon
 
 %ifarch aarch64
 Source0: https://go.dev/dl/%{pkg_name}%{version}.linux-arm64.tar.gz
-%define sha512 go=7d6aa72a27027fd032189d651354a93fad837d4ca3bae032e067d55e2d1ee78b3ddae7588324c93b367f4167182addd482632fd42b77780135707f6e0f669c1d
+%define sha512 go=07f1c1a1374048272aaddb73e4361bf339869210ce9349b0f8ae8f7eadfc4591aecf5f7668a8781201ab6e0c429ed188296764cf79730878fc8165fdc539bbe3
 %endif
 
 %ifarch x86_64
 Source0: https://go.dev/dl/%{pkg_name}%{version}.linux-amd64.tar.gz
-%define sha512 go=fff91a8d62212b2b8f66f2a7029173eb6ce6e13767f04e7ec321cb1682d16b843fc3499370c56b385c47303b65f4f6a64b4a745adb3eb4adde2438284fa873b7
+%define sha512 go=b101edccb0b8091188466b0559daba7f6f143c62dd1b5324363785e4a3cff667544edd0daee157eae12c4f5dbc23558d2ba21314354ceadecc53caf3f7fff113
 %endif
+
+Source1: go-zoneinfo-2026e.zip
+%define sha512 go-zoneinfo-2026e=0267c30a64dfb90b134b949822aab8f208f526eec846c92ae4e499c922d364845a25cd7841e9e4b54e279ed0eeee813c5a039282b47ea642a34611a304feb872
 
 Requires: glibc
 Requires: gcc
@@ -44,6 +47,8 @@ Go is an open source programming language that makes it easy to build simple, re
 
 %prep
 %autosetup -p1 -n %{pkg_name}
+
+cp -fv %{SOURCE1} lib/time/zoneinfo.zip
 
 mkdir -p %{goroot}
 test -e bin/go && mv bin %{goroot} || :
@@ -123,6 +128,8 @@ rm -rf %{buildroot}/*
 %{_bindir}/*
 
 %changelog
+* Sun Dec 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.26.11-1
+- Upgrade to v1.26.11
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 1.26.10-1
 - Upgrade to 1.26.10
 - Fixes CVE-2026-111943: crypto/x509 distrusts compromised eMudhra intermediate CA keys
