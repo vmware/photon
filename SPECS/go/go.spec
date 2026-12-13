@@ -16,7 +16,7 @@
 Summary:        Go
 Name:           go
 Version:        1.26.11
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            https://golang.org
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -37,6 +37,9 @@ Source2: go-zoneinfo-2026e.zip
 
 Requires: glibc
 Requires: gcc
+
+# To facilitate upgrades from 4.0 and sr-90
+Provides: go1.26
 
 %description
 Go is an open source programming language that makes it easy to build simple, reliable, and efficient software.
@@ -124,6 +127,8 @@ rm -rf %{buildroot}/*
 %{_bindir}/*
 
 %changelog
+* Sun Dec 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.26.11-2
+- Add provides go.126
 * Wed Nov 11 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.26.11-1
 - Upgrade to 1.26.11
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 1.26.10-1
