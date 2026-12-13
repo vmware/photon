@@ -3,7 +3,7 @@
 Summary:        A free package dependency solver
 Name:           libsolv
 Version:        0.7.22
-Release:        7.4%{?dist}
+Release:        7.5%{?dist}
 URL:            https://github.com/openSUSE/libsolv
 Group:          Development/Tools
 Vendor:         VMware, Inc.
@@ -14,6 +14,11 @@ Source0: https://github.com/openSUSE/libsolv/archive/%{name}-%{version}.tar.gz
 Patch0: libsolv-CVE-2026-9150.patch
 Patch1: libsolv-CVE-2026-9149.patch
 Patch2: libsolv-CVE-2026-48863.patch
+
+# Fix a buffer overflow when decompressing solv pages (CVE-2026-48864),
+# RHEL-178982, rejected by upstream,
+# <https://github.com/openSUSE/libsolv/pull/622>
+Patch3: CVE-2026-48864.patch
 
 Source1: license.txt
 %include %{SOURCE1}
@@ -87,6 +92,8 @@ make %{?_smp_mflags} test
 %{_mandir}/man3/*
 
 %changelog
+* Sun Dec 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 0.7.22-7.5
+- Fix CVE-2026-48864
 * Mon Sep 14 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 0.7.22-7.4
 - Support zst compression
 * Mon Sep 07 2026 Mukul Sikka <mukul.sikka@broadcom.com> 0.7.22-7.3
