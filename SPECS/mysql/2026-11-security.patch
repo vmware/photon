@@ -1,0 +1,249 @@
+diff -Naurp a/client/dump/abstract_mysql_chain_element_extension.cc b/client/dump/abstract_mysql_chain_element_extension.cc
+--- a/client/dump/abstract_mysql_chain_element_extension.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/client/dump/abstract_mysql_chain_element_extension.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -139,9 +139,17 @@ std::string Abstract_mysql_chain_element
+   if (!runner) return name;
+ 
+   buff[0] = '`';
+-  int len = mysql_real_escape_string_quote(runner->get_low_level_connection(),
+-                                           buff + 1, name_str,
+-                                           (ulong)name.size(), '`');
++  MYSQL *connection = runner->get_low_level_connection();
++  const ulong len = mysql_real_escape_string_quote(
++      connection, buff + 1, name_str, (ulong)name.size(), '`');
++  if (len == static_cast<ulong>(-1)) {
++    const Mysql::Tools::Base::Message_data message(
++        mysql_errno(connection), mysql_error(connection),
++        Mysql::Tools::Base::Message_type_error);
++    delete runner;
++    if (m_message_handler != nullptr) (*m_message_handler)(message);
++    return "``";
++  }
+   buff[len + 1] = '`';
+   delete runner;
+   return std::string(buff);
+diff -Naurp a/libmysql/libmysql.cc b/libmysql/libmysql.cc
+--- a/libmysql/libmysql.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/libmysql/libmysql.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -1060,6 +1060,7 @@ ulong STDCALL mysql_real_escape_string(M
+   binary data.
+ 
+   This function should be used for escaping identifiers and string parameters.
++  Backtick-quoted identifiers with invalid multibyte characters are rejected.
+ 
+   @param [in] mysql   MySQL connection structure.
+   @param [out] to     Escaped string output buffer.
+@@ -1072,15 +1073,24 @@ ulong STDCALL mysql_real_escape_string(M
+   @return Result value.
+     @retval != (ulong)-1 Succeeded. Number of bytes written to the output
+                          buffer without the '\0' character.
+-    @retval (ulong)-1    Failed.
++    @retval (ulong)-1    Failed. Use mysql_error() to get error message.
+ */
+ 
+ ulong STDCALL mysql_real_escape_string_quote(MYSQL *mysql, char *to,
+                                              const char *from, ulong length,
+                                              char quote) {
+-  if (quote == '`' || mysql->server_status & SERVER_STATUS_NO_BACKSLASH_ESCAPES)
+-    return (uint)escape_quotes_for_mysql(mysql->charset, to, 0, from, length,
+-                                         quote);
++  if (quote == '`' ||
++      mysql->server_status & SERVER_STATUS_NO_BACKSLASH_ESCAPES) {
++    const size_t escaped_length =
++        escape_quotes_for_mysql(mysql->charset, to, 0, from, length, quote);
++    if (escaped_length == static_cast<size_t>(-1)) {
++      set_mysql_extended_error(
++          mysql, CR_UNKNOWN_ERROR, unknown_sqlstate,
++          "Cannot escape an invalid multibyte character in an identifier");
++      return static_cast<ulong>(-1);
++    }
++    return static_cast<ulong>(escaped_length);
++  }
+   return (uint)escape_string_for_mysql(mysql->charset, to, 0, from, length);
+ }
+ 
+diff -Naurp a/mysys/charset.cc b/mysys/charset.cc
+--- a/mysys/charset.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/mysys/charset.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -767,9 +767,12 @@ size_t escape_string_for_mysql(const CHA
+      Without this check, we can create a problem by converting an invalid
+      multi-byte character into a valid one. For example, 0xbf27 is not
+      a valid GBK character, but 0xbf5c is. (0x27 = ', 0x5c = \)
++
++     Check the first byte only: for GB18030, my_mbcharlen_ptr() returns 0
++     when a valid lead byte is followed by an invalid second byte.
+     */
+-    tmp_length = use_mb_flag ? my_mbcharlen_ptr(charset_info, from, end) : 0;
+-    if (tmp_length > 1)
++    if (use_mb_flag &&
++        my_ismb1st(charset_info, static_cast<unsigned char>(*from)))
+       escape = *from;
+     else
+       switch (*from) {
+@@ -859,14 +862,15 @@ CHARSET_INFO *fs_character_set() {
+     mean "big enough"
+ 
+   RETURN VALUES
+-    ~0          The escaped string did not fit in the to buffer
++    ~0          The escaped string did not fit in the to buffer, or a backtick-
++                quoted identifier contained an invalid multibyte character
+     >=0         The length of the escaped string
+ */
+ 
+ size_t escape_quotes_for_mysql(CHARSET_INFO *charset_info, char *to,
+                                size_t to_length, const char *from,
+                                size_t length, char quote) {
+-  const char *to_start = to;
++  char *to_start = to;
+   const char *end,
+       *to_end = to_start + (to_length ? to_length - 1 : 2 * length);
+   bool overflow = false;
+@@ -882,11 +886,11 @@ size_t escape_quotes_for_mysql(CHARSET_I
+       from--;
+       continue;
+     }
+-    /*
+-      We don't have the same issue here with a non-multi-byte character being
+-      turned into a multi-byte character by the addition of an escaping
+-      character, because we are only escaping the ' character with itself.
+-     */
++    if (quote == '`' && use_mb_flag &&
++        my_ismb1st(charset_info, static_cast<unsigned char>(*from))) {
++      *to_start = 0;
++      return static_cast<size_t>(-1);
++    }
+     if (*from == quote) {
+       if (to + 2 > to_end) {
+         overflow = true;
+@@ -903,7 +907,8 @@ size_t escape_quotes_for_mysql(CHARSET_I
+     }
+   }
+   *to = 0;
+-  return overflow ? (ulong)~0 : (ulong)(to - to_start);
++  return overflow ? static_cast<size_t>(-1)
++                  : static_cast<size_t>(to - to_start);
+ }
+ 
+ void charset_uninit() {
+diff -Naurp a/router/src/router/src/common/mysql_session.cc b/router/src/router/src/common/mysql_session.cc
+--- a/router/src/router/src/common/mysql_session.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/router/src/router/src/common/mysql_session.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -628,6 +628,10 @@ std::string MySQLSession::quote(const st
+   r[0] = qchar;
+   unsigned long len = mysql_real_escape_string_quote(
+       connection_, &r[1], s.c_str(), s.length(), qchar);
++  if (len == static_cast<unsigned long>(-1)) {
++    throw Error(mysql_error(connection_), mysql_errno(connection_),
++                mysql_error(connection_));
++  }
+   r.resize(len + 2);
+   r[len + 1] = qchar;
+   return r;
+diff -Naurp a/sql/item_geofunc.cc b/sql/item_geofunc.cc
+--- a/sql/item_geofunc.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/sql/item_geofunc.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -4469,7 +4469,7 @@ String *Item_func_spatial_collection::va
+             goto err;
+           break;
+         case Geometry::wkb_polygon: {
+-          uint32 n_points;
++          uint64_t n_points;
+           const char *org_data = data;
+ 
+           if (len < 4) goto err;
+diff -Naurp a/sql/log.cc b/sql/log.cc
+--- a/sql/log.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/sql/log.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -685,7 +685,10 @@ bool File_query_log::write_slow(THD *thd
+                                 ulonglong query_utime, ulonglong lock_utime,
+                                 bool is_command, const char *sql_text,
+                                 size_t sql_text_len) {
+-  char buff[80], *end;
++  // Allow for all three SET fields, their 64-bit values, and the terminator.
++  char buff[sizeof(",last_insert_id=,insert_id=,timestamp=;\n") +
++            3 * MY_INT64_NUM_DECIMAL_DIGITS];
++  char *end;
+   char query_time_buff[22 + 7], lock_time_buff[22 + 7];
+   size_t buff_len;
+   end = buff;
+@@ -817,6 +820,14 @@ bool File_query_log::write_slow(THD *thd
+     }
+   }
+ 
++  DBUG_EXECUTE_IF("slow_log_large_insert_ids", {
++    end = buff;
++    end = my_stpcpy(end, ",last_insert_id=");
++    end = longlong10_to_str(LLONG_MIN, end, -10);
++    end = my_stpcpy(end, ",insert_id=");
++    end = longlong10_to_str(LLONG_MIN, end, -10);
++  });
++
+   /*
+     The timestamp used to only be set when the query had checked the
+     start time. Now the slow log always logs the query start time.
+diff -Naurp a/sql/query_term.cc b/sql/query_term.cc
+--- a/sql/query_term.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/sql/query_term.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -117,6 +117,8 @@ Query_term *Query_term::pushdown_limit_o
+           child_block->order_list = this_block->order_list;
+           child_block->absorb_limit_of(this_block);
+           child_block->m_windows.prepend(&this_block->m_windows);
++          child_block->select_n_having_items +=
++              this_block->select_n_having_items;
+           child_block->select_n_where_fields +=
+               this_block->select_n_where_fields;
+           child_block->n_sum_items += this_block->n_sum_items;
+diff -Naurp a/sql/rpl_async_conn_failover_add_managed_udf.cc b/sql/rpl_async_conn_failover_add_managed_udf.cc
+--- a/sql/rpl_async_conn_failover_add_managed_udf.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/sql/rpl_async_conn_failover_add_managed_udf.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -119,7 +119,8 @@ bool Rpl_async_conn_failover_add_managed
+     return true;
+   }
+ 
+-  if (args->arg_type[1] != STRING_RESULT || args->lengths[1] == 0) {
++  if (args->arg_type[1] != STRING_RESULT || args->args[1] == nullptr ||
++      args->lengths[1] == 0) {
+     my_stpcpy(message, "Wrong arguments: You need to specify managed type.");
+     return true;
+   }
+@@ -131,7 +132,8 @@ bool Rpl_async_conn_failover_add_managed
+     return true;
+   }
+ 
+-  if (args->arg_type[2] != STRING_RESULT || args->lengths[2] == 0) {
++  if (args->arg_type[2] != STRING_RESULT || args->args[2] == nullptr ||
++      args->lengths[2] == 0) {
+     my_stpcpy(message, "Wrong arguments: You need to specify managed name.");
+     return true;
+   }
+diff -Naurp a/sql/rpl_async_conn_failover_delete_managed_udf.cc b/sql/rpl_async_conn_failover_delete_managed_udf.cc
+--- a/sql/rpl_async_conn_failover_delete_managed_udf.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/sql/rpl_async_conn_failover_delete_managed_udf.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -102,7 +102,8 @@ bool Rpl_async_conn_failover_delete_mana
+     return true;
+   }
+ 
+-  if (args->arg_type[1] != STRING_RESULT || args->lengths[1] == 0) {
++  if (args->arg_type[1] != STRING_RESULT || args->args[1] == nullptr ||
++      args->lengths[1] == 0) {
+     my_stpcpy(message, "Wrong arguments: You need to specify managed_name.");
+     return true;
+   }
+diff -Naurp a/sql/rpl_rli_pdb.cc b/sql/rpl_rli_pdb.cc
+--- a/sql/rpl_rli_pdb.cc	2026-10-06 00:43:26.000000000 -0500
++++ b/sql/rpl_rli_pdb.cc	2026-11-16 00:12:26.000000000 -0500
+@@ -529,13 +529,12 @@ bool Slave_worker::read_info(Rpl_info_ha
+       !!from->get_info(&temp_checkpoint_master_log_pos, 0UL) ||
+       !!from->get_info(&temp_checkpoint_seqno, 0UL) ||
+       !!from->get_info(&nbytes, 0UL) ||
++      nbytes > no_bytes_in_map(&group_executed) ||
+       !!from->get_info(buffer, (size_t)nbytes, (uchar *)nullptr) ||
+       /* default is empty string */
+       !!from->get_info(channel, sizeof(channel), ""))
+     return true;
+ 
+-  assert(nbytes <= no_bytes_in_map(&group_executed));
+-
+   internal_id = (uint)temp_internal_id;
+   group_relay_log_pos = temp_group_relay_log_pos;
+   group_master_log_pos = temp_group_master_log_pos;
