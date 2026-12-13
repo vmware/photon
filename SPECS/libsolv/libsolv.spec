@@ -1,7 +1,7 @@
 Summary:        A free package dependency solver
 Name:           libsolv
 Version:        0.7.19
-Release:        8%{?dist}
+Release:        9%{?dist}
 License:        BSD
 URL:            https://github.com/openSUSE/libsolv
 Group:          Development/Tools
@@ -10,6 +10,16 @@ Distribution:   Photon
 
 Source0:        https://github.com/openSUSE/libsolv/archive/%{name}-%{version}.tar.gz
 %define sha512  %{name}=dfcebea314d549a15bf5af19db775ff1b1850bfc6fb147b68fe094e43bf1541fcfe22d2f6c6607a6393e01905a086cea606d0b25da2e3ce376d100c4ef4fee00
+
+Patch0: CVE-2026-9150.patch
+Patch1: CVE-2026-9149.patch
+Patch2: CVE-2026-48863.patch
+
+# Fix a buffer overflow when decompressing solv pages (CVE-2026-48864),
+# RHEL-178982, rejected by upstream,
+# <https://github.com/openSUSE/libsolv/pull/622>
+Patch3: CVE-2026-48864-prep.patch
+Patch4: CVE-2026-48864.patch
 
 Requires:       rpm-libs >= 4.16.1.3
 Requires:       expat-libs
@@ -79,6 +89,8 @@ make %{?_smp_mflags} test
 %{_mandir}/man3/*
 
 %changelog
+* Sun Dec 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 0.7.19-9
+- Security fixes
 * Wed Sep 16 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 0.7.19-8
 - Support zst compression
 * Mon May 05 2025 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 0.7.19-7
