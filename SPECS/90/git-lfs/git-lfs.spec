@@ -1,24 +1,28 @@
 %global build_if %{photon_subrelease} <= 90
 
-%define network_required 1
 %global debug_package %{nil}
-%global gemdir %(IFS=: R=($(gem env gempath)); echo ${R[${#R[@]}-1]})
+
+%global commit_shasum a662a6d
+
 Summary:       Git extension for versioning large files
 Name:          git-lfs
-Version:       3.7.1
-Release:       2.2%{?dist}
-URL:           https://github.com/git-lfs/git-lfs/archive/v%{version}.tar.gz
-Source0:       https://github.com/git-lfs/git-lfs/archive/refs/tags/%{name}-%{version}.tar.gz
-
-Source1: license.txt
-%include %{SOURCE1}
+Version:       3.8.1
+Release:       0.0.1%{?dist}
+URL:           https://github.com/git-lfs/git-lfs
 Group:         System Environment/Programming
 Vendor:        VMware, Inc.
 Distribution:  Photon
-BuildRequires: go
+
+Source0: https://github.com/git-lfs/git-lfs/releases/download/v%{version}/%{name}-vendor-v%{version}.tar.gz
+
+Source1: license.txt
+%include %{SOURCE1}
+
+BuildRequires: go1.26
 BuildRequires: which
 BuildRequires: tar
 BuildRequires: git
+
 Requires:      git
 
 %description
@@ -28,18 +32,25 @@ Git LFS is a command line extension and specification for managing large files w
 %autosetup -p1
 
 %build
-make %{?_smp_mflags}
-export PATH=$PATH:%{gemdir}/bin
+export GO_LDFLAGS="-X 'github.com/%{name}/%{name}/config.Vendor=VMware'"
+export GIT_LFS_SHA=%{commit_shasum}
+export VERSION=%{version}
+export PREFIX=%{version}
+
+%make_build
 
 %install
-rm -rf %{buildroot}
-install -D bin/git-lfs %{buildroot}%{_bindir}/git-lfs
+install -D bin/%{name} %{buildroot}%{_bindir}/%{name}
 
 %post
-git lfs install --system
+# The --skip-repo option prevents failure if / is a Git repository with existing
+# non-git-lfs hooks.
+git lfs install --skip-repo --system
 
 %preun
-git lfs uninstall
+# The --skip-repo option avoids mutating / if it is a Git repository. (Maybe the
+# user wants to replace this package with a different installation.)
+git lfs uninstall --skip-repo --system
 
 %clean
 rm -rf %{buildroot}
@@ -47,9 +58,11 @@ rm -rf %{buildroot}
 %files
 %defattr(-,root,root,-)
 %doc LICENSE.md README.md
-%{_bindir}/git-lfs
+%{_bindir}/%{name}
 
 %changelog
+* Sun Dec 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 3.8.1-0.0.1
+- Upgrade to v3.8.1
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 3.7.1-2.2
 - Bump version as a part of go upgrade
 * Tue May 26 2026 Mukul Sikka <mukul.sikka@broadcom.com> 3.7.1-2.1

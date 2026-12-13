@@ -1,4 +1,5 @@
 sources:
+
 - archive: go1.24.13.linux-amd64.tar.gz
   archive_sha512sum: 3d2f8e12293e5deffadc00238752ebc5cd3e59a534a031b68ae66145954c2a8966a29ddc76ecb8a67de9f7a8c0b8d3d6f25cd36573814616ecf8a30b12018805
   archive_type: upstream
@@ -24,6 +25,7 @@ sources:
         CC-BY-4.0
       short_summary: Go
       supplier: 'Organization: Broadcom, Inc.'
+
 - archive: go1.24.13.linux-arm64.tar.gz
   archive_sha512sum: f676610524998f1f4e5f2f109e7c40e75bccb49b2f4fc9d5c663984a37a0b19dc88f5dc760e907a34377506ed447c862fede4342b4f46dcfd4f5363a4d5bdcc7
   archive_type: upstream
@@ -60,4 +62,57 @@ sources:
       license_concluded: BSD-3-Clause
       license_declared: BSD-3-Clause
       short_summary: Golang zoneinfo-2026e
+      supplier: 'Organization: Broadcom, Inc.'
+
+- archive: go1.26.11.linux-amd64.tar.gz
+  archive_sha512sum: b101edccb0b8091188466b0559daba7f6f143c62dd1b5324363785e4a3cff667544edd0daee157eae12c4f5dbc23558d2ba21314354ceadecc53caf3f7fff113
+  archive_type: upstream
+  name: go
+  version: 1.26.11
+  url: https://go.dev/dl/go1.26.11.linux-amd64.tar.gz
+  repo_url: https://github.com/golang/go
+  commit_id: 26b4433366fce47e480679e0b5a30222b63996e0
+  skip_list: []
+  missing: [zdefaultcc.go, zcgo.go, .gitattributes, bin, pkg, .github, zbootstrap.go, zversion.go, zzipdata.go, .gitignore]
+  spdx:
+    package:
+      detailed_description: 'Go is an open source programming language that makes
+        it easy to build simple, reliable, and efficient software.'
+      home_page: https://golang.org
+      license_concluded: IJG AND OpenSSL-standalone AND MIT-testregex AND BSD-1-Clause
+        AND GPL-2.0-only AND SSLeay-standalone AND MIT AND BSD-3-Clause AND Apache-2.0
+        AND ISC AND BSD-2-Clause AND GPL-1.0-or-later AND MPEG-SSG AND SunPro AND
+        CC-BY-4.0
+      license_declared: IJG AND OpenSSL-standalone AND MIT-testregex AND BSD-1-Clause
+        AND GPL-2.0-only AND SSLeay-standalone AND MIT AND BSD-3-Clause AND Apache-2.0
+        AND ISC AND BSD-2-Clause AND GPL-1.0-or-later AND MPEG-SSG AND SunPro AND
+        CC-BY-4.0
+      short_summary: Go
+      supplier: 'Organization: Broadcom, Inc.'
+
+- archive: go1.26.11.linux-arm64.tar.gz
+  archive_sha512sum: 07f1c1a1374048272aaddb73e4361bf339869210ce9349b0f8ae8f7eadfc4591aecf5f7668a8781201ab6e0c429ed188296764cf79730878fc8165fdc539bbe3
+  archive_type: upstream
+  name: go
+  version: 1.26.11
+  url: https://go.dev/dl/go1.26.11.linux-arm64.tar.gz
+  repo_url: https://github.com/golang/go
+  commit_id: 26b4433366fce47e480679e0b5a30222b63996e0
+  skip_list: []
+  missing: [zdefaultcc.go, zcgo.go, .gitattributes, bin, pkg, .github, zbootstrap.go, zversion.go, zzipdata.go, .gitignore]
+  skip_validation: false
+  spdx:
+    package:
+      detailed_description: 'Go is an open source programming language that makes
+        it easy to build simple, reliable, and efficient software.'
+      home_page: https://golang.org
+      license_concluded: IJG AND OpenSSL-standalone AND MIT-testregex AND BSD-1-Clause
+        AND GPL-2.0-only AND SSLeay-standalone AND MIT AND BSD-3-Clause AND Apache-2.0
+        AND ISC AND BSD-2-Clause AND GPL-1.0-or-later AND MPEG-SSG AND SunPro AND
+        CC-BY-4.0
+      license_declared: IJG AND OpenSSL-standalone AND MIT-testregex AND BSD-1-Clause
+        AND GPL-2.0-only AND SSLeay-standalone AND MIT AND BSD-3-Clause AND Apache-2.0
+        AND ISC AND BSD-2-Clause AND GPL-1.0-or-later AND MPEG-SSG AND SunPro AND
+        CC-BY-4.0
+      short_summary: Go
       supplier: 'Organization: Broadcom, Inc.'

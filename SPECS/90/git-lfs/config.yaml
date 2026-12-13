@@ -1,19 +1,18 @@
 sources:
-- archive: git-lfs-3.7.1.tar.gz
+- archive: git-lfs-vendor-v3.8.1.tar.gz
   archive_type: upstream
-  archive_sha512sum: 043efd5d12c3910bb03d22be5f2bfaf7cb53e767c1417114788c018e30b30a6f15a5fcc6535673342dc062996f64e0618d74ec529aacf52dadab6b8587d83301
-  name: git-lfs-3.7.1
-  version: 3.71.1
-  url: https://github.com/git-lfs/git-lfs/archive/refs/tags/v3.7.1.tar.gz
-  repo_url: https://github.com/git-lfs/git-lfs/
-  commit_id: b84b33847fe6458f36ef521534dc0eac953cb379
+  archive_sha512sum: 798e0a9b04698ad8c7b972de95badee43d4524ef4db72148f88ac904a992d3fc9aeded7157616fca6162164abff121b950b6130575e2e9eae179871755bc99b9
+  name: git-lfs-3.8.1
+  version: 3.8.1
+  url: https://github.com/git-lfs/git-lfs/releases/download/v3.8.1/git-lfs-vendor-v3.8.1.tar.gz
+  repo_url: https://github.com/git-lfs/git-lfs
+  commit_id: a662a6dbfedf706cfa9fc7a5b7bcc7ba2e2c8a65
   skip_list: []
-  missing: []
-  skip_validation: false
+  missing: [vendor]
   spdx:
     package:
-      detailed_description: 'Git LFS is a command line extension and specification for managing large files with Git '
-      home_page: https://github.com/git-lfs/git-lfs/archive/v3.2.0.tar.gz
+      detailed_description: 'Git LFS is a command line extension and specification for managing large files with Git'
+      home_page: https://github.com/git-lfs/git-lfs
       license_concluded: BSD-3-Clause AND MIT
       license_declared: BSD-3-Clause AND MIT
       short_summary: Git extension for versioning large files
