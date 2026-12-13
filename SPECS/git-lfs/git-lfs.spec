@@ -1,28 +1,26 @@
 %global debug_package %{nil}
-%global gemdir %(IFS=: R=($(gem env gempath)); echo ${R[${#R[@]}-1]})
+
+%global commit_shasum a662a6d
 
 Summary:      Git extension for versioning large files
 Name:         git-lfs
-Version:      3.2.0
-Release:      11%{?dist}
+Version:      3.8.1
+Release:      1%{?dist}
 License:      MIT
 URL:          https://github.com/git-lfs/git-lfs/archive/v%{version}.tar.gz
 Group:        System Environment/Programming
 Vendor:       VMware, Inc.
 Distribution: Photon
 
-Source0: %{name}-%{version}.tar.gz
-%define sha512 %{name}=c2ba8cecd5b3519a032f446b0c3043352f37f3c67ff3c2304a38beb176f0ae8efd1deaeb8bd54a35d7dd7dcd988da67249c896dffd83fc293b165a3e6bb02d66
+Source0: https://github.com/git-lfs/git-lfs/releases/download/v%{version}/%{name}-vendor-v%{version}.tar.gz
+%define sha512 %{name}=798e0a9b04698ad8c7b972de95badee43d4524ef4db72148f88ac904a992d3fc9aeded7157616fca6162164abff121b950b6130575e2e9eae179871755bc99b9
 
-BuildRequires: go
+BuildRequires: go1.26
 BuildRequires: which
-BuildRequires: rubygem-ronn
 BuildRequires: tar
 BuildRequires: git
 
 Requires: git
-
-Patch0: CVE-2024-53263.patch
 
 %description
 Git LFS is a command line extension and specification for managing large files with Git
@@ -31,23 +29,25 @@ Git LFS is a command line extension and specification for managing large files w
 %autosetup -p1
 
 %build
-make %{?_smp_mflags}
-export PATH=$PATH:%{gemdir}/bin
-make man %{?_smp_mflags}
+export GO_LDFLAGS="-X 'github.com/git-lfs/git-lfs/config.Vendor=VMware'"
+export GIT_LFS_SHA=%{commit_shasum}
+export VERSION=%{version}
+export PREFIX=%{version}
+
+%make_build
 
 %install
-rm -rf %{buildroot}
 install -D bin/git-lfs %{buildroot}%{_bindir}/git-lfs
-mkdir -p %{buildroot}%{_mandir}/man1
-mkdir -p %{buildroot}%{_mandir}/man5
-install -D man/man1/* %{buildroot}%{_mandir}/man1
-install -D man/man5/* %{buildroot}%{_mandir}/man5
 
 %post
-git lfs install --system
+# The --skip-repo option prevents failure if / is a Git repository with existing
+# non-git-lfs hooks.
+git lfs install --skip-repo --system
 
 %preun
-git lfs uninstall
+# The --skip-repo option avoids mutating / if it is a Git repository. (Maybe the
+# user wants to replace this package with a different installation.)
+git lfs uninstall --skip-repo --system
 
 %clean
 rm -rf %{buildroot}
@@ -56,10 +56,10 @@ rm -rf %{buildroot}
 %defattr(-,root,root,-)
 %doc LICENSE.md README.md
 %{_bindir}/git-lfs
-%{_mandir}/man1/*
-%{_mandir}/man5/*
 
 %changelog
+* Sun Dec 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 3.8.1-1
+- Upgrade to v3.8.1
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 3.2.0-11
 - Bump version as a part of go upgrade
 * Mon Nov 10 2025 Mukul Sikka <mukul.sikka@broadcom.com> 3.2.0-10
