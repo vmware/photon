@@ -1,0 +1,49 @@
+From 872d185a42c327bb4f7c9ba2acfde2d59cc9deed Mon Sep 17 00:00:00 2001
+From: Paulo Alcantara <pc@manguebit.com>
+Date: Mon, 9 Oct 2023 17:37:40 -0300
+Subject: [PATCH 1/4] smb: client: prevent new fids from being removed by
+ laundromat
+
+commit 81ba10959970d15c388bf29866b01b62f387e6a3 upstream
+
+Check if @cfid->time is set in laundromat so we guarantee that only
+fully cached fids will be selected for removal.  While we're at it,
+add missing locks to protect access of @cfid fields in order to avoid
+races with open_cached_dir() and cfids_laundromat_worker(),
+respectively.
+
+Signed-off-by: Paulo Alcantara (SUSE) <pc@manguebit.com>
+Reviewed-by: Shyam Prasad N <sprasad@microsoft.com>
+Signed-off-by: Steve French <stfrench@microsoft.com>
+[ Brennan: Backport to v6.1, skip cfids_laundromat_worker() as
+           it is not present in v6.1 ]
+Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
+[Ankit: Rebased for v6.1.191, which already has the cfid->time
+check and locked time update. Only add cfid_list_lock around
+the has_lease check in open_cached_dir().]
+Signed-off-by: Ankit Jain <ankit-aj.jain@broadcom.com>
+---
+ fs/smb/client/cached_dir.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/fs/smb/client/cached_dir.c b/fs/smb/client/cached_dir.c
+--- a/fs/smb/client/cached_dir.c
++++ b/fs/smb/client/cached_dir.c
+@@ -182,11 +182,14 @@ int open_cached_dir(unsigned int xid, struct cifs_tcon *tcon,
+ 	 * Otherwise, it is either a new entry or laundromat worker removed it
+ 	 * from @cfids->entries.  Caller will put last reference if the latter.
+ 	 */
++	spin_lock(&cfids->cfid_list_lock);
+ 	if (cfid->has_lease && cfid->time) {
++		spin_unlock(&cfids->cfid_list_lock);
+ 		*ret_cfid = cfid;
+ 		kfree(utf16_path);
+ 		return 0;
+ 	}
++	spin_unlock(&cfids->cfid_list_lock);
+
+ 	/*
+ 	 * Skip any prefix paths in @path as lookup_positive_unlocked() ends up
+--
+2.43.7
+
