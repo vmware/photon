@@ -1,0 +1,107 @@
+From c48750aca7d3aa9232627258344c746f29df8141 Mon Sep 17 00:00:00 2001
+From: Tushar Sariya <tushar.97@hotmail.com>
+Date: Sat, 4 Apr 2026 11:58:03 -0230
+Subject: [PATCH] NFSv4.1: Apply session size limits on clone path
+
+[ Upstream commit 8c787b286f39c7584440b97b92f87cbe934c13ff ]
+
+nfs4_clone_server() builds a child nfs_server for same-server
+automounted submounts but never calls nfs4_session_limit_rwsize()
+or nfs4_session_limit_xasize() after nfs_clone_server(). This means
+the child mount can end up with rsize/wsize values that exceed the
+negotiated session channel limits, causing NFS4ERR_REQ_TOO_BIG and
+EIO on servers that enforce tight max_request_size budgets.
+
+Top-level mounts go through nfs4_server_common_setup() which calls
+these limiters after nfs_probe_server(). Apply the same clamping on
+the clone path for consistency.
+
+Fixes: 2b092175f5e3 ("NFS: Fix inheritance of the block sizes when automounting")
+Signed-off-by: Tushar Sariya <tushar.97@hotmail.com>
+Signed-off-by: Trond Myklebust <trond.myklebust@hammerspace.com>
+[Ankit: Backported for v6.1.191, nfs4_clone_server() does not exist
+ in 6.1. Take it from upstream commit f5b3108e6a14 ("NFS: use a hash
+ table for delegation lookup") without the nfs4_delegation_hash_alloc()
+ part, as the delegation hash table is not present in 6.1, and use it
+ as the NFSv4 ->clone_server op so the session limits are applied.]
+Signed-off-by: Ankit Jain <ankit-aj.jain@broadcom.com>
+---
+ fs/nfs/internal.h   |  2 ++
+ fs/nfs/nfs4client.c |  4 ++--
+ fs/nfs/nfs4proc.c   | 18 +++++++++++++++++-
+ 3 files changed, 21 insertions(+), 3 deletions(-)
+
+diff --git a/fs/nfs/internal.h b/fs/nfs/internal.h
+index d010999801a8f..23c05188ad48e 100644
+--- a/fs/nfs/internal.h
++++ b/fs/nfs/internal.h
+@@ -242,6 +242,8 @@ extern struct nfs_client *nfs4_set_ds_client(struct nfs_server *mds_srv,
+ 					     u32 minor_version);
+ extern struct rpc_clnt *nfs4_find_or_create_ds_client(struct nfs_client *,
+ 						struct inode *);
++extern void nfs4_session_limit_rwsize(struct nfs_server *server);
++extern void nfs4_session_limit_xasize(struct nfs_server *server);
+ extern struct nfs_client *nfs3_set_ds_client(struct nfs_server *mds_srv,
+ 			const struct sockaddr_storage *ds_addr, int ds_addrlen,
+ 			int ds_proto, unsigned int ds_timeo,
+diff --git a/fs/nfs/nfs4client.c b/fs/nfs/nfs4client.c
+index fb5b8f2d1dcca..47e8569f6d8b7 100644
+--- a/fs/nfs/nfs4client.c
++++ b/fs/nfs/nfs4client.c
+@@ -1015,7 +1015,7 @@ EXPORT_SYMBOL_GPL(nfs4_set_ds_client);
+  * Limit the mount rsize, wsize and dtsize using negotiated fore
+  * channel attributes.
+  */
+-static void nfs4_session_limit_rwsize(struct nfs_server *server)
++void nfs4_session_limit_rwsize(struct nfs_server *server)
+ {
+ #ifdef CONFIG_NFS_V4_1
+ 	struct nfs4_session *sess;
+@@ -1040,7 +1040,7 @@ static void nfs4_session_limit_rwsize(struct nfs_server *server)
+ /*
+  * Limit xattr sizes using the channel attributes.
+  */
+-static void nfs4_session_limit_xasize(struct nfs_server *server)
++void nfs4_session_limit_xasize(struct nfs_server *server)
+ {
+ #ifdef CONFIG_NFS_V4_2
+ 	struct nfs4_session *sess;
+diff --git a/fs/nfs/nfs4proc.c b/fs/nfs/nfs4proc.c
+index 321c6e86b0b0a..a117e2a70bc64 100644
+--- a/fs/nfs/nfs4proc.c
++++ b/fs/nfs/nfs4proc.c
+@@ -10742,6 +10742,22 @@ static const struct inode_operations nfs4_file_inode_operations = {
+ 	.listxattr	= nfs4_listxattr,
+ };
+ 
++static struct nfs_server *nfs4_clone_server(struct nfs_server *source,
++		struct nfs_fh *fh, struct nfs_fattr *fattr,
++		rpc_authflavor_t flavor)
++{
++	struct nfs_server *server;
++
++	server = nfs_clone_server(source, fh, fattr, flavor);
++	if (IS_ERR(server))
++		return server;
++
++	nfs4_session_limit_rwsize(server);
++	nfs4_session_limit_xasize(server);
++
++	return server;
++}
++
+ const struct nfs_rpc_ops nfs_v4_clientops = {
+ 	.version	= 4,			/* protocol version */
+ 	.dentry_ops	= &nfs4_dentry_operations,
+@@ -10793,7 +10809,7 @@ const struct nfs_rpc_ops nfs_v4_clientops = {
+ 	.init_client	= nfs4_init_client,
+ 	.free_client	= nfs4_free_client,
+ 	.create_server	= nfs4_create_server,
+-	.clone_server	= nfs_clone_server,
++	.clone_server	= nfs4_clone_server,
+ 	.discover_trunking = nfs4_discover_trunking,
+ 	.enable_swap	= nfs4_enable_swap,
+ 	.disable_swap	= nfs4_disable_swap,
+-- 
+2.53.0
+

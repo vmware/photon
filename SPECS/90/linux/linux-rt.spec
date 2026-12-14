@@ -25,7 +25,7 @@
 Summary:        Kernel
 Name:           linux-rt
 Version:        6.1.191
-Release:        5%{?dist}
+Release:        6%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -143,6 +143,9 @@ Patch27: 0001-bs-ntfs3-fix-NULL-folio-dereference-in-ntfs_lock_new_page.patch
 
 # Backward compatibility
 Patch28: 0001-block-Fix-validation-of-ioprio-level.patch
+
+# Fix NFSv4.1 submount rsize/wsize exceeding session limits
+Patch29: 0001-NFSv4.1-Apply-session-size-limits-on-clone-path.patch
 
 # Patches for ptp_vmw
 Patch30: 0001-ptp-ptp_vmw-Implement-PTP-clock-adjustments-ops.patch
@@ -547,6 +550,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_libdir}/libstalld_bpf.so
 
 %changelog
+* Mon Dec 14 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.1.191-6
+- Fix NFSv4.1 submount rsize/wsize exceeding session limits
 * Mon Dec 07 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.1.191-5
 - Fixes CVE-2026-89708
 * Thu Dec 03 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.191-4
