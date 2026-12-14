@@ -6,7 +6,7 @@
 Summary:        Usermode tools for VMware virts
 Name:           open-vm-tools
 Version:        13.0.0
-Release:        5.0.1%{?dist}
+Release:        5.0.2%{?dist}
 URL:            https://github.com/vmware/open-vm-tools
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -30,6 +30,8 @@ Patch2: gosc-change-order-of-args-to-cloud-init-in-Ph4-and-above.patch
 
 # Fix CVE-2025-41244
 Patch3: CVE-2025-41244.patch
+Patch4: CVE-2026-123918.patch
+Patch5: CVE-2026-123917.patch
 
 BuildRequires: glib-devel
 BuildRequires: libxml2-devel
@@ -179,6 +181,8 @@ rm -rf %{buildroot}/*
 %{_datadir}/%{name}/%{gosc_scripts}
 
 %changelog
+* Mon Dec 14 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 13.0.0-5.0.2
+- Fix CVE-2026-123918, CVE-2026-123917
 * Thu May 21 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 13.0.0-5.0.1
 - Bump after moving to SPECS/90
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 13.0.0-5
