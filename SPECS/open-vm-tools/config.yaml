@@ -1,12 +1,12 @@
 sources:
-- archive: open-vm-tools-stable-13.1.0.tar.gz
-  archive_sha512sum: f83780df49df689bbc88142bdecdb9f3a7b5d166f1c75a4e7ebcfc277be146a332c9555c6a22ce4417f15c23206ed0dcab009a8f900c3ceec1b208c44ff549d4
+- archive: open-vm-tools-stable-13.1.10.tar.gz
+  archive_sha512sum: 58f655750e3073ce0a8aaf455b7ac0e83eb1104d7baba0dca13891437bee41128ff9f5f2703cfd09f0bfeff1cc3461bfbf73c5f1edefee7d39b842c4ca65c117
   archive_type: upstream
-  name: open-vm-tools-stable-13.1.0
-  version: 13.1.0
-  url: https://github.com/vmware/open-vm-tools/archive/refs/tags/stable-13.1.0.tar.gz
+  name: open-vm-tools-stable-13.1.10
+  version: 13.1.10
+  url: https://github.com/vmware/open-vm-tools/archive/refs/tags/stable-13.1.10.tar.gz
   repo_url: https://github.com/vmware/open-vm-tools
-  commit_id: 50cede15e10a21ab919f5ad2961ae0a1840a1911
+  commit_id: f2ab6bc022918fd952b5de86c3aa9dfd6c0efa19
   skip_list: []
   missing: []
   spdx:

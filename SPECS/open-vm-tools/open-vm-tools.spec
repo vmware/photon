@@ -5,8 +5,8 @@
 
 Summary:        Usermode tools for VMware virts
 Name:           open-vm-tools
-Version:        13.1.0
-Release:        5%{?dist}
+Version:        13.1.10
+Release:        1%{?dist}
 URL:            https://github.com/vmware/open-vm-tools
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -270,6 +270,8 @@ rm -rf %{buildroot}/*
 %{_bindir}/vmtoolsd
 
 %changelog
+* Mon Dec 14 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 13.1.10-1
+- Upgrade to v13.1.10
 * Thu Nov 19 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 13.1.0-5
 - Revert: net-tools removal
 * Wed Nov 04 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 13.1.0-4
