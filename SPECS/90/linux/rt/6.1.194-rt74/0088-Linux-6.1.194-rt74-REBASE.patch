@@ -1,0 +1,20 @@
+From 776fdc194ccbf27aaacff2d98aa45db60c3f0873 Mon Sep 17 00:00:00 2001
+From: Clark Williams <clrkwllms@kernel.org>
+Date: Fri, 11 Dec 2026 08:29:46 -0600
+Subject: [PATCH 88/88] Linux 6.1.194-rt74 REBASE
+
+Signed-off-by: Clark Williams <clrkwllms@kernel.org>
+---
+ localversion-rt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/localversion-rt b/localversion-rt
+index f36b5d418dd8..7d028f4a9e56 100644
+--- a/localversion-rt
++++ b/localversion-rt
+@@ -1 +1 @@
+--rt70
++-rt74
+-- 
+2.56.1
+

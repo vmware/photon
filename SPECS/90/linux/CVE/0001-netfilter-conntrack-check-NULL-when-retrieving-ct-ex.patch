@@ -35,12 +35,16 @@ Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
 rework, so the evict_oldest_expect() hunk is omitted as it already takes
 master_help in 6.1.]
 Signed-off-by: Ankit Jain <ankit-aj.jain@broadcom.com>
+[Ajay: Rebased onto v6.1.195, which already has nf_ct_expect_related_pair()
+(28bb99e4a0b7) without this patch; also pass master_help to
+__nf_ct_expect_check() and nf_ct_expect_insert() there, as upstream does.]
+Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
 ---
  include/net/netfilter/nf_conntrack_helper.h |  2 +
  net/ipv4/netfilter/nf_nat_h323.c            | 12 ++++++
  net/ipv4/netfilter/nf_nat_pptp.c            | 14 +++++--
  net/netfilter/nf_conntrack_broadcast.c      |  3 ++
- net/netfilter/nf_conntrack_expect.c         | 26 ++++++++--------
+ net/netfilter/nf_conntrack_expect.c         | 32 ++++++++--------
  net/netfilter/nf_conntrack_ftp.c            |  6 +++
  net/netfilter/nf_conntrack_h323_main.c      | 18 +++++++++
  net/netfilter/nf_conntrack_pptp.c           | 12 ++++++
@@ -50,13 +54,13 @@ Signed-off-by: Ankit Jain <ankit-aj.jain@broadcom.com>
  net/netfilter/nf_conntrack_sip.c            | 41 ++++++++++++++++++++-
  net/netfilter/nf_nat_sip.c                  | 12 ++++++
  net/netfilter/nfnetlink_cthelper.c          |  6 +++
- 14 files changed, 155 insertions(+), 23 deletions(-)
+ 14 files changed, 158 insertions(+), 26 deletions(-)
 
 diff --git a/include/net/netfilter/nf_conntrack_helper.h b/include/net/netfilter/nf_conntrack_helper.h
-index 243503943..70fa6052d 100644
+index 934002973..48d4c57d6 100644
 --- a/include/net/netfilter/nf_conntrack_helper.h
 +++ b/include/net/netfilter/nf_conntrack_helper.h
-@@ -127,6 +127,8 @@ static inline void *nfct_help_data(const struct nf_conn *ct)
+@@ -128,6 +128,8 @@ static inline void *nfct_help_data(const struct nf_conn *ct)
  	struct nf_conn_help *help;
  
  	help = nf_ct_ext_find(ct, NF_CT_EXT_HELPER);
@@ -66,7 +70,7 @@ index 243503943..70fa6052d 100644
  	return (void *)help->data;
  }
 diff --git a/net/ipv4/netfilter/nf_nat_h323.c b/net/ipv4/netfilter/nf_nat_h323.c
-index 10e1b0837..183e8a3ff 100644
+index d55994fcc..6bcd67347 100644
 --- a/net/ipv4/netfilter/nf_nat_h323.c
 +++ b/net/ipv4/netfilter/nf_nat_h323.c
 @@ -100,6 +100,9 @@ static int set_sig_addr(struct sk_buff *skb, struct nf_conn *ct,
@@ -79,7 +83,7 @@ index 10e1b0837..183e8a3ff 100644
  	for (i = 0; i < count; i++) {
  		if (get_h225_addr(ct, *data, &taddr[i], &addr, &port)) {
  			if (addr.ip == ct->tuplehash[dir].tuple.src.u3.ip &&
-@@ -184,6 +187,9 @@ static int nat_rtp_rtcp(struct sk_buff *skb, struct nf_conn *ct,
+@@ -185,6 +188,9 @@ static int nat_rtp_rtcp(struct sk_buff *skb, struct nf_conn *ct,
  	int i;
  	u_int16_t nated_port;
  
@@ -89,7 +93,7 @@ index 10e1b0837..183e8a3ff 100644
  	/* Set expectations for NAT */
  	rtp_exp->saved_proto.udp.port = rtp_exp->tuple.dst.u.udp.port;
  	rtp_exp->expectfn = nf_nat_follow_master;
-@@ -325,6 +331,9 @@ static int nat_h245(struct sk_buff *skb, struct nf_conn *ct,
+@@ -317,6 +323,9 @@ static int nat_h245(struct sk_buff *skb, struct nf_conn *ct,
  	int dir = CTINFO2DIR(ctinfo);
  	u_int16_t nated_port = ntohs(port);
  
@@ -99,7 +103,7 @@ index 10e1b0837..183e8a3ff 100644
  	/* Set expectations for NAT */
  	exp->saved_proto.tcp.port = exp->tuple.dst.u.tcp.port;
  	exp->expectfn = nf_nat_follow_master;
-@@ -404,6 +413,9 @@ static int nat_q931(struct sk_buff *skb, struct nf_conn *ct,
+@@ -396,6 +405,9 @@ static int nat_q931(struct sk_buff *skb, struct nf_conn *ct,
  	u_int16_t nated_port = ntohs(port);
  	union nf_inet_addr addr;
  
@@ -182,7 +186,7 @@ index ef8a7ca8c..6b77d67b5 100644
  	if (skb->sk == NULL || !net_eq(nf_ct_net(ct), sock_net(skb->sk)))
  		goto out;
 diff --git a/net/netfilter/nf_conntrack_expect.c b/net/netfilter/nf_conntrack_expect.c
-index a0b9cb8b00a9..37d709b011ca 100644
+index c48ba311e..500c74706 100644
 --- a/net/netfilter/nf_conntrack_expect.c
 +++ b/net/netfilter/nf_conntrack_expect.c
 @@ -70,7 +70,6 @@ void nf_ct_unlink_expect_report(struct nf_conntrack_expect *exp,
@@ -216,7 +220,7 @@ index a0b9cb8b00a9..37d709b011ca 100644
  	struct nf_conntrack_helper *helper;
  	struct net *net = nf_ct_exp_net(exp);
  	unsigned int h = nf_ct_expect_dst_hash(net, &exp->tuple);
-@@ -457,13 +457,12 @@ static void evict_oldest_expect(struct nf_conn_help *master_help,
+@@ -456,13 +456,12 @@ static void evict_oldest_expect(struct nf_conn_help *master_help,
  }
  
  static inline int __nf_ct_expect_check(struct nf_conntrack_expect *expect,
@@ -231,7 +235,7 @@ index a0b9cb8b00a9..37d709b011ca 100644
  	struct nf_conntrack_helper *helper;
  	struct net *net = nf_ct_exp_net(expect);
  	struct hlist_node *next;
-@@ -472,10 +471,6 @@ static inline int __nf_ct_expect_check(struct nf_conntrack_expect *expect,
+@@ -471,10 +470,6 @@ static inline int __nf_ct_expect_check(struct nf_conntrack_expect *expect,
  
  	lockdep_nfct_expect_lock_held();
  
@@ -242,7 +246,7 @@ index a0b9cb8b00a9..37d709b011ca 100644
  	h = nf_ct_expect_dst_hash(net, &expect->tuple);
  	hlist_for_each_entry_safe(i, next, &nf_ct_expect_hash[h], hnode) {
  		if (nf_ct_exp_is_expired(i)) {
-@@ -517,14 +512,21 @@ static inline int __nf_ct_expect_check(struct nf_conntrack_expect *expect,
+@@ -516,15 +511,22 @@ static inline int __nf_ct_expect_check(struct nf_conntrack_expect *expect,
  int nf_ct_expect_related_report(struct nf_conntrack_expect *expect,
  				u32 portid, int report, unsigned int flags)
  {
@@ -261,11 +265,31 @@ index a0b9cb8b00a9..37d709b011ca 100644
  	if (ret < 0)
  		goto out;
  
+-	nfct_help(expect->master)->expecting[expect->class]++;
 -	nf_ct_expect_insert(expect);
++	master_help->expecting[expect->class]++;
 +	nf_ct_expect_insert(expect, master_help);
  
  	nf_ct_expect_event_report(IPEXP_NEW, expect, portid, report);
  	spin_unlock_bh(&nf_conntrack_expect_lock);
+@@ -550,7 +552,7 @@ int nf_ct_expect_related_pair(struct nf_conntrack_expect *expect[],
+ 	}
+ 
+ 	for (i = 0; i < 2; i++) {
+-		ret = __nf_ct_expect_check(expect[i], flags);
++		ret = __nf_ct_expect_check(expect[i], master_help, flags);
+ 		if (ret < 0) {
+ 			if (i == 1)
+ 				master_help->expecting[expect[0]->class]--;
+@@ -560,7 +562,7 @@ int nf_ct_expect_related_pair(struct nf_conntrack_expect *expect[],
+ 	}
+ 
+ 	for (i = 0; i < 2; i++) {
+-		nf_ct_expect_insert(expect[i]);
++		nf_ct_expect_insert(expect[i], master_help);
+ 		nf_ct_expect_event_report(IPEXP_NEW, expect[i], 0, 0);
+ 	}
+ out:
 diff --git a/net/netfilter/nf_conntrack_ftp.c b/net/netfilter/nf_conntrack_ftp.c
 index 617f744a2..02ede9be4 100644
 --- a/net/netfilter/nf_conntrack_ftp.c
@@ -291,7 +315,7 @@ index 617f744a2..02ede9be4 100644
  	 * sequence tracking. Otherwise, the first FTP command after the
  	 * failover breaks.
 diff --git a/net/netfilter/nf_conntrack_h323_main.c b/net/netfilter/nf_conntrack_h323_main.c
-index c42547284..2e8595f2a 100644
+index cf1c911a0..1f9792680 100644
 --- a/net/netfilter/nf_conntrack_h323_main.c
 +++ b/net/netfilter/nf_conntrack_h323_main.c
 @@ -75,6 +75,9 @@ static int get_tpkt_data(struct sk_buff *skb, unsigned int protoff,
@@ -437,7 +461,7 @@ index 13dc421fc..9cf4a22ec 100644
  	if (ctinfo != IP_CT_ESTABLISHED &&
  	    ctinfo != IP_CT_ESTABLISHED_REPLY)
 diff --git a/net/netfilter/nf_conntrack_seqadj.c b/net/netfilter/nf_conntrack_seqadj.c
-index b7e99f34d..220216a4e 100644
+index 8dba6a0d5..cc6a9037d 100644
 --- a/net/netfilter/nf_conntrack_seqadj.c
 +++ b/net/netfilter/nf_conntrack_seqadj.c
 @@ -18,9 +18,12 @@ int nf_ct_seqadj_init(struct nf_conn *ct, enum ip_conntrack_info ctinfo,
@@ -455,7 +479,7 @@ index b7e99f34d..220216a4e 100644
  	this_way = &seqadj->seq[dir];
  	this_way->offset_before	 = off;
  	this_way->offset_after	 = off;
-@@ -39,10 +42,8 @@ int nf_ct_seqadj_set(struct nf_conn *ct, enum ip_conntrack_info ctinfo,
+@@ -56,10 +59,8 @@ int nf_ct_seqadj_set(struct nf_conn *ct, enum ip_conntrack_info ctinfo,
  	if (off == 0)
  		return 0;
  
@@ -467,7 +491,7 @@ index b7e99f34d..220216a4e 100644
  
  	set_bit(IPS_SEQ_ADJUST_BIT, &ct->status);
  
-@@ -125,6 +126,9 @@ static unsigned int nf_ct_sack_adjust(struct sk_buff *skb,
+@@ -142,6 +143,9 @@ static unsigned int nf_ct_sack_adjust(struct sk_buff *skb,
  	struct nf_conn_seqadj *seqadj = nfct_seqadj(ct);
  	unsigned int dir, optoff, optend;
  
@@ -477,7 +501,7 @@ index b7e99f34d..220216a4e 100644
  	optoff = protoff + sizeof(struct tcphdr);
  	optend = protoff + tcph->doff * 4;
  
-@@ -175,6 +179,9 @@ int nf_ct_seq_adjust(struct sk_buff *skb,
+@@ -192,6 +196,9 @@ int nf_ct_seq_adjust(struct sk_buff *skb,
  	struct nf_ct_seqadj *this_way, *other_way;
  	int res = 1;
  
@@ -488,7 +512,7 @@ index b7e99f34d..220216a4e 100644
  	other_way = &seqadj->seq[!dir];
  
 diff --git a/net/netfilter/nf_conntrack_sip.c b/net/netfilter/nf_conntrack_sip.c
-index 2b5f80743..eeecb71e0 100644
+index 7b6c7023c..f65f5dfcf 100644
 --- a/net/netfilter/nf_conntrack_sip.c
 +++ b/net/netfilter/nf_conntrack_sip.c
 @@ -887,6 +887,9 @@ static int refresh_signalling_expectation(struct nf_conn *ct,
@@ -501,7 +525,7 @@ index 2b5f80743..eeecb71e0 100644
  	spin_lock_bh(&nf_conntrack_expect_lock);
  	hlist_for_each_entry_safe(exp, next, &help->expectations, lnode) {
  		if (exp->class != SIP_EXPECT_SIGNALLING ||
-@@ -910,6 +913,9 @@ static void flush_expectations(struct nf_conn *ct, bool media)
+@@ -909,6 +912,9 @@ static void flush_expectations(struct nf_conn *ct, bool media)
  	struct nf_conntrack_expect *exp;
  	struct hlist_node *next;
  
@@ -511,7 +535,7 @@ index 2b5f80743..eeecb71e0 100644
  	spin_lock_bh(&nf_conntrack_expect_lock);
  	hlist_for_each_entry_safe(exp, next, &help->expectations, lnode) {
  		if ((exp->class != SIP_EXPECT_SIGNALLING) ^ media)
-@@ -940,6 +946,11 @@ static int set_expected_rtp_rtcp(struct sk_buff *skb, unsigned int protoff,
+@@ -938,6 +944,11 @@ static int set_expected_rtp_rtcp(struct sk_buff *skb, unsigned int protoff,
  	u_int16_t base_port;
  	__be16 rtp_port, rtcp_port;
  	const struct nf_nat_sip_hooks *hooks;
@@ -523,7 +547,7 @@ index 2b5f80743..eeecb71e0 100644
  
  	saddr = NULL;
  	if (sip_direct_media) {
-@@ -1005,7 +1016,7 @@ static int set_expected_rtp_rtcp(struct sk_buff *skb, unsigned int protoff,
+@@ -1003,7 +1014,7 @@ static int set_expected_rtp_rtcp(struct sk_buff *skb, unsigned int protoff,
  		exp = __nf_ct_expect_find(net, nf_ct_zone(ct), &tuple);
  
  		if (!exp || exp->master == ct ||
@@ -532,7 +556,7 @@ index 2b5f80743..eeecb71e0 100644
  		    exp->class != class)
  			break;
  #if IS_ENABLED(CONFIG_NF_NAT)
-@@ -1230,6 +1241,9 @@ static int process_invite_response(struct sk_buff *skb, unsigned int protoff,
+@@ -1228,6 +1239,9 @@ static int process_invite_response(struct sk_buff *skb, unsigned int protoff,
  	struct nf_conn *ct = nf_ct_get(skb, &ctinfo);
  	struct nf_ct_sip_master *ct_sip_info = nfct_help_data(ct);
  
@@ -542,7 +566,7 @@ index 2b5f80743..eeecb71e0 100644
  	if ((code >= 100 && code <= 199) ||
  	    (code >= 200 && code <= 299))
  		return process_sdp(skb, protoff, dataoff, dptr, datalen, cseq);
-@@ -1247,6 +1261,9 @@ static int process_update_response(struct sk_buff *skb, unsigned int protoff,
+@@ -1245,6 +1259,9 @@ static int process_update_response(struct sk_buff *skb, unsigned int protoff,
  	struct nf_conn *ct = nf_ct_get(skb, &ctinfo);
  	struct nf_ct_sip_master *ct_sip_info = nfct_help_data(ct);
  
@@ -552,7 +576,7 @@ index 2b5f80743..eeecb71e0 100644
  	if ((code >= 100 && code <= 199) ||
  	    (code >= 200 && code <= 299))
  		return process_sdp(skb, protoff, dataoff, dptr, datalen, cseq);
-@@ -1264,6 +1281,9 @@ static int process_prack_response(struct sk_buff *skb, unsigned int protoff,
+@@ -1262,6 +1279,9 @@ static int process_prack_response(struct sk_buff *skb, unsigned int protoff,
  	struct nf_conn *ct = nf_ct_get(skb, &ctinfo);
  	struct nf_ct_sip_master *ct_sip_info = nfct_help_data(ct);
  
@@ -562,7 +586,7 @@ index 2b5f80743..eeecb71e0 100644
  	if ((code >= 100 && code <= 199) ||
  	    (code >= 200 && code <= 299))
  		return process_sdp(skb, protoff, dataoff, dptr, datalen, cseq);
-@@ -1282,6 +1302,9 @@ static int process_invite_request(struct sk_buff *skb, unsigned int protoff,
+@@ -1280,6 +1300,9 @@ static int process_invite_request(struct sk_buff *skb, unsigned int protoff,
  	struct nf_ct_sip_master *ct_sip_info = nfct_help_data(ct);
  	unsigned int ret;
  
@@ -572,7 +596,7 @@ index 2b5f80743..eeecb71e0 100644
  	flush_expectations(ct, true);
  	ret = process_sdp(skb, protoff, dataoff, dptr, datalen, cseq);
  	if (ret == NF_ACCEPT)
-@@ -1319,11 +1342,15 @@ static int process_register_request(struct sk_buff *skb, unsigned int protoff,
+@@ -1317,11 +1340,15 @@ static int process_register_request(struct sk_buff *skb, unsigned int protoff,
  	union nf_inet_addr *saddr, daddr;
  	const struct nf_nat_sip_hooks *hooks;
  	struct nf_conntrack_helper *helper;
@@ -588,7 +612,7 @@ index 2b5f80743..eeecb71e0 100644
  	/* Expected connections can not register again. */
  	if (ct->status & IPS_EXPECTED)
  		return NF_ACCEPT;
-@@ -1369,7 +1396,11 @@ static int process_register_request(struct sk_buff *skb, unsigned int protoff,
+@@ -1367,7 +1394,11 @@ static int process_register_request(struct sk_buff *skb, unsigned int protoff,
  		goto store_cseq;
  	}
  
@@ -601,7 +625,7 @@ index 2b5f80743..eeecb71e0 100644
  	if (!helper)
  		return NF_DROP;
  
-@@ -1424,6 +1455,9 @@ static int process_register_response(struct sk_buff *skb, unsigned int protoff,
+@@ -1421,6 +1452,9 @@ static int process_register_response(struct sk_buff *skb, unsigned int protoff,
  	unsigned int expires = 0;
  	int in_contact = 0, ret;
  
@@ -611,7 +635,7 @@ index 2b5f80743..eeecb71e0 100644
  	/* According to RFC 3261, "UAs MUST NOT send a new registration until
  	 * they have received a final response from the registrar for the
  	 * previous one or the previous REGISTER request has timed out".
-@@ -1553,6 +1587,9 @@ static int process_sip_request(struct sk_buff *skb, unsigned int protoff,
+@@ -1550,6 +1584,9 @@ static int process_sip_request(struct sk_buff *skb, unsigned int protoff,
  	union nf_inet_addr addr;
  	__be16 port;
  
@@ -622,7 +646,7 @@ index 2b5f80743..eeecb71e0 100644
  	 * listen for the response on port 5060.  If we are the local
  	 * router for one of these phones, save the port number from the
 diff --git a/net/netfilter/nf_nat_sip.c b/net/netfilter/nf_nat_sip.c
-index 6b00c8108..9c4f6a339 100644
+index 115d955bf..8c412bcf6 100644
 --- a/net/netfilter/nf_nat_sip.c
 +++ b/net/netfilter/nf_nat_sip.c
 @@ -106,6 +106,9 @@ static int map_addr(struct sk_buff *skb, unsigned int protoff,

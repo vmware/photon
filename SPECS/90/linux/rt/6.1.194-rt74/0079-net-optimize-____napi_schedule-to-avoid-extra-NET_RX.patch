@@ -1,0 +1,80 @@
+From c5c3c5af933cfc451fb05d9dee538f027283c8b1 Mon Sep 17 00:00:00 2001
+From: Eric Dumazet <edumazet@google.com>
+Date: Sat, 24 Oct 2026 21:30:30 +0800
+Subject: [PATCH 79/88] net: optimize ____napi_schedule() to avoid extra
+ NET_RX_SOFTIRQ
+
+commit 8b43fd3d1d7d88293eb15e92090826e6b7cc13e4 upstream.
+
+____napi_schedule() adds a napi into current cpu softnet_data poll_list,
+then raises NET_RX_SOFTIRQ to make sure net_rx_action() will process it.
+
+Idea of this patch is to not raise NET_RX_SOFTIRQ when being called indirectly
+from net_rx_action(), because we can process poll_list from this point,
+without going to full softirq loop.
+
+This needs a change in net_rx_action() to make sure we restart
+its main loop if sd->poll_list was updated without NET_RX_SOFTIRQ
+being raised.
+
+Signed-off-by: Eric Dumazet <edumazet@google.com>
+Cc: Jason Xing <kernelxing@tencent.com>
+Reviewed-by: Jason Xing <kerneljasonxing@gmail.com>
+Tested-by: Jason Xing <kerneljasonxing@gmail.com>
+Signed-off-by: Paolo Abeni <pabeni@redhat.com>
+Signed-off-by: Wen Yang <wen.yang@linux.dev>
+Signed-off-by: Clark Williams <clrkwllms@kernel.org>
+---
+ net/core/dev.c | 22 ++++++++++++++++++----
+ 1 file changed, 18 insertions(+), 4 deletions(-)
+
+diff --git a/net/core/dev.c b/net/core/dev.c
+index 9f049261ec03..3129efe80111 100644
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+@@ -4539,7 +4539,11 @@ static inline void ____napi_schedule(struct softnet_data *sd,
+ 	}
+ 
+ 	list_add_tail(&napi->poll_list, &sd->poll_list);
+-	raise_softirq_irqoff(NET_RX_SOFTIRQ);
++	/* If not called from net_rx_action()
++	 * we have to raise NET_RX_SOFTIRQ.
++	 */
++	if (!sd->in_net_rx_action)
++		raise_softirq_irqoff(NET_RX_SOFTIRQ);
+ }
+ 
+ #ifdef CONFIG_RPS
+@@ -6850,6 +6854,7 @@ static __latent_entropy void net_rx_action(struct softirq_action *h)
+ 	LIST_HEAD(list);
+ 	LIST_HEAD(repoll);
+ 
++start:
+ 	sd->in_net_rx_action = true;
+ 	local_irq_disable();
+ 	list_splice_init(&sd->poll_list, &list);
+@@ -6861,9 +6866,18 @@ static __latent_entropy void net_rx_action(struct softirq_action *h)
+ 		skb_defer_free_flush(sd);
+ 
+ 		if (list_empty(&list)) {
+-			sd->in_net_rx_action = false;
+-			if (!sd_has_rps_ipi_waiting(sd) && list_empty(&repoll))
+-				goto end;
++			if (list_empty(&repoll)) {
++				sd->in_net_rx_action = false;
++				barrier();
++				/* We need to check if ____napi_schedule()
++				 * had refilled poll_list while
++				 * sd->in_net_rx_action was true.
++				 */
++				if (!list_empty(&sd->poll_list))
++					goto start;
++				if (!sd_has_rps_ipi_waiting(sd))
++					goto end;
++			}
+ 			break;
+ 		}
+ 
+-- 
+2.56.1
+

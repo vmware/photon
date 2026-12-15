@@ -47,7 +47,7 @@ Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
  5 files changed, 163 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/base/bus.c b/drivers/base/bus.c
-index 941532ddfdc6..971fdf473425 100644
+index 112e172eee1f..d22844c66e25 100644
 --- a/drivers/base/bus.c
 +++ b/drivers/base/bus.c
 @@ -432,6 +432,36 @@ int bus_for_each_drv(struct bus_type *bus, struct device_driver *start,
@@ -116,7 +116,7 @@ index 941532ddfdc6..971fdf473425 100644
  out_groups:
  	device_remove_groups(dev, bus->dev_groups);
  out_put:
-@@ -522,6 +562,8 @@ void bus_remove_device(struct device *dev)
+@@ -536,6 +576,8 @@ void bus_remove_device(struct device *dev)
  	sysfs_remove_link(&dev->kobj, "subsystem");
  	sysfs_remove_link(&dev->bus->p->devices_kset->kobj,
  			  dev_name(dev));
@@ -126,10 +126,10 @@ index 941532ddfdc6..971fdf473425 100644
  	if (klist_node_attached(&dev->p->knode_bus))
  		klist_del(&dev->p->knode_bus);
 diff --git a/drivers/base/core.c b/drivers/base/core.c
-index d985c4b87de5..8efdf5377ca8 100644
+index 32cb9ab16695..7012b9bf1f24 100644
 --- a/drivers/base/core.c
 +++ b/drivers/base/core.c
-@@ -2498,6 +2498,7 @@ static void device_release(struct kobject *kobj)
+@@ -2508,6 +2508,7 @@ static void device_release(struct kobject *kobj)
  	devres_release_all(dev);
 
  	kfree(dev->dma_range_map);
@@ -137,7 +137,7 @@ index d985c4b87de5..8efdf5377ca8 100644
 
  	if (dev->release)
  		dev->release(dev);
-@@ -3159,6 +3160,7 @@ void device_initialize(struct device *dev)
+@@ -3171,6 +3172,7 @@ void device_initialize(struct device *dev)
  	kobject_init(&dev->kobj, &device_ktype);
  	INIT_LIST_HEAD(&dev->dma_pools);
  	mutex_init(&dev->mutex);
@@ -146,7 +146,7 @@ index d985c4b87de5..8efdf5377ca8 100644
  	spin_lock_init(&dev->devres_lock);
  	INIT_LIST_HEAD(&dev->devres_head);
 diff --git a/drivers/base/dd.c b/drivers/base/dd.c
-index dbbe2cebb891..94fbdf00093c 100644
+index e2160830de81..a89bb8f9301a 100644
 --- a/drivers/base/dd.c
 +++ b/drivers/base/dd.c
 @@ -376,6 +376,66 @@ static void __exit deferred_probe_exit(void)
@@ -217,10 +217,10 @@ index dbbe2cebb891..94fbdf00093c 100644
   * device_is_bound() - Check if device is bound to a driver
   * @dev: device to check
 diff --git a/include/linux/device.h b/include/linux/device.h
-index cc84521795b1..96e34365c671 100644
+index 70fbcc437360..c8572588e1e4 100644
 --- a/include/linux/device.h
 +++ b/include/linux/device.h
-@@ -482,6 +482,8 @@ struct device_physical_location {
+@@ -622,6 +622,8 @@ enum struct_device_flags {
   * 		on.  This shrinks the "Board Support Packages" (BSPs) and
   * 		minimizes board-specific #ifdefs in drivers.
   * @driver_data: Private pointer for driver specific info.
@@ -229,7 +229,7 @@ index cc84521795b1..96e34365c671 100644
   * @links:	Links to suppliers and consumers of this device.
   * @power:	For device power management.
   *		See Documentation/driver-api/pm/devices.rst for details.
-@@ -570,6 +572,10 @@ struct device {
+@@ -711,6 +713,10 @@ struct device {
  					   core doesn't touch it */
  	void		*driver_data;	/* Driver data, set and get with
  					   dev_set_drvdata/dev_get_drvdata */
@@ -240,7 +240,7 @@ index cc84521795b1..96e34365c671 100644
  	struct mutex		mutex;	/* mutex to synchronize calls to
  					 * its driver.
  					 */
-@@ -687,6 +693,54 @@ static inline struct device *kobj_to_dev(struct kobject *kobj)
+@@ -856,6 +862,54 @@ static inline struct device *kobj_to_dev(struct kobject *kobj)
  	return container_of(kobj, struct device, kobj);
  }
 
@@ -296,7 +296,7 @@ index cc84521795b1..96e34365c671 100644
   * device_iommu_mapped - Returns true when the device DMA is translated
   *			 by an IOMMU
 diff --git a/include/linux/device/bus.h b/include/linux/device/bus.h
-index d8b29ccd07e5..7a9e4aecbe65 100644
+index 05667a8e340a..6725d4a9009b 100644
 --- a/include/linux/device/bus.h
 +++ b/include/linux/device/bus.h
 @@ -69,6 +69,9 @@ struct fwnode_handle;
@@ -306,17 +306,14 @@ index d8b29ccd07e5..7a9e4aecbe65 100644
 + * @driver_override:	Set to true if this bus supports the driver_override
 + *			mechanism, which allows userspace to force a specific
 + *			driver to bind to a device via a sysfs attribute.
-  * @need_parent_lock:	When probing or removing a device on this bus, the
-  *			device core should lock the device's parent.
   *
-@@ -114,6 +117,7 @@ struct bus_type {
+  * A bus is a channel between the processor and one or more devices. For the
+  * purposes of the device model, all devices are connected via a bus, even if
+@@ -112,6 +115,7 @@ struct bus_type {
  	struct subsys_private *p;
  	struct lock_class_key lock_key;
 
 +	bool driver_override;
- 	bool need_parent_lock;
  };
 
---
-2.53.0
-
+ extern int __must_check bus_register(struct bus_type *bus);

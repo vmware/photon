@@ -25,13 +25,13 @@ Signed-off-by: Srish Srinivasan <ssrish@vmware.com>
  6 files changed, 91 insertions(+), 6 deletions(-)
 
 diff --git a/include/linux/skbuff.h b/include/linux/skbuff.h
-index 9dee4f213..bed2c8101 100644
+index 44d0b546b..e3afa1590 100644
 --- a/include/linux/skbuff.h
 +++ b/include/linux/skbuff.h
-@@ -976,6 +976,7 @@ struct sk_buff {
+@@ -971,6 +971,7 @@ struct sk_buff {
+ 
  	__u8			ipvs_property:1;
  	__u8			inner_protocol_type:1;
- 	__u8			remcsum_offload:1;
 +	__u8            vlan_clear_needed:1;
  #ifdef CONFIG_NET_SWITCHDEV
  	__u8			offload_fwd_mark:1;
@@ -63,7 +63,7 @@ index a6ac2463f..df634f166 100644
  /* This structure defines each of the firewall rules.  Consists of 3
     parts which are 1) general ARP header stuff 2) match specific
 diff --git a/net/bridge/br_forward.c b/net/bridge/br_forward.c
-index 4e3394a7d..f7fcc3ff1 100644
+index 9a6a6c1c4..2c987579b 100644
 --- a/net/bridge/br_forward.c
 +++ b/net/bridge/br_forward.c
 @@ -17,6 +17,12 @@
@@ -90,10 +90,10 @@ index 4e3394a7d..f7fcc3ff1 100644
  	if (!is_skb_forwardable(skb->dev, skb))
  		goto drop;
 diff --git a/net/bridge/br_private.h b/net/bridge/br_private.h
-index 8cec33ed7..bdf9feb03 100644
+index 483e273c6..8743c2361 100644
 --- a/net/bridge/br_private.h
 +++ b/net/bridge/br_private.h
-@@ -1549,6 +1549,14 @@ static inline u16 br_vlan_flags(const struct net_bridge_vlan *v, u16 pvid)
+@@ -1552,6 +1552,14 @@ static inline u16 br_vlan_flags(const struct net_bridge_vlan *v, u16 pvid)
  {
  	return v->vid == pvid ? v->flags | BRIDGE_VLAN_INFO_PVID : v->flags;
  }
@@ -108,7 +108,7 @@ index 8cec33ed7..bdf9feb03 100644
  #else
  static inline bool br_allowed_ingress(const struct net_bridge *br,
  				      struct net_bridge_vlan_group *vg,
-@@ -1644,6 +1652,10 @@ static inline u16 br_get_pvid(const struct net_bridge_vlan_group *vg)
+@@ -1647,6 +1655,10 @@ static inline u16 br_get_pvid(const struct net_bridge_vlan_group *vg)
  	return 0;
  }
  
@@ -120,7 +120,7 @@ index 8cec33ed7..bdf9feb03 100644
  					unsigned long val,
  					struct netlink_ext_ack *extack)
 diff --git a/net/bridge/br_vlan.c b/net/bridge/br_vlan.c
-index 9ffd40b82..b82b7a4a4 100644
+index ac15a5fe2..e12c04074 100644
 --- a/net/bridge/br_vlan.c
 +++ b/net/bridge/br_vlan.c
 @@ -8,6 +8,12 @@
@@ -153,7 +153,7 @@ index 9ffd40b82..b82b7a4a4 100644
  	if (p && (p->flags & BR_VLAN_TUNNEL) &&
  	    br_handle_egress_vlan_tunnel(skb, v)) {
 diff --git a/net/ipv4/netfilter/arp_tables.c b/net/ipv4/netfilter/arp_tables.c
-index 2407066b0..5d7990ebe 100644
+index e31600182..af2d96e60 100644
 --- a/net/ipv4/netfilter/arp_tables.c
 +++ b/net/ipv4/netfilter/arp_tables.c
 @@ -23,6 +23,7 @@
@@ -222,7 +222,7 @@ index 2407066b0..5d7990ebe 100644
  	const char *arpptr = (char *)(arphdr + 1);
  	const char *src_devaddr, *tgt_devaddr;
  	__be32 src_ipaddr, tgt_ipaddr;
-@@ -139,6 +174,14 @@ static inline int arp_packet_match(const struct arphdr *arphdr,
+@@ -151,6 +186,14 @@ static inline int arp_packet_match(const struct arphdr *arphdr,
  	if (NF_INVF(arpinfo, ARPT_INV_VIA_OUT, ret != 0))
  		return 0;
  
@@ -237,7 +237,7 @@ index 2407066b0..5d7990ebe 100644
  	return 1;
  }
  
-@@ -222,7 +265,7 @@ unsigned int arpt_do_table(void *priv,
+@@ -234,7 +277,7 @@ unsigned int arpt_do_table(void *priv,
  		const struct xt_entry_target *t;
  		struct xt_counters *counter;
  
@@ -246,7 +246,7 @@ index 2407066b0..5d7990ebe 100644
  			e = arpt_next_entry(e);
  			continue;
  		}
-@@ -1641,6 +1684,9 @@ static int __init arp_tables_init(void)
+@@ -1659,6 +1702,9 @@ static int __init arp_tables_init(void)
  	ret = nf_register_sockopt(&arpt_sockopts);
  	if (ret < 0)
  		goto err4;
@@ -256,7 +256,7 @@ index 2407066b0..5d7990ebe 100644
  
  	return 0;
  
-@@ -1657,6 +1703,9 @@ static void __exit arp_tables_fini(void)
+@@ -1675,6 +1721,9 @@ static void __exit arp_tables_fini(void)
  	nf_unregister_sockopt(&arpt_sockopts);
  	xt_unregister_targets(arpt_builtin_tg, ARRAY_SIZE(arpt_builtin_tg));
  	unregister_pernet_subsys(&arp_tables_net_ops);

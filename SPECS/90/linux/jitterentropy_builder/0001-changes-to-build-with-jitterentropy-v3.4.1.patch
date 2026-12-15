@@ -5,12 +5,12 @@ Subject: [PATCH] changes to build with jitterentropy v3.4.1
 
 Signed-off-by: Keerthana K <keerthanak@vmware.com>
 ---
- crypto/Makefile              |  6 +++--
- crypto/jitterentropy-kcapi.c | 44 ++++++++++--------------------------
- 2 files changed, 16 insertions(+), 34 deletions(-)
+ crypto/Makefile              |   6 +-
+ crypto/jitterentropy-kcapi.c | 228 +++++------------------------------
+ 2 files changed, 36 insertions(+), 198 deletions(-)
 
 diff --git a/crypto/Makefile b/crypto/Makefile
-index 2b425a563..e894f796c 100644
+index 02bbcd5ec..29f391799 100644
 --- a/crypto/Makefile
 +++ b/crypto/Makefile
 @@ -6,6 +6,10 @@
@@ -24,7 +24,7 @@ index 2b425a563..e894f796c 100644
  obj-$(CONFIG_CRYPTO_ENGINE) += crypto_engine.o
  obj-$(CONFIG_CRYPTO_FIPS) += fips.o
  
-@@ -149,11 +153,9 @@ obj-$(CONFIG_CRYPTO_842) += 842.o
+@@ -168,11 +172,9 @@ obj-$(CONFIG_CRYPTO_842) += 842.o
  obj-$(CONFIG_CRYPTO_RNG2) += rng.o
  obj-$(CONFIG_CRYPTO_ANSI_CPRNG) += ansi_cprng.o
  obj-$(CONFIG_CRYPTO_DRBG) += drbg.o
@@ -37,6 +37,7 @@ index 2b425a563..e894f796c 100644
  obj-$(CONFIG_CRYPTO_GHASH) += ghash-generic.o
  obj-$(CONFIG_CRYPTO_POLYVAL) += polyval-generic.o
 diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
+index 9dccecfe6..8b98d2e29 100644
 --- a/crypto/jitterentropy-kcapi.c
 +++ b/crypto/jitterentropy-kcapi.c
 @@ -2,7 +2,7 @@
@@ -70,7 +71,7 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
  
  /***************************************************************************
   * Helper function
-@@ -60,202 +56,49 @@
+@@ -60,203 +56,49 @@ void *jent_zalloc(unsigned int len)
  	return kzalloc(len, GFP_KERNEL);
  }
  
@@ -151,7 +152,7 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
 -	 * Inject the data from the previous loop into the pool. This data is
 -	 * not considered to contain any entropy, but it stirs the pool a bit.
 -	 */
--	ret = crypto_shash_update(desc, intermediary, sizeof(intermediary));
+-	ret = crypto_shash_update(hash_state_desc, intermediary, sizeof(intermediary));
 -	if (ret)
 -		goto err;
 -
@@ -164,10 +165,11 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
 -	 * conditioning operation to have an identical amount of input data
 -	 * according to section 3.1.5.
 -	 */
--	if (!stuck) {
--		ret = crypto_shash_update(hash_state_desc, (u8 *)&time,
--					  sizeof(__u64));
+-	if (stuck) {
+-		time = 0;
 -	}
+-
+-	ret = crypto_shash_update(hash_state_desc, (u8 *)&time, sizeof(__u64));
 -
 -err:
 -	shash_desc_zero(desc);
@@ -242,7 +244,7 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
 -	struct crypto_shash *hash;
 -	struct shash_desc *sdesc;
 -	int size, ret = 0;
--
+ 
 -	mutex_init(&rng->jent_lock);
 -
 -	/*
@@ -267,7 +269,7 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
 -		ret = -ENOMEM;
 -		goto err;
 -	}
- 
+-
 -	sdesc->tfm = hash;
 -	crypto_shash_init(sdesc);
 -	rng->sdesc = sdesc;
@@ -291,7 +293,7 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
  }
  
  static int jent_kcapi_random(struct crypto_rng *tfm,
-@@ -265,7 +108,7 @@
+@@ -266,7 +108,7 @@ static int jent_kcapi_random(struct crypto_rng *tfm,
  	struct jitterentropy *rng = crypto_rng_ctx(tfm);
  	int ret = 0;
  
@@ -300,7 +302,7 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
  
  	ret = jent_read_entropy(rng->entropy_collector, rdata, dlen);
  
-@@ -286,14 +129,16 @@
+@@ -287,14 +129,16 @@ static int jent_kcapi_random(struct crypto_rng *tfm,
  		/* Handle intermittent health test error */
  		pr_warn_ratelimited("Reset Jitter RNG due to intermittent health test failure\n");
  		ret = -EAGAIN;
@@ -322,7 +324,7 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
  }
  
  static int jent_kcapi_reset(struct crypto_rng *tfm,
-@@ -314,24 +159,15 @@
+@@ -315,24 +159,15 @@ static struct rng_alg jent_alg = {
  		.cra_module             = THIS_MODULE,
  		.cra_init               = jent_kcapi_init,
  		.cra_exit               = jent_kcapi_cleanup,
@@ -349,7 +351,7 @@ diff --git a/crypto/jitterentropy-kcapi.c b/crypto/jitterentropy-kcapi.c
  	if (ret) {
  		/* Handle permanent health test error */
  		if (fips_enabled)
-@@ -354,5 +190,6 @@
+@@ -355,5 +190,6 @@ module_exit(jent_mod_exit);
  
  MODULE_LICENSE("Dual BSD/GPL");
  MODULE_AUTHOR("Stephan Mueller <smueller@chronox.de>");

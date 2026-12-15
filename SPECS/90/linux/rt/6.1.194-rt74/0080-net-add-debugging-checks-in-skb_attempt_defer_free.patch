@@ -1,0 +1,38 @@
+From d1f77723099ec3b826412d4df54c3a10799cb48d Mon Sep 17 00:00:00 2001
+From: Eric Dumazet <edumazet@google.com>
+Date: Sat, 24 Oct 2026 21:30:31 +0800
+Subject: [PATCH 80/88] net: add debugging checks in skb_attempt_defer_free()
+
+commit e8e1ce8454c9cc8ad2e4422bef346428e52455e3 upstream.
+
+Make sure skbs that are stored in softnet_data.defer_list
+do not have a dst attached.
+
+Also make sure the the skb was orphaned.
+
+Link: https://lore.kernel.org/netdev/CANn89iJuEVe72bPmEftyEJHLzzN=QNR2yueFjTxYXCEpS5S8HQ@mail.gmail.com/T/
+Signed-off-by: Eric Dumazet <edumazet@google.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+Signed-off-by: Wen Yang <wen.yang@linux.dev>
+Signed-off-by: Clark Williams <clrkwllms@kernel.org>
+---
+ net/core/skbuff.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/net/core/skbuff.c b/net/core/skbuff.c
+index 7a1dd29e80b8..6b1e3392a611 100644
+--- a/net/core/skbuff.c
++++ b/net/core/skbuff.c
+@@ -6743,6 +6743,9 @@ nodefer:	__kfree_skb(skb);
+ 		return;
+ 	}
+ 
++	DEBUG_NET_WARN_ON_ONCE(skb_dst(skb));
++	DEBUG_NET_WARN_ON_ONCE(skb->destructor);
++
+ 	sd = &per_cpu(softnet_data, cpu);
+ 	defer_max = READ_ONCE(sysctl_skb_defer_max);
+ 	if (READ_ONCE(sd->defer_count) >= defer_max)
+-- 
+2.56.1
+

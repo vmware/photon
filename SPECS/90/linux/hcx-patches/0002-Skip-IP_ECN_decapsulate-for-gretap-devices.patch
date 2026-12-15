@@ -16,7 +16,7 @@ Signed-off-by: Srish Srinivasan <ssrish@vmware.com>
  2 files changed, 55 insertions(+), 9 deletions(-)
 
 diff --git a/include/net/ip_tunnels.h b/include/net/ip_tunnels.h
-index f9906b7..3b63848 100644
+index 7345999..4125469 100644
 --- a/include/net/ip_tunnels.h
 +++ b/include/net/ip_tunnels.h
 @@ -267,6 +267,7 @@ static inline void ip_tunnel_init_flow(struct flowi4 *fl4,
@@ -28,7 +28,7 @@ index f9906b7..3b63848 100644
  void ip_tunnel_uninit(struct net_device *dev);
  void  ip_tunnel_dellink(struct net_device *dev, struct list_head *head);
 diff --git a/net/ipv4/ip_tunnel.c b/net/ipv4/ip_tunnel.c
-index 3445e57..8b92d36 100644
+index b8e7329..f4448b2 100644
 --- a/net/ipv4/ip_tunnel.c
 +++ b/net/ipv4/ip_tunnel.c
 @@ -38,6 +38,9 @@
@@ -41,7 +41,7 @@ index 3445e57..8b92d36 100644
  #include <net/net_namespace.h>
  #include <net/netns/generic.h>
  #include <net/rtnetlink.h>
-@@ -50,6 +53,39 @@
+@@ -51,6 +54,39 @@
  #include <net/ip6_route.h>
  #endif
  
@@ -81,7 +81,7 @@ index 3445e57..8b92d36 100644
  static unsigned int ip_tunnel_hash(__be32 key, __be32 remote)
  {
  	return hash_32((__force u32)key ^ (__force u32)remote,
-@@ -405,15 +441,24 @@ int ip_tunnel_rcv(struct ip_tunnel *tunnel, struct sk_buff *skb,
+@@ -419,15 +455,24 @@ int ip_tunnel_rcv(struct ip_tunnel *tunnel, struct sk_buff *skb,
  	}
  	iph = (struct iphdr *)(skb->head + nh);
  
@@ -91,8 +91,8 @@ index 3445e57..8b92d36 100644
 -			net_info_ratelimited("non-ECT from %pI4 with TOS=%#x\n",
 -					&iph->saddr, iph->tos);
 -		if (err > 1) {
--			++tunnel->dev->stats.rx_frame_errors;
--			++tunnel->dev->stats.rx_errors;
+-			DEV_STATS_INC(tunnel->dev, rx_frame_errors);
+-			DEV_STATS_INC(tunnel->dev, rx_errors);
 -			goto drop;
 +	/* If the device is gretap, or similar, the network header is
 +	 * pointing to the encapped ether header now, so the
@@ -108,8 +108,8 @@ index 3445e57..8b92d36 100644
 +				net_info_ratelimited("non-ECT from %pI4 with TOS=%#x\n",
 +						&iph->saddr, iph->tos);
 +			if (err > 1) {
-+				++tunnel->dev->stats.rx_frame_errors;
-+				++tunnel->dev->stats.rx_errors;
++				DEV_STATS_INC(tunnel->dev, rx_frame_errors);
++				DEV_STATS_INC(tunnel->dev, rx_errors);
 +				goto drop;
 +			}
  		}

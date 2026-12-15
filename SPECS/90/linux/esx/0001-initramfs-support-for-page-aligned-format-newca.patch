@@ -66,11 +66,11 @@ Signed-off-by: Alexey Makhalov <amakhalov@vmware.com>
 Signed-off-by: Bo Gan <ganb@vmware.com>
 Signed-off-by: Him Kalyan Bordoloi <bordoloih@vmware.com>
 ---
- init/initramfs.c | 195 ++++++++++++++++++++++++++++++++++++++++++++---
- 1 file changed, 185 insertions(+), 10 deletions(-)
+ init/initramfs.c | 194 ++++++++++++++++++++++++++++++++++++++++++++---
+ 1 file changed, 185 insertions(+), 9 deletions(-)
 
 diff --git a/init/initramfs.c b/init/initramfs.c
-index 3eab7fccb..fd6250259 100644
+index e0f4d13ed..5f242c007 100644
 --- a/init/initramfs.c
 +++ b/init/initramfs.c
 @@ -17,6 +17,79 @@
@@ -357,16 +357,15 @@ index 3eab7fccb..fd6250259 100644
  	}
  	dir_utime();
  	kfree(name_buf);
-@@ -563,8 +730,6 @@ static char * __init unpack_to_rootfs(char *buf, unsigned long len)
+@@ -563,7 +730,6 @@ static char * __init unpack_to_rootfs(char *buf, unsigned long len)
  	return message;
  }
  
 -static int __initdata do_retain_initrd;
--
+ unsigned long initrd_mem_end __initdata;
+ 
  static int __init retain_initrd_param(char *str)
- {
- 	if (*str)
-@@ -593,7 +758,6 @@ __setup("initramfs_async=", initramfs_async_setup);
+@@ -594,7 +760,6 @@ __setup("initramfs_async=", initramfs_async_setup);
  
  extern char __initramfs_start[];
  extern unsigned long __initramfs_size;
@@ -374,7 +373,7 @@ index 3eab7fccb..fd6250259 100644
  #include <linux/kexec.h>
  
  void __init reserve_initrd_mem(void)
-@@ -728,6 +892,8 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
+@@ -738,6 +903,8 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
  #ifdef CONFIG_BLK_DEV_RAM
  		populate_initrd_image(err);
  #else
@@ -383,7 +382,7 @@ index 3eab7fccb..fd6250259 100644
  		printk(KERN_EMERG "Initramfs unpacking failed: %s\n", err);
  #endif
  	}
-@@ -737,8 +903,17 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
+@@ -747,8 +914,17 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
  	 * If the initrd region is overlapped with crashkernel reserved region,
  	 * free only memory that is not part of crashkernel region.
  	 */

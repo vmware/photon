@@ -1,0 +1,121 @@
+From e2ca52f8d32e6ba584f06686d6aa437ee5a5427b Mon Sep 17 00:00:00 2001
+From: Wen Yang <wen.yang@linux.dev>
+Date: Sat, 24 Oct 2026 21:30:25 +0800
+Subject: [PATCH 74/88] Revert "net: Avoid the IPI to free the"
+
+This reverts commit 8d152d22d9f056f87875f97aec016a65622abbf0.
+
+The RT-only defer_work workaround covers the deferred-free path but not
+RPS remote-backlog scheduling, which still raises NET_RX_SOFTIRQ from the
+function-call IPI, so the do_softirq_post_smp_call_flush() warning remains
+reachable. The following upstream backlog-NAPI thread backport replaces
+both paths with backlog-thread scheduling, so revert the workaround rather
+than extend it.
+
+Signed-off-by: Wen Yang <wen.yang@linux.dev>
+Signed-off-by: Clark Williams <clrkwllms@kernel.org>
+---
+ include/linux/netdevice.h |  4 ----
+ net/core/dev.c            | 37 +++++++++----------------------------
+ net/core/skbuff.c         |  7 +------
+ 3 files changed, 10 insertions(+), 38 deletions(-)
+
+diff --git a/include/linux/netdevice.h b/include/linux/netdevice.h
+index b208ab3903bb..5ef240eec445 100644
+--- a/include/linux/netdevice.h
++++ b/include/linux/netdevice.h
+@@ -3208,11 +3208,7 @@ struct softnet_data {
+ 	int			defer_count;
+ 	int			defer_ipi_scheduled;
+ 	struct sk_buff		*defer_list;
+-#ifndef CONFIG_PREEMPT_RT
+ 	call_single_data_t	defer_csd;
+-#else
+-	struct work_struct	defer_work;
+-#endif
+ };
+ 
+ static inline void input_queue_head_incr(struct softnet_data *sd)
+diff --git a/net/core/dev.c b/net/core/dev.c
+index acb6e9013714..065a4051719d 100644
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+@@ -4753,6 +4753,15 @@ static void rps_trigger_softirq(void *data)
+ 
+ #endif /* CONFIG_RPS */
+ 
++/* Called from hardirq (IPI) context */
++static void trigger_rx_softirq(void *data)
++{
++	struct softnet_data *sd = data;
++
++	__raise_softirq_irqoff(NET_RX_SOFTIRQ);
++	smp_store_release(&sd->defer_ipi_scheduled, 0);
++}
++
+ /*
+  * Check if this softnet_data structure is another cpu one
+  * If yes, queue it to our IPI list and return 1
+@@ -6825,30 +6834,6 @@ static void skb_defer_free_flush(struct softnet_data *sd)
+ 	}
+ }
+ 
+-#ifndef CONFIG_PREEMPT_RT
+-/* Called from hardirq (IPI) context */
+-static void trigger_rx_softirq(void *data)
+-{
+-	struct softnet_data *sd = data;
+-
+-	__raise_softirq_irqoff(NET_RX_SOFTIRQ);
+-	smp_store_release(&sd->defer_ipi_scheduled, 0);
+-}
+-
+-#else
+-
+-static void trigger_rx_softirq(struct work_struct *defer_work)
+-{
+-	struct softnet_data *sd;
+-
+-	sd = container_of(defer_work, struct softnet_data, defer_work);
+-	smp_store_release(&sd->defer_ipi_scheduled, 0);
+-	local_bh_disable();
+-	skb_defer_free_flush(sd);
+-	local_bh_enable();
+-}
+-#endif
+-
+ static __latent_entropy void net_rx_action(struct softirq_action *h)
+ {
+ 	struct softnet_data *sd = this_cpu_ptr(&softnet_data);
+@@ -11709,11 +11694,7 @@ static int __init net_dev_init(void)
+ 		INIT_CSD(&sd->csd, rps_trigger_softirq, sd);
+ 		sd->cpu = i;
+ #endif
+-#ifndef CONFIG_PREEMPT_RT
+ 		INIT_CSD(&sd->defer_csd, trigger_rx_softirq, sd);
+-#else
+-		INIT_WORK(&sd->defer_work, trigger_rx_softirq);
+-#endif
+ 		spin_lock_init(&sd->defer_lock);
+ 
+ 		init_gro_hash(&sd->backlog);
+diff --git a/net/core/skbuff.c b/net/core/skbuff.c
+index a9285a36546b..7a1dd29e80b8 100644
+--- a/net/core/skbuff.c
++++ b/net/core/skbuff.c
+@@ -6762,11 +6762,6 @@ nodefer:	__kfree_skb(skb);
+ 	/* Make sure to trigger NET_RX_SOFTIRQ on the remote CPU
+ 	 * if we are unlucky enough (this seems very unlikely).
+ 	 */
+-	if (unlikely(kick) && !cmpxchg(&sd->defer_ipi_scheduled, 0, 1)) {
+-#ifndef CONFIG_PREEMPT_RT
++	if (unlikely(kick) && !cmpxchg(&sd->defer_ipi_scheduled, 0, 1))
+ 		smp_call_function_single_async(cpu, &sd->defer_csd);
+-#else
+-		schedule_work_on(cpu, &sd->defer_work);
+-#endif
+-	}
+ }
+-- 
+2.56.1
+

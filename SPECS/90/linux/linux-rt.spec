@@ -24,15 +24,15 @@
 
 Summary:        Kernel
 Name:           linux-rt
-Version:        6.1.191
-Release:        6%{?dist}
+Version:        6.1.195
+Release:        1%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
 Distribution:   Photon
 
 # Keep rt_version matched up with localversion.patch
-%define rt_version rt70
+%define rt_version rt74
 %define uname_r %{version}-%{release}-rt
 %define _modulesdir /lib/modules/%{uname_r}
 
@@ -137,9 +137,6 @@ Patch22: 0001-Add-PCI-quirk-for-VMware-PCIe-Root-Port.patch
 Patch23: 6.0-vfio-Only-set-INTX_DISABLE-bit-during-disable.patch
 
 Patch25: 0001-x86-pti-Fix-kernel-warnings-for-pti-and-nopti-cmdlin.patch
-
-Patch26: 0001-ext4-fix-NULL-folio-dereference-in-mballoc.patch
-Patch27: 0001-bs-ntfs3-fix-NULL-folio-dereference-in-ntfs_lock_new_page.patch
 
 # Backward compatibility
 Patch28: 0001-block-Fix-validation-of-ioprio-level.patch
@@ -550,6 +547,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_libdir}/libstalld_bpf.so
 
 %changelog
+* Tue Dec 15 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.195-1
+- Update to version 6.1.195, -rt74
 * Mon Dec 14 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.1.191-6
 - Fix NFSv4.1 submount rsize/wsize exceeding session limits
 * Mon Dec 07 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.1.191-5

@@ -22,7 +22,7 @@ Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
  4 files changed, 42 insertions(+), 7 deletions(-)
 
 diff --git a/include/linux/perf_event.h b/include/linux/perf_event.h
-index 1578a4d..ebc97a2 100644
+index f6c3ebb..75a86ce 100644
 --- a/include/linux/perf_event.h
 +++ b/include/linux/perf_event.h
 @@ -589,6 +589,11 @@ enum perf_event_state {
@@ -45,7 +45,7 @@ index 1578a4d..ebc97a2 100644
  #endif /* CONFIG_PERF_EVENTS */
  };
  
-@@ -1099,6 +1105,16 @@ static inline void perf_sample_data_init(struct perf_sample_data *data,
+@@ -1105,6 +1111,16 @@ static inline void perf_sample_data_init(struct perf_sample_data *data,
  	}
  }
  
@@ -77,10 +77,10 @@ index ccb7f5d..c477848 100644
  	union {
  		__u32		wakeup_events;	  /* wakeup every n events */
 diff --git a/kernel/events/core.c b/kernel/events/core.c
-index 872d149..4c2196a 100644
+index a9d10e5..9267ca1 100644
 --- a/kernel/events/core.c
 +++ b/kernel/events/core.c
-@@ -6954,10 +6954,8 @@ static void __perf_event_header__init_id(struct perf_event_header *header,
+@@ -7036,10 +7036,8 @@ static void __perf_event_header__init_id(struct perf_event_header *header,
  	if (sample_type & PERF_SAMPLE_STREAM_ID)
  		data->stream_id = event->id;
  
@@ -92,8 +92,8 @@ index 872d149..4c2196a 100644
 +		data->cpu_entry.cpu = raw_smp_processor_id();
  }
  
- void perf_event_header__init_id(struct perf_event_header *header,
-@@ -10822,8 +10820,8 @@ static enum hrtimer_restart perf_swevent_hrtimer(struct hrtimer *hrtimer)
+ void perf_event_header__init(struct perf_event_header *header,
+@@ -10936,8 +10934,8 @@ static enum hrtimer_restart perf_swevent_hrtimer(struct hrtimer *hrtimer)
  		return HRTIMER_NORESTART;
  
  	event->pmu->read(event);
@@ -103,7 +103,7 @@ index 872d149..4c2196a 100644
  	regs = get_irq_regs();
  
  	if (regs && !perf_exclude_event(event, regs)) {
-@@ -10838,6 +10836,18 @@ static enum hrtimer_restart perf_swevent_hrtimer(struct hrtimer *hrtimer)
+@@ -10952,6 +10950,18 @@ static enum hrtimer_restart perf_swevent_hrtimer(struct hrtimer *hrtimer)
  	return ret;
  }
  
@@ -122,7 +122,7 @@ index 872d149..4c2196a 100644
  static void perf_swevent_start_hrtimer(struct perf_event *event)
  {
  	struct hw_perf_event *hwc = &event->hw;
-@@ -10846,6 +10856,11 @@ static void perf_swevent_start_hrtimer(struct perf_event *event)
+@@ -10960,6 +10970,11 @@ static void perf_swevent_start_hrtimer(struct perf_event *event)
  	if (!is_sampling_event(event))
  		return;
  
@@ -134,7 +134,7 @@ index 872d149..4c2196a 100644
  	period = local64_read(&hwc->period_left);
  	if (period) {
  		if (period < 0)
-@@ -10867,6 +10882,7 @@ static void perf_swevent_cancel_hrtimer(struct perf_event *event)
+@@ -10981,6 +10996,7 @@ static void perf_swevent_cancel_hrtimer(struct perf_event *event)
  		ktime_t remaining = hrtimer_get_remaining(&hwc->hrtimer);
  		local64_set(&hwc->period_left, ktime_to_ns(remaining));
  
@@ -142,7 +142,7 @@ index 872d149..4c2196a 100644
  		hrtimer_cancel(&hwc->hrtimer);
  	}
  }
-@@ -10878,6 +10894,7 @@ static void perf_swevent_init_hrtimer(struct perf_event *event)
+@@ -10992,6 +11008,7 @@ static void perf_swevent_init_hrtimer(struct perf_event *event)
  	if (!is_sampling_event(event))
  		return;
  

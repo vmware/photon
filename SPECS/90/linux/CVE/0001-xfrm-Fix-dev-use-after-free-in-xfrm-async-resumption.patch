@@ -46,9 +46,10 @@ Signed-off-by: Ankit Jain <ankit-aj.jain@broadcom.com>
  3 files changed, 17 insertions(+), 18 deletions(-)
 
 diff --git a/net/xfrm/xfrm_input.c b/net/xfrm/xfrm_input.c
+index 615599176f61..88975d489e7c 100644
 --- a/net/xfrm/xfrm_input.c
 +++ b/net/xfrm/xfrm_input.c
-@@ -456,6 +456,7 @@
+@@ -456,6 +456,7 @@ int xfrm_input(struct sk_buff *skb, int nexthdr, __be32 spi, int encap_type)
  {
  	const struct xfrm_state_afinfo *afinfo;
  	struct net *net = dev_net(skb->dev);
@@ -56,7 +57,7 @@ diff --git a/net/xfrm/xfrm_input.c b/net/xfrm/xfrm_input.c
  	int err;
  	__be32 seq;
  	__be32 seq_hi;
-@@ -481,7 +482,7 @@
+@@ -483,7 +484,7 @@ int xfrm_input(struct sk_buff *skb, int nexthdr, __be32 spi, int encap_type)
  					       LINUX_MIB_XFRMINSTATEINVALID);
  
  			if (encap_type == -1)
@@ -65,7 +66,7 @@ diff --git a/net/xfrm/xfrm_input.c b/net/xfrm/xfrm_input.c
  			goto drop;
  		}
  
-@@ -630,16 +631,16 @@
+@@ -634,16 +635,16 @@ int xfrm_input(struct sk_buff *skb, int nexthdr, __be32 spi, int encap_type)
  		if (crypto_done) {
  			nexthdr = x->type_offload->input_tail(x, skb);
  		} else {
@@ -85,12 +86,12 @@ diff --git a/net/xfrm/xfrm_input.c b/net/xfrm/xfrm_input.c
  		}
  resume:
  		spin_lock(&x->lock);
-@@ -695,9 +696,12 @@
+@@ -699,9 +700,12 @@ int xfrm_input(struct sk_buff *skb, int nexthdr, __be32 spi, int encap_type)
  		crypto_done = false;
  	} while (!err);
  
 +	rcu_read_lock();
- 	err = xfrm_rcv_cb(skb, family, x->type->proto, 0);
+ 	err = xfrm_rcv_cb(skb, family, xfrm_proto, 0);
 -	if (err)
 +	if (err) {
 +		rcu_read_unlock();
@@ -99,7 +100,7 @@ diff --git a/net/xfrm/xfrm_input.c b/net/xfrm/xfrm_input.c
  
  	nf_reset_ct(skb);
  
-@@ -708,8 +712,9 @@
+@@ -712,8 +716,9 @@ int xfrm_input(struct sk_buff *skb, int nexthdr, __be32 spi, int encap_type)
  		if (skb_valid_dst(skb))
  			skb_dst_drop(skb);
  		if (async)
@@ -110,12 +111,12 @@ diff --git a/net/xfrm/xfrm_input.c b/net/xfrm/xfrm_input.c
  		return 0;
  	} else {
  		xo = xfrm_offload(skb);
-@@ -717,23 +722,21 @@
+@@ -721,23 +726,21 @@ int xfrm_input(struct sk_buff *skb, int nexthdr, __be32 spi, int encap_type)
  			xfrm_gro = xo->flags & XFRM_GRO;
  
  		err = -EAFNOSUPPORT;
 -		rcu_read_lock();
- 		afinfo = xfrm_state_afinfo_get_rcu(x->props.family);
+ 		afinfo = xfrm_state_afinfo_get_rcu(family);
  		if (likely(afinfo))
  			err = afinfo->transport_finish(skb, xfrm_gro || async);
 -		rcu_read_unlock();
@@ -129,29 +130,28 @@ diff --git a/net/xfrm/xfrm_input.c b/net/xfrm/xfrm_input.c
 -				dev_put(skb->dev);
  			gro_cells_receive(&gro_cells, skb);
 -			return err;
--		}
--
-+		}
-+
+ 		}
+ 
 +		if (async)
 +			dev_put(dev);
 +		rcu_read_unlock();
  		return err;
  	}
  
-@@ -741,7 +744,7 @@
+@@ -745,7 +748,7 @@ int xfrm_input(struct sk_buff *skb, int nexthdr, __be32 spi, int encap_type)
  	spin_unlock(&x->lock);
  drop:
  	if (async)
 -		dev_put(skb->dev);
 +		dev_put(dev);
- 	xfrm_rcv_cb(skb, family, x && x->type ? x->type->proto : nexthdr, -1);
+ 	xfrm_rcv_cb(skb, family, xfrm_proto, -1);
  	kfree_skb(skb);
  	return 0;
 diff --git a/net/ipv4/xfrm4_input.c b/net/ipv4/xfrm4_input.c
+index 490d54a58d2f..08b74b6d5ae1 100644
 --- a/net/ipv4/xfrm4_input.c
 +++ b/net/ipv4/xfrm4_input.c
-@@ -74,8 +74,6 @@
+@@ -74,8 +74,6 @@ int xfrm4_transport_finish(struct sk_buff *skb, int async)
  	NF_HOOK(NFPROTO_IPV4, NF_INET_PRE_ROUTING,
  		dev_net(dev), NULL, skb, dev, NULL,
  		xfrm4_rcv_encap_finish);
@@ -161,9 +161,10 @@ diff --git a/net/ipv4/xfrm4_input.c b/net/ipv4/xfrm4_input.c
  }
  
 diff --git a/net/ipv6/xfrm6_input.c b/net/ipv6/xfrm6_input.c
+index cd96299dfe2f..322743f9ae46 100644
 --- a/net/ipv6/xfrm6_input.c
 +++ b/net/ipv6/xfrm6_input.c
-@@ -69,8 +69,6 @@
+@@ -69,8 +69,6 @@ int xfrm6_transport_finish(struct sk_buff *skb, int async)
  	NF_HOOK(NFPROTO_IPV6, NF_INET_PRE_ROUTING,
  		dev_net(dev), NULL, skb, dev, NULL,
  		xfrm6_transport_finish2);

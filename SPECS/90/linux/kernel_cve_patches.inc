@@ -102,7 +102,6 @@ Patch3104: 0001-driver-core-platform-use-generic-driver_override-inf.patch
 
 Patch3122: 0002-net-sched-netem-handle-multi-segment-skb-in-corrupti.patch
 Patch3124: 0001-netfilter-conntrack-check-NULL-when-retrieving-ct-ex.patch
-Patch3128: 0004-netfilter-nf_conntrack_expect-add-and-use-nf_ct_expe.patch
 Patch3129: 0005-netfilter-nf_conntrack_expect-bail-out-on-insert-dea.patch
 Patch3130: 0006-netfilter-nf_conntrack_expect-consolidate-check-for-.patch
 # Fixes CVE-2026-53091, CVE-2026-53120, CVE-2026-98034, CVE-2026-98103
@@ -112,26 +111,11 @@ Patch3133: 0001-igmp-convert-struct-ip_sf_list-to-RCU.patch
 Patch3134: 0001-net-do-not-use-skb_mac_header-in-qdisc_pkt_len_init.patch
 Patch3135: 0002-net-pull-headers-in-qdisc_pkt_len_segs_init.patch
 Patch3136: 0003-net-reject-a-negative-TCP-header-offset-in-qdisc_pkt.patch
-# Fix CVE-2026-99590
-Patch3137: 0001-ceph-clamp-the-inline-data-length-in-ceph_fill_inlin.patch
-# Fix CVE-2026-99304
-Patch3138: 0001-ceph-fix-integer-overflow-in-the-snap-trace-bounds-c.patch
-# Fix CVE-2026-99366
-Patch3139: 0001-nfsd-don-t-modify-a-session-slot-when-replaying-its-.patch
-# Fix CVE-2026-99310
-Patch3140: 0001-nfsd-hold-cl_lock-in-client_has_openowners.patch
-# Fix CVE-2026-99362
-Patch3141: 0001-nfsd-preflight-SEQUENCE-replies-before-accepting-a-s.patch
 # Fix CVE-2026-74752
 Patch3142: 0001-sctp-validate-cookie-AUTH-state-before-use.patch
-# Fix CVE-2026-99288
-Patch3143: 0001-tcp-Fix-potential-UAF-in-reqsk_timer_handler.patch
-Patch3144: 0002-inet-reject-unhashed-sockets-during-established-look.patch
 
 %ifarch aarch64
 # Fix CVE-2026-99676
 Patch3145: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
 Patch3146: 0003-net-restore-refcount-ordering-for-lockless-socket-ac.patch
 %endif
-# Fixes CVE-2026-89708
-Patch3147: 0001-nfsd-RCU-protect-cl_cb_session-to-fix-use-after-free.patch

@@ -24,17 +24,17 @@ without the bridge having seen the real arp request or reply.
 Signed-off-by: Srish Srinivasan <ssrish@vmware.com>
 ---
  net/bridge/br_device.c   |   3 +
- net/bridge/br_fdb.c      | 140 +++++++++++++++++++++++++++++++++++++--
+ net/bridge/br_fdb.c      | 146 +++++++++++++++++++++++++++++++++++++--
  net/bridge/br_input.c    |  22 +++++-
  net/bridge/br_private.h  |  14 +++-
- net/bridge/br_sysfs_br.c |  84 +++++++++++++++++++++++
- 5 files changed, 254 insertions(+), 9 deletions(-)
+ net/bridge/br_sysfs_br.c |  84 ++++++++++++++++++++++
+ 5 files changed, 260 insertions(+), 9 deletions(-)
 
 diff --git a/net/bridge/br_device.c b/net/bridge/br_device.c
-index 8f45e77ba..22dd8d416 100644
+index 6725583d4..02a0f2fe4 100644
 --- a/net/bridge/br_device.c
 +++ b/net/bridge/br_device.c
-@@ -540,5 +540,8 @@ void br_dev_setup(struct net_device *dev)
+@@ -546,5 +546,8 @@ void br_dev_setup(struct net_device *dev)
  	br_netfilter_rtable_init(br);
  	br_stp_timer_init(br);
  	br_multicast_init(br);
@@ -44,7 +44,7 @@ index 8f45e77ba..22dd8d416 100644
  	INIT_DELAYED_WORK(&br->gc_work, br_fdb_cleanup);
  }
 diff --git a/net/bridge/br_fdb.c b/net/bridge/br_fdb.c
-index e7f4fccb6..e43e52871 100644
+index 10737ffff..d5040a7a8 100644
 --- a/net/bridge/br_fdb.c
 +++ b/net/bridge/br_fdb.c
 @@ -24,6 +24,14 @@
@@ -62,7 +62,7 @@ index e7f4fccb6..e43e52871 100644
  static const struct rhashtable_params br_fdb_rht_params = {
  	.head_offset = offsetof(struct net_bridge_fdb_entry, rhnode),
  	.key_offset = offsetof(struct net_bridge_fdb_entry, key),
-@@ -393,6 +401,10 @@ static struct net_bridge_fdb_entry *fdb_create(struct net_bridge *br,
+@@ -397,6 +405,10 @@ static struct net_bridge_fdb_entry *fdb_create(struct net_bridge *br,
  	fdb->key.vlan_id = vid;
  	fdb->flags = flags;
  	fdb->updated = fdb->used = jiffies;
@@ -73,7 +73,7 @@ index e7f4fccb6..e43e52871 100644
  	err = rhashtable_lookup_insert_fast(&br->fdb_hash_tbl, &fdb->rhnode,
  					    br_fdb_rht_params);
  	if (err) {
-@@ -843,14 +855,33 @@ static bool __fdb_mark_active(struct net_bridge_fdb_entry *fdb)
+@@ -849,14 +861,33 @@ static bool __fdb_mark_active(struct net_bridge_fdb_entry *fdb)
  		  test_and_clear_bit(BR_FDB_NOTIFY_INACTIVE, &fdb->flags));
  }
  
@@ -110,15 +110,15 @@ index e7f4fccb6..e43e52871 100644
  
  	fdb = fdb_find_rcu(&br->fdb_hash_tbl, addr, vid);
  	if (likely(fdb)) {
-@@ -862,6 +893,7 @@ void br_fdb_update(struct net_bridge *br, struct net_b
+@@ -868,6 +899,7 @@ void br_fdb_update(struct net_bridge *br, struct net_bridge_port *source,
  		} else {
-			unsigned long now = jiffies;
-			bool fdb_modified = false;
+ 			unsigned long now = jiffies;
+ 			bool fdb_modified = false;
 +			unsigned long fdb_updated_to_check = fdb->updated;
-
+ 
  			if (now != fdb->updated) {
-				fdb->updated = now;
-@@ -871,14 +903,119 @@ void br_fdb_update(struct net_bridge *br, struct net_bridge_port *source,
+ 				fdb->updated = now;
+@@ -877,14 +909,119 @@ void br_fdb_update(struct net_bridge *br, struct net_bridge_port *source,
  			/* fastpath: update of existing entry */
  			if (unlikely(source != READ_ONCE(fdb->dst) &&
  				     !test_bit(BR_FDB_STICKY, &fdb->flags))) {
@@ -238,7 +238,7 @@ index e7f4fccb6..e43e52871 100644
  			}
  
  			if (unlikely(test_bit(BR_FDB_ADDED_BY_USER, &flags)))
-@@ -900,6 +1037,7 @@ void br_fdb_update(struct net_bridge *br, struct net_bridge_port *source,
+@@ -906,6 +1043,7 @@ void br_fdb_update(struct net_bridge *br, struct net_bridge_port *source,
  		 */
  		spin_unlock(&br->hash_lock);
  	}
@@ -246,7 +246,7 @@ index e7f4fccb6..e43e52871 100644
  }
  
  /* Dump information about entries, in response to GETNEIGH */
-@@ -1115,7 +1253,7 @@ static int __br_fdb_add(struct ndmsg *ndm, struct net_bridge *br,
+@@ -1123,7 +1261,7 @@ static int __br_fdb_add(struct ndmsg *ndm, struct net_bridge *br,
  
  		local_bh_disable();
  		rcu_read_lock();
@@ -256,7 +256,7 @@ index e7f4fccb6..e43e52871 100644
  		local_bh_enable();
  	} else if (ndm->ndm_flags & NTF_EXT_LEARNED) {
 diff --git a/net/bridge/br_input.c b/net/bridge/br_input.c
-index 06cb4ced4..34dc08214 100644
+index 7d8284285..cc1387a22 100644
 --- a/net/bridge/br_input.c
 +++ b/net/bridge/br_input.c
 @@ -30,9 +30,11 @@ int br_arp_probe __read_mostly = 1;
@@ -271,7 +271,7 @@ index 06cb4ced4..34dc08214 100644
  #endif
  
  static int
-@@ -141,6 +143,13 @@ static struct ctl_table br_input_table[] = {
+@@ -163,6 +165,13 @@ static struct ctl_table br_input_table[] = {
  		.mode		= 0644,
  		.proc_handler	= proc_arp_probe_src_mac,
  	},
@@ -285,7 +285,7 @@ index 06cb4ced4..34dc08214 100644
  	{}
  };
  
-@@ -348,8 +357,15 @@ int br_handle_frame_finish(struct net *net, struct sock *sk, struct sk_buff *skb
+@@ -370,8 +379,15 @@ int br_handle_frame_finish(struct net *net, struct sock *sk, struct sk_buff *skb
  	nbp_switchdev_frame_mark(p, skb);
  
  	/* insert into forwarding database after filtering to avoid spoofing */
@@ -303,7 +303,7 @@ index 06cb4ced4..34dc08214 100644
  
  	promisc = !!(br->dev->flags & IFF_PROMISC);
  	local_rcv = promisc;
-@@ -452,7 +468,7 @@ static void __br_handle_local_finish(struct sk_buff *skb)
+@@ -474,7 +490,7 @@ static void __br_handle_local_finish(struct sk_buff *skb)
  	    nbp_state_should_learn(p) &&
  	    !br_opt_get(p->br, BROPT_NO_LL_LEARN) &&
  	    br_should_learn(p, skb, &vid))
@@ -311,12 +311,12 @@ index 06cb4ced4..34dc08214 100644
 +		br_fdb_update(p->br, p, eth_hdr(skb)->h_source, vid, 0, skb);
  }
  
- /* note: already called with rcu_read_lock */
+ /* okfn of the link-local NF_BR_LOCAL_IN hook in br_handle_frame(). It is
 diff --git a/net/bridge/br_private.h b/net/bridge/br_private.h
-index 14fdfc936..b560048eb 100644
+index 8743c2361..358691e9a 100644
 --- a/net/bridge/br_private.h
 +++ b/net/bridge/br_private.h
-@@ -270,6 +270,10 @@ struct net_bridge_fdb_entry {
+@@ -273,6 +273,10 @@ struct net_bridge_fdb_entry {
  	/* write-heavy members should not affect lookups */
  	unsigned long			updated ____cacheline_aligned_in_smp;
  	unsigned long			used;
@@ -327,7 +327,7 @@ index 14fdfc936..b560048eb 100644
  
  	struct rcu_head			rcu;
  };
-@@ -556,6 +560,12 @@ struct net_bridge {
+@@ -561,6 +565,12 @@ struct net_bridge {
  	struct hlist_head		mep_list;
  #endif
  	struct ukn_unicast_stats __percpu *ukn_stats;
@@ -340,7 +340,7 @@ index 14fdfc936..b560048eb 100644
  };
  
  struct br_input_skb_cb {
-@@ -799,8 +809,8 @@ int br_fdb_fillbuf(struct net_bridge *br, void *buf, unsigned long count,
+@@ -804,8 +814,8 @@ int br_fdb_fillbuf(struct net_bridge *br, void *buf, unsigned long count,
  		   unsigned long off);
  int br_fdb_add_local(struct net_bridge *br, struct net_bridge_port *source,
  		     const unsigned char *addr, u16 vid);

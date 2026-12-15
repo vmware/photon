@@ -1,0 +1,74 @@
+From f80fd82103de37417a8f26f6bfb6cfcafa2d87a0 Mon Sep 17 00:00:00 2001
+From: Eric Dumazet <edumazet@google.com>
+Date: Sat, 24 Oct 2026 21:30:32 +0800
+Subject: [PATCH 81/88] net: do not provide hard irq safety for sd->defer_lock
+
+commit 931e93bdf8ca71cef1f8759c43bc2c5385392b8b upstream.
+
+kfree_skb() can be called from hard irq handlers,
+but skb_attempt_defer_free() is meant to be used
+from process or BH contexts, and skb_defer_free_flush()
+is meant to be called from BH contexts.
+
+Not having to mask hard irq can save some cycles.
+
+Signed-off-by: Eric Dumazet <edumazet@google.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+Signed-off-by: Wen Yang <wen.yang@linux.dev>
+Signed-off-by: Clark Williams <clrkwllms@kernel.org>
+---
+ net/core/dev.c    | 4 ++--
+ net/core/skbuff.c | 5 ++---
+ 2 files changed, 4 insertions(+), 5 deletions(-)
+
+diff --git a/net/core/dev.c b/net/core/dev.c
+index 3129efe80111..84dca1d9cc75 100644
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+@@ -6832,11 +6832,11 @@ static void skb_defer_free_flush(struct softnet_data *sd)
+ 	if (!READ_ONCE(sd->defer_list))
+ 		return;
+ 
+-	spin_lock_irq(&sd->defer_lock);
++	spin_lock(&sd->defer_lock);
+ 	skb = sd->defer_list;
+ 	sd->defer_list = NULL;
+ 	sd->defer_count = 0;
+-	spin_unlock_irq(&sd->defer_lock);
++	spin_unlock(&sd->defer_lock);
+ 
+ 	while (skb != NULL) {
+ 		next = skb->next;
+diff --git a/net/core/skbuff.c b/net/core/skbuff.c
+index 6b1e3392a611..6eae64d1df4b 100644
+--- a/net/core/skbuff.c
++++ b/net/core/skbuff.c
+@@ -6732,7 +6732,6 @@ void skb_attempt_defer_free(struct sk_buff *skb)
+ {
+ 	int cpu = skb->alloc_cpu;
+ 	struct softnet_data *sd;
+-	unsigned long flags;
+ 	unsigned int defer_max;
+ 	bool kick;
+ 
+@@ -6751,7 +6750,7 @@ nodefer:	__kfree_skb(skb);
+ 	if (READ_ONCE(sd->defer_count) >= defer_max)
+ 		goto nodefer;
+ 
+-	spin_lock_irqsave(&sd->defer_lock, flags);
++	spin_lock_bh(&sd->defer_lock);
+ 	/* Send an IPI every time queue reaches half capacity. */
+ 	kick = sd->defer_count == (defer_max >> 1);
+ 	/* Paired with the READ_ONCE() few lines above */
+@@ -6760,7 +6759,7 @@ nodefer:	__kfree_skb(skb);
+ 	skb->next = sd->defer_list;
+ 	/* Paired with READ_ONCE() in skb_defer_free_flush() */
+ 	WRITE_ONCE(sd->defer_list, skb);
+-	spin_unlock_irqrestore(&sd->defer_lock, flags);
++	spin_unlock_bh(&sd->defer_lock);
+ 
+ 	/* Make sure to trigger NET_RX_SOFTIRQ on the remote CPU
+ 	 * if we are unlucky enough (this seems very unlikely).
+-- 
+2.56.1
+

@@ -148,10 +148,10 @@ index a983f96bb0c3..e6445aece76f 100644
  /* Public interface to create the association shared key.
   * See code above for the algorithm.
 diff --git a/net/sctp/sm_make_chunk.c b/net/sctp/sm_make_chunk.c
-index b5ade45d6c66..55de5bb7d244 100644
+index 35a2bbcdf5fd..98ebcf0f6541 100644
 --- a/net/sctp/sm_make_chunk.c
 +++ b/net/sctp/sm_make_chunk.c
-@@ -1883,6 +1883,9 @@ struct sctp_association *sctp_unpack_cookie(
+@@ -1898,6 +1898,9 @@ struct sctp_association *sctp_unpack_cookie(
  	/* Set up our peer's port number.  */
  	retval->peer.port = ntohs(chunk->sctp_hdr->source);
  
@@ -160,4 +160,4 @@ index b5ade45d6c66..55de5bb7d244 100644
 +
  	/* Populate the association from the cookie.  */
  	memcpy(&retval->c, bear_cookie, sizeof(*bear_cookie));
- 
+ 	retval->c.peer_addr = paddr;

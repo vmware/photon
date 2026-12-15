@@ -11,7 +11,7 @@ Writeback fid is used for data caching. It is utilized to write dirty pages back
  3 files changed, 4 insertions(+)
 
 diff --git a/fs/9p/vfs_file.c b/fs/9p/vfs_file.c
-index 850003138..73d8c264d 100644
+index aaa72864e..656881302 100644
 --- a/fs/9p/vfs_file.c
 +++ b/fs/9p/vfs_file.c
 @@ -75,6 +75,7 @@ int v9fs_file_open(struct inode *inode, struct file *file)
@@ -31,11 +31,11 @@ index 850003138..73d8c264d 100644
  	    (vma->vm_flags & VM_WRITE)) {
  		/*
 diff --git a/fs/9p/vfs_inode.c b/fs/9p/vfs_inode.c
-index d3e88e901..fe38e1141 100644
+index 7635ec46c..a0d61a47f 100644
 --- a/fs/9p/vfs_inode.c
 +++ b/fs/9p/vfs_inode.c
-@@ -845,6 +845,7 @@ v9fs_vfs_atomic_open(struct inode *dir, struct dentry *dentry,
- 	v9inode = V9FS_I(inode);
+@@ -877,6 +877,7 @@ v9fs_vfs_atomic_open(struct inode *dir, struct dentry *dentry,
+ 	}
  	mutex_lock(&v9inode->v_mutex);
  	if ((v9ses->cache == CACHE_LOOSE || v9ses->cache == CACHE_FSCACHE) &&
 +	    !v9ses->metaonly &&
@@ -43,10 +43,10 @@ index d3e88e901..fe38e1141 100644
  	    ((flags & O_ACCMODE) != O_RDONLY)) {
  		/*
 diff --git a/fs/9p/vfs_inode_dotl.c b/fs/9p/vfs_inode_dotl.c
-index 386d264ad..75896cc0a 100644
+index 9d65b76cd..571efc859 100644
 --- a/fs/9p/vfs_inode_dotl.c
 +++ b/fs/9p/vfs_inode_dotl.c
-@@ -318,6 +318,7 @@ v9fs_vfs_atomic_open_dotl(struct inode *dir, struct dentry *dentry,
+@@ -330,6 +330,7 @@ v9fs_vfs_atomic_open_dotl(struct inode *dir, struct dentry *dentry,
  	v9inode = V9FS_I(inode);
  	mutex_lock(&v9inode->v_mutex);
  	if ((v9ses->cache == CACHE_LOOSE || v9ses->cache == CACHE_FSCACHE) &&

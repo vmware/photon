@@ -1,0 +1,81 @@
+From 15e1c991d82b921cb3f4598cadf0cafde1b6986c Mon Sep 17 00:00:00 2001
+From: Eric Dumazet <edumazet@google.com>
+Date: Sat, 24 Oct 2026 21:30:33 +0800
+Subject: [PATCH 82/88] net: move skb_defer_free_flush() up
+
+commit e6f50edfef046cf8ad541b4d5972bf38fdcdec39 upstream.
+
+We plan using skb_defer_free_flush() from napi_threaded_poll()
+in the following patch.
+
+Signed-off-by: Eric Dumazet <edumazet@google.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+Signed-off-by: Wen Yang <wen.yang@linux.dev>
+Signed-off-by: Clark Williams <clrkwllms@kernel.org>
+---
+ net/core/dev.c | 42 +++++++++++++++++++++---------------------
+ 1 file changed, 21 insertions(+), 21 deletions(-)
+
+diff --git a/net/core/dev.c b/net/core/dev.c
+index 84dca1d9cc75..353b3ba67bfc 100644
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+@@ -6795,6 +6795,27 @@ static int napi_thread_wait(struct napi_struct *napi)
+ 	return -1;
+ }
+ 
++static void skb_defer_free_flush(struct softnet_data *sd)
++{
++	struct sk_buff *skb, *next;
++
++	/* Paired with WRITE_ONCE() in skb_attempt_defer_free() */
++	if (!READ_ONCE(sd->defer_list))
++		return;
++
++	spin_lock(&sd->defer_lock);
++	skb = sd->defer_list;
++	sd->defer_list = NULL;
++	sd->defer_count = 0;
++	spin_unlock(&sd->defer_lock);
++
++	while (skb != NULL) {
++		next = skb->next;
++		napi_consume_skb(skb, 1);
++		skb = next;
++	}
++}
++
+ static int napi_threaded_poll(void *data)
+ {
+ 	struct napi_struct *napi = data;
+@@ -6824,27 +6845,6 @@ static int napi_threaded_poll(void *data)
+ 	return 0;
+ }
+ 
+-static void skb_defer_free_flush(struct softnet_data *sd)
+-{
+-	struct sk_buff *skb, *next;
+-
+-	/* Paired with WRITE_ONCE() in skb_attempt_defer_free() */
+-	if (!READ_ONCE(sd->defer_list))
+-		return;
+-
+-	spin_lock(&sd->defer_lock);
+-	skb = sd->defer_list;
+-	sd->defer_list = NULL;
+-	sd->defer_count = 0;
+-	spin_unlock(&sd->defer_lock);
+-
+-	while (skb != NULL) {
+-		next = skb->next;
+-		napi_consume_skb(skb, 1);
+-		skb = next;
+-	}
+-}
+-
+ static __latent_entropy void net_rx_action(struct softirq_action *h)
+ {
+ 	struct softnet_data *sd = this_cpu_ptr(&softnet_data);
+-- 
+2.56.1
+

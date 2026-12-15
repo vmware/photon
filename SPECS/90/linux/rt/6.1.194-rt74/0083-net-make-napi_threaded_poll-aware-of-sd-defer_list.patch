@@ -1,0 +1,51 @@
+From f39bee1c65c96fd99ae00b23d1ba5841bdb471f9 Mon Sep 17 00:00:00 2001
+From: Eric Dumazet <edumazet@google.com>
+Date: Sat, 24 Oct 2026 21:30:34 +0800
+Subject: [PATCH 83/88] net: make napi_threaded_poll() aware of sd->defer_list
+
+commit a1aaee7f8f79d1b0595e24f8c3caed24630d6cb6 upstream.
+
+If we call skb_defer_free_flush() from napi_threaded_poll(),
+we can avoid to raise IPI from skb_attempt_defer_free()
+when the list becomes too big.
+
+This allows napi_threaded_poll() to rely less on softirqs,
+and lowers latency caused by a too big list.
+
+Signed-off-by: Eric Dumazet <edumazet@google.com>
+Signed-off-by: David S. Miller <davem@davemloft.net>
+Signed-off-by: Wen Yang <wen.yang@linux.dev>
+Signed-off-by: Clark Williams <clrkwllms@kernel.org>
+---
+ net/core/dev.c | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/net/core/dev.c b/net/core/dev.c
+index 353b3ba67bfc..42309cff11e0 100644
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+@@ -6819,6 +6819,7 @@ static void skb_defer_free_flush(struct softnet_data *sd)
+ static int napi_threaded_poll(void *data)
+ {
+ 	struct napi_struct *napi = data;
++	struct softnet_data *sd;
+ 	void *have;
+ 
+ 	while (!napi_thread_wait(napi)) {
+@@ -6828,11 +6829,13 @@ static int napi_threaded_poll(void *data)
+ 			bool repoll = false;
+ 
+ 			local_bh_disable();
++			sd = this_cpu_ptr(&softnet_data);
+ 
+ 			have = netpoll_poll_lock(napi);
+ 			__napi_poll(napi, &repoll);
+ 			netpoll_poll_unlock(have);
+ 
++			skb_defer_free_flush(sd);
+ 			local_bh_enable();
+ 
+ 			if (!repoll)
+-- 
+2.56.1
+

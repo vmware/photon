@@ -1,0 +1,69 @@
+From 11cfc15b39cbaf4fe6ac66ed10c299ed24f2a24f Mon Sep 17 00:00:00 2001
+From: Eric Dumazet <edumazet@google.com>
+Date: Sat, 24 Oct 2026 21:30:28 +0800
+Subject: [PATCH 77/88] net: add softnet_data.in_net_rx_action
+
+commit c59647c0dc679008886756a888368da1c6d4ccd3 upstream.
+
+We want to make two optimizations in napi_schedule_rps() and
+____napi_schedule() which require to know if these helpers are
+called from net_rx_action(), instead of being called from
+other contexts.
+
+sd.in_net_rx_action is only read/written by the owning cpu.
+
+Signed-off-by: Eric Dumazet <edumazet@google.com>
+Reviewed-by: Jason Xing <kerneljasonxing@gmail.com>
+Tested-by: Jason Xing <kerneljasonxing@gmail.com>
+Signed-off-by: Paolo Abeni <pabeni@redhat.com>
+Signed-off-by: Wen Yang <wen.yang@linux.dev>
+Signed-off-by: Clark Williams <clrkwllms@kernel.org>
+---
+ include/linux/netdevice.h | 1 +
+ net/core/dev.c            | 4 ++++
+ 2 files changed, 5 insertions(+)
+
+diff --git a/include/linux/netdevice.h b/include/linux/netdevice.h
+index 5ef240eec445..a3d0a9f1cb2b 100644
+--- a/include/linux/netdevice.h
++++ b/include/linux/netdevice.h
+@@ -3170,6 +3170,7 @@ struct softnet_data {
+ #ifdef CONFIG_RPS
+ 	struct softnet_data	*rps_ipi_list;
+ #endif
++	bool			in_net_rx_action;
+ #ifdef CONFIG_NET_FLOW_LIMIT
+ 	struct sd_flow_limit __rcu *flow_limit;
+ #endif
+diff --git a/net/core/dev.c b/net/core/dev.c
+index 612cacbcc0c2..88cfd50f5dbe 100644
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+@@ -6848,6 +6848,7 @@ static __latent_entropy void net_rx_action(struct softirq_action *h)
+ 	LIST_HEAD(list);
+ 	LIST_HEAD(repoll);
+ 
++	sd->in_net_rx_action = true;
+ 	local_irq_disable();
+ 	list_splice_init(&sd->poll_list, &list);
+ 	local_irq_enable();
+@@ -6858,6 +6859,7 @@ static __latent_entropy void net_rx_action(struct softirq_action *h)
+ 		skb_defer_free_flush(sd);
+ 
+ 		if (list_empty(&list)) {
++			sd->in_net_rx_action = false;
+ 			if (!sd_has_rps_ipi_waiting(sd) && list_empty(&repoll))
+ 				goto end;
+ 			break;
+@@ -6884,6 +6886,8 @@ static __latent_entropy void net_rx_action(struct softirq_action *h)
+ 	list_splice(&list, &sd->poll_list);
+ 	if (!list_empty(&sd->poll_list))
+ 		__raise_softirq_irqoff(NET_RX_SOFTIRQ);
++	else
++		sd->in_net_rx_action = false;
+ 
+ 	net_rps_action_and_irq_enable(sd);
+ end:;
+-- 
+2.56.1
+
