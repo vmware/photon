@@ -3,7 +3,7 @@
 Summary:        International Components for Unicode
 Name:           icu
 Version:        79.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            http://www.icu-project.org
 Group:          System Environment/Libraries
 Vendor:         VMware, Inc.
@@ -16,6 +16,8 @@ Source2: https://github.com/unicode-org/icu/releases/download/release-%{version}
 
 Source1: license.txt
 %include %{SOURCE1}
+
+Patch0: CVE-2026-137326.patch
 
 # configure uses python to generate the data build rules, also used to extract the data zip
 BuildRequires:  python3
@@ -31,7 +33,7 @@ Requires:       %{name} = %{version}-%{release}
 It contains the libraries and header files to create applications.
 
 %prep
-%autosetup -N -n %{name}/source
+%autosetup -p3 -n %{name}/source
 # build the data from sources instead of using the prebuilt one
 rm data/in/icudt*.dat
 python3 -m zipfile -e %{SOURCE2} .
@@ -59,6 +61,8 @@ python3 -m zipfile -e %{SOURCE2} .
 %{_libdir}/pkgconfig/*.pc
 
 %changelog
+* Mon Dec 21 2026 Mukul Sikka <mukul.sikka@broadcom.com> 79.1-2
+- Patched for CVE-2026-137326
 * Wed Nov 04 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 79.1-1
 - Upgrade to v79.1, it already includes tz data 2026e, remove icu-tz-2026e.patch
 * Wed Oct 14 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 78.3-1

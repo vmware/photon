@@ -3,7 +3,7 @@
 Summary:        International Components for Unicode
 Name:           icu
 Version:        72.1
-Release:        3.1.2%{?dist}
+Release:        3.1.3%{?dist}
 URL:            http://www.icu-project.org
 Group:          System Environment/Libraries
 Vendor:         VMware, Inc.
@@ -27,6 +27,7 @@ Source2: zoneinfo64.txt
 Source3: metaZones.txt
 
 Patch0: CVE-2025-5222.patch
+Patch1: CVE-2026-137326.patch
 
 %description
 The International Components for Unicode (ICU) package is a mature,
@@ -77,6 +78,8 @@ touch data/in/icudt72l.dat
 %{_libdir}/pkgconfig/*.pc
 
 %changelog
+* Mon Dec 21 2026 Mukul Sikka <mukul.sikka@broadcom.com> 72.1-3.1.3
+- Patched for CVE-2026-137326
 * Wed Oct 14 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 72.1-3.1.2
 - Update tz data to 2026e
 - Update metazone data along with the 2026e tz data
