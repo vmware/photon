@@ -13,8 +13,8 @@
 
 Summary:        Kernel
 Name:           linux-secure
-Version:        5.10.275
-Release:        6%{?kat_build:.kat}%{?dist}
+Version:        5.10.276
+Release:        1%{?kat_build:.kat}%{?dist}
 License:        GPLv2
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
@@ -27,7 +27,7 @@ BuildArch:      x86_64
 %define _modulesdir /lib/modules/%{uname_r}
 
 Source0:        http://www.kernel.org/pub/linux/kernel/v5.x/linux-%{version}.tar.xz
-%define sha512 linux=ff6b8f48c0984ea6fa73560d30f773301c04d36b71554035c0d03281d9b42bf9a03cbe32b80a1a88b0d7e33a02d4ff4267812daec4d0dfc2d404111e010615ec
+%define sha512 linux=e91a938b1f57e6bf8b0f3a30cb7ce45e6afc366c889f1b6405c72e2fe6c2abc7fc4d9835db4807243f7d53631d1213b3ab7765324888858bc05b96ae7982458d
 Source1:        config-secure
 Source2:        initramfs.trigger
 # contains pre, postun, filetriggerun tasks
@@ -411,6 +411,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Fri Dec 11 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 5.10.276-1
+- Update to version 5.10.276
 * Thu Dec 10 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 5.10.275-6
 - Fixes CVE-2026-74310, CVE-2026-89676
 * Tue Dec 08 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 5.10.275-5

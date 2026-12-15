@@ -84,10 +84,6 @@ Patch3037: 0001-tls-fix-race-between-async-notify-and-socket-close.patch
 # Fix CVE-2024-26585
 Patch3038: 0001-tls-fix-race-between-tx-work-scheduling-and-socket-c.patch
 
-# Fix CVE-2022-49444
-Patch3040: 0001-module-fix-e_shstrndx-.sh_size-0-OOB-access.patch
-
-
 # Fix CVE-2024-41071
 Patch3042: 0001-wifi-mac80211-Avoid-address-calculations-via-out-of-.patch
 
