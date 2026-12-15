@@ -66,11 +66,11 @@ Signed-off-by: Alexey Makhalov <amakhalov@vmware.com>
 Signed-off-by: Bo Gan <ganb@vmware.com>
 Signed-off-by: Him Kalyan Bordoloi <bordoloih@vmware.com>
 ---
- init/initramfs.c | 193 ++++++++++++++++++++++++++++++++++++++++++++---
- 1 file changed, 183 insertions(+), 10 deletions(-)
+ init/initramfs.c | 192 ++++++++++++++++++++++++++++++++++++++++++++---
+ 1 file changed, 183 insertions(+), 9 deletions(-)
 
 diff --git a/init/initramfs.c b/init/initramfs.c
-index b2f7583bb..b47d3abbd 100644
+index 48df7579a28b..683622466bea 100644
 --- a/init/initramfs.c
 +++ b/init/initramfs.c
 @@ -20,6 +20,79 @@
@@ -357,16 +357,15 @@ index b2f7583bb..b47d3abbd 100644
  	}
  	dir_utime();
  	kfree(name_buf);
-@@ -559,8 +726,6 @@ static char * __init unpack_to_rootfs(char *buf, unsigned long len)
+@@ -559,7 +726,6 @@ static char * __init unpack_to_rootfs(char *buf, unsigned long len)
  	return message;
  }
  
 -static int __initdata do_retain_initrd;
--
+ unsigned long initrd_mem_end __initdata;
+ 
  static int __init retain_initrd_param(char *str)
- {
- 	if (*str)
-@@ -588,7 +753,6 @@ __setup("initramfs_async=", initramfs_async_setup);
+@@ -589,7 +755,6 @@ __setup("initramfs_async=", initramfs_async_setup);
  
  extern char __initramfs_start[];
  extern unsigned long __initramfs_size;
@@ -374,7 +373,7 @@ index b2f7583bb..b47d3abbd 100644
  #include <linux/kexec.h>
  
  static BIN_ATTR(initrd, 0440, sysfs_bin_attr_simple_read, NULL, 0);
-@@ -723,6 +887,8 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
+@@ -724,6 +889,8 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
  #ifdef CONFIG_BLK_DEV_RAM
  		populate_initrd_image(err);
  #else
@@ -383,7 +382,7 @@ index b2f7583bb..b47d3abbd 100644
  		printk(KERN_EMERG "Initramfs unpacking failed: %s\n", err);
  #endif
  	}
-@@ -735,8 +901,15 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
+@@ -745,8 +912,15 @@ static void __init do_populate_rootfs(void *unused, async_cookie_t cookie)
  	 * free only memory that is not part of crashkernel region.
  	 */
  	if (!do_retain_initrd && initrd_start && !kexec_free_initrd()) {
@@ -401,6 +400,3 @@ index b2f7583bb..b47d3abbd 100644
  		bin_attr_initrd.size = initrd_end - initrd_start;
  		bin_attr_initrd.private = (void *)initrd_start;
  		if (sysfs_create_bin_file(firmware_kobj, &bin_attr_initrd))
--- 
-2.35.6
-

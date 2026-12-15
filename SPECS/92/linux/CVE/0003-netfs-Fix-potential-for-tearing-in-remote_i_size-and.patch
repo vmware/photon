@@ -46,6 +46,10 @@ Signed-off-by: Srinidhi Rao <srinidhi.rao@broadcom.com>
  server status and checks req->subreq. Directory and symlink reads have no
  netfs subrequest. Omit the added update in afs_apply_status() and keep
  afs_fetch_data_operation static.]
+[Brennan: Rebase onto 6.12.122: smb2_readv_callback() context changed by
+ stable commit 283685b06a8e ("smb: client: don't use read data that
+ failed signature verification"); apply the remote_i_size change to the
+ new condition.]
 Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
 ---
  fs/9p/v9fs_vfs.h          |  13 --
@@ -66,11 +70,11 @@ Signed-off-by: Brennan Lamoreaux <brennan.lamoreaux@broadcom.com>
  fs/smb/client/file.c      |  13 +-
  fs/smb/client/inode.c     |  14 +-
  fs/smb/client/readdir.c   |   3 +-
- fs/smb/client/smb2ops.c   |  42 +++---
+ fs/smb/client/smb2ops.c   |  38 +++--
  fs/smb/client/smb2pdu.c   |   3 +-
  include/linux/netfs.h     | 293 ++++++++++++++++++++++++++++++++++++--
  21 files changed, 449 insertions(+), 112 deletions(-)
-  
+
 diff --git a/fs/9p/v9fs_vfs.h b/fs/9p/v9fs_vfs.h
 index d3aefbec4de6..34c115d7c250 100644
 --- a/fs/9p/v9fs_vfs.h
@@ -94,7 +98,7 @@ index d3aefbec4de6..34c115d7c250 100644
 -}
  #endif
 diff --git a/fs/9p/vfs_addr.c b/fs/9p/vfs_addr.c
-index b346d4f3eb9d..b00a8388564a 100644
+index 264d1a0b29e9..cfd07f40c08b 100644
 --- a/fs/9p/vfs_addr.c
 +++ b/fs/9p/vfs_addr.c
 @@ -55,7 +55,6 @@ static void v9fs_issue_write(struct netfs_io_subrequest *subreq)
@@ -117,10 +121,10 @@ index b346d4f3eb9d..b00a8388564a 100644
  	}
  	netfs_write_subrequest_terminated(subreq, len ?: err, false);
 diff --git a/fs/9p/vfs_inode.c b/fs/9p/vfs_inode.c
-index 90fe3ea09595..28c7503a799b 100644
+index f0c1805d60c4..a3acb8cc0cdc 100644
 --- a/fs/9p/vfs_inode.c
 +++ b/fs/9p/vfs_inode.c
-@@ -1161,11 +1161,13 @@ v9fs_stat2inode(struct p9_wstat *stat, struct inode *inode,
+@@ -1179,11 +1179,13 @@ v9fs_stat2inode(struct p9_wstat *stat, struct inode *inode,
  	mode |= inode->i_mode & ~S_IALLUGO;
  	inode->i_mode = mode;
  
@@ -137,10 +141,10 @@ index 90fe3ea09595..28c7503a799b 100644
  }
  
 diff --git a/fs/9p/vfs_inode_dotl.c b/fs/9p/vfs_inode_dotl.c
-index 40a4fc65a544..cdf569dc7cff 100644
+index 50327c01da43..88bf85da0e97 100644
 --- a/fs/9p/vfs_inode_dotl.c
 +++ b/fs/9p/vfs_inode_dotl.c
-@@ -639,10 +639,12 @@ v9fs_stat2inode_dotl(struct p9_stat_dotl *stat, struct inode *inode,
+@@ -659,10 +659,12 @@ v9fs_stat2inode_dotl(struct p9_stat_dotl *stat, struct inode *inode,
  		mode |= inode->i_mode & ~S_IALLUGO;
  		inode->i_mode = mode;
  
@@ -155,7 +159,7 @@ index 40a4fc65a544..cdf569dc7cff 100644
  	} else {
  		if (stat->st_result_mask & P9_STATS_ATIME) {
  			inode_set_atime(inode, stat->st_atime_sec,
-@@ -667,13 +669,15 @@ v9fs_stat2inode_dotl(struct p9_stat_dotl *stat, struct inode *inode,
+@@ -687,13 +689,15 @@ v9fs_stat2inode_dotl(struct p9_stat_dotl *stat, struct inode *inode,
  			mode |= inode->i_mode & ~S_IALLUGO;
  			inode->i_mode = mode;
  		}
@@ -174,7 +178,7 @@ index 40a4fc65a544..cdf569dc7cff 100644
  	if (stat->st_result_mask & P9_STATS_GEN)
  		inode->i_generation = stat->st_gen;
 diff --git a/fs/afs/file.c b/fs/afs/file.c
-index f717168..13dec00 100644
+index f717168da4ab..13dec00d8d09 100644
 --- a/fs/afs/file.c
 +++ b/fs/afs/file.c
 @@ -393,21 +393,35 @@ static void afs_free_request(struct netfs_io_request *rreq)
@@ -219,7 +223,7 @@ index f717168..13dec00 100644
  {
  	struct afs_vnode *vnode = AFS_FS_I(wreq->inode);
 diff --git a/fs/afs/inode.c b/fs/afs/inode.c
-index 9b96059..1dbe8bd 100644
+index 9b9605971ec5..1dbe8bd96077 100644
 --- a/fs/afs/inode.c
 +++ b/fs/afs/inode.c
 @@ -136,7 +136,8 @@ static int afs_inode_init_from_status(struct afs_operation *op,
@@ -297,10 +301,10 @@ index 9b96059..1dbe8bd 100644
  			netfs_resize_file(&vnode->netfs, size, false);
  			fscache_resize_cookie(afs_vnode_cache(vnode),
 diff --git a/fs/afs/internal.h b/fs/afs/internal.h
-index a109086..41e75ca 100644
+index 937819181fdb..ad848373c133 100644
 --- a/fs/afs/internal.h
 +++ b/fs/afs/internal.h
-@@ -1114,6 +1114,7 @@ extern int afs_release(struct inode *, struct file *);
+@@ -1116,6 +1116,7 @@ extern int afs_release(struct inode *, struct file *);
  extern int afs_fetch_data(struct afs_vnode *, struct afs_read *);
  extern struct afs_read *afs_alloc_read(gfp_t);
  extern void afs_put_read(struct afs_read *);
@@ -308,7 +312,7 @@ index a109086..41e75ca 100644
  
  static inline struct afs_read *afs_get_read(struct afs_read *req)
  {
-@@ -1701,16 +1702,6 @@ static inline void afs_update_dentry_version(struct afs_operation *op,
+@@ -1703,16 +1704,6 @@ static inline void afs_update_dentry_version(struct afs_operation *op,
  			(void *)(unsigned long)dir_vp->scb.status.data_version;
  }
  
@@ -489,10 +493,10 @@ index 1ebc0deb6bf2..efff0c4afaa2 100644
  		folio_detach_private(folio);
  		group = finfo->netfs_group;
 diff --git a/fs/smb/client/cifsfs.c b/fs/smb/client/cifsfs.c
-index 23ffe878dc3e..74824f534851 100644
+index 1d3f7eae3ec1..28b87c68d79c 100644
 --- a/fs/smb/client/cifsfs.c
 +++ b/fs/smb/client/cifsfs.c
-@@ -445,7 +445,8 @@ cifs_alloc_inode(struct super_block *sb)
+@@ -446,7 +446,8 @@ cifs_alloc_inode(struct super_block *sb)
  	spin_lock_init(&cifs_inode->writers_lock);
  	cifs_inode->writers = 0;
  	cifs_inode->netfs.inode.i_blkbits = 14;  /* 2**14 = CIFS_MAX_MSGSIZE */
@@ -502,7 +506,7 @@ index 23ffe878dc3e..74824f534851 100644
  	cifs_inode->uniqueid = 0;
  	cifs_inode->createtime = 0;
  	cifs_inode->epoch = 0;
-@@ -1298,7 +1299,8 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
+@@ -1299,7 +1300,8 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
  	struct cifsFileInfo *smb_file_src = src_file->private_data;
  	struct cifsFileInfo *smb_file_target = dst_file->private_data;
  	struct cifs_tcon *target_tcon, *src_tcon;
@@ -512,7 +516,7 @@ index 23ffe878dc3e..74824f534851 100644
  	unsigned int xid;
  	int rc;
  
-@@ -1354,7 +1356,7 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
+@@ -1355,7 +1357,7 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
  	 * Advance the EOF marker after the flush above to the end of the range
  	 * if it's short of that.
  	 */
@@ -521,7 +525,7 @@ index 23ffe878dc3e..74824f534851 100644
  		rc = cifs_precopy_set_eof(src_inode, src_cifsi, src_tcon, xid, off + len);
  		if (rc < 0)
  			goto unlock;
-@@ -1375,9 +1377,12 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
+@@ -1376,9 +1378,12 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
  	rc = cifs_flush_folio(target_inode, destend, &fstart, &fend, false);
  	if (rc)
  		goto unlock;
@@ -537,7 +541,7 @@ index 23ffe878dc3e..74824f534851 100644
  
  	/*
  	 * Discard all the folios that overlap the destination region.  Start at
-@@ -1390,8 +1395,7 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
+@@ -1391,8 +1396,7 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
  				   fend);
  	netfs_wait_for_outstanding_io(target_inode);
  
@@ -547,7 +551,7 @@ index 23ffe878dc3e..74824f534851 100644
  
  	rc = -EOPNOTSUPP;
  	if (target_tcon->ses->server->ops->duplicate_extents) {
-@@ -1416,8 +1420,12 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
+@@ -1417,8 +1421,12 @@ static loff_t cifs_remap_file_range(struct file *src_file, loff_t off,
  					rc = -EINVAL;
  			}
  		}
@@ -562,7 +566,7 @@ index 23ffe878dc3e..74824f534851 100644
  	}
  
  	/* force revalidate of size and timestamps of target file now
-@@ -1493,7 +1501,7 @@ ssize_t cifs_file_copychunk_range(unsigned int xid,
+@@ -1494,7 +1502,7 @@ ssize_t cifs_file_copychunk_range(unsigned int xid,
  	 * Advance the EOF marker after the flush above to the end of the range
  	 * if it's short of that.
  	 */
@@ -571,7 +575,7 @@ index 23ffe878dc3e..74824f534851 100644
  		rc = cifs_precopy_set_eof(src_inode, src_cifsi, src_tcon, xid, off + len);
  		if (rc < 0)
  			goto unlock;
-@@ -1539,8 +1547,12 @@ ssize_t cifs_file_copychunk_range(unsigned int xid,
+@@ -1540,8 +1548,12 @@ ssize_t cifs_file_copychunk_range(unsigned int xid,
  			fscache_resize_cookie(cifs_inode_cookie(target_inode),
  					      i_size_read(target_inode));
  		}
@@ -587,7 +591,7 @@ index 23ffe878dc3e..74824f534851 100644
  
  	file_accessed(src_file);
 diff --git a/fs/smb/client/cifssmb.c b/fs/smb/client/cifssmb.c
-index 3e23c1c754c7..6ed8cdd8022f 100644
+index c893b9fed8a0..c991a149f8c7 100644
 --- a/fs/smb/client/cifssmb.c
 +++ b/fs/smb/client/cifssmb.c
 @@ -1269,6 +1269,7 @@ cifs_readv_callback(struct mid_q_entry *mid)
@@ -608,10 +612,10 @@ index 3e23c1c754c7..6ed8cdd8022f 100644
  			rdata->result = 0;
  		}
 diff --git a/fs/smb/client/file.c b/fs/smb/client/file.c
-index b6eea70554d7..4bd8a907d4ce 100644
+index dcc9813054a9..16c02012ac81 100644
 --- a/fs/smb/client/file.c
 +++ b/fs/smb/client/file.c
-@@ -2434,18 +2434,23 @@ void cifs_write_subrequest_terminated(struct cifs_io_subrequest *wdata, ssize_t
+@@ -2489,18 +2489,23 @@ void cifs_write_subrequest_terminated(struct cifs_io_subrequest *wdata, ssize_t
  				      bool was_async)
  {
  	struct netfs_io_request *wreq = wdata->rreq;
@@ -640,10 +644,10 @@ index b6eea70554d7..4bd8a907d4ce 100644
  
  	netfs_write_subrequest_terminated(&wdata->subreq, result, was_async);
 diff --git a/fs/smb/client/inode.c b/fs/smb/client/inode.c
-index 05f525621e0f..66b3cfabc66f 100644
+index 5db59b429fc3..daf64bddc9e8 100644
 --- a/fs/smb/client/inode.c
 +++ b/fs/smb/client/inode.c
-@@ -135,7 +135,7 @@ cifs_revalidate_cache(struct inode *inode, struct cifs_fattr *fattr)
+@@ -139,7 +139,7 @@ cifs_revalidate_cache(struct inode *inode, struct cifs_fattr *fattr)
  	fattr->cf_mtime = timestamp_truncate(fattr->cf_mtime, inode);
  	mtime = inode_get_mtime(inode);
  	if (timespec64_equal(&mtime, &fattr->cf_mtime) &&
@@ -652,7 +656,7 @@ index 05f525621e0f..66b3cfabc66f 100644
  		cifs_dbg(FYI, "%s: inode %llu is unchanged\n",
  			 __func__, cifs_i->uniqueid);
  		return;
-@@ -189,12 +189,12 @@ cifs_fattr_to_inode(struct inode *inode, struct cifs_fattr *fattr,
+@@ -193,12 +193,12 @@ cifs_fattr_to_inode(struct inode *inode, struct cifs_fattr *fattr,
  		CIFS_I(inode)->time = 0; /* force reval */
  		return -ESTALE;
  	}
@@ -668,7 +672,7 @@ index 05f525621e0f..66b3cfabc66f 100644
  	fattr->cf_mtime = timestamp_truncate(fattr->cf_mtime, inode);
  	fattr->cf_atime = timestamp_truncate(fattr->cf_atime, inode);
  	fattr->cf_ctime = timestamp_truncate(fattr->cf_ctime, inode);
-@@ -228,7 +228,7 @@ cifs_fattr_to_inode(struct inode *inode, struct cifs_fattr *fattr,
+@@ -232,7 +232,7 @@ cifs_fattr_to_inode(struct inode *inode, struct cifs_fattr *fattr,
  	else
  		clear_bit(CIFS_INO_DELETE_PENDING, &cifs_i->flags);
  
@@ -677,7 +681,7 @@ index 05f525621e0f..66b3cfabc66f 100644
  	/*
  	 * Can't safely change the file size here if the client is writing to
  	 * it due to potential races.
-@@ -2712,7 +2712,9 @@ cifs_revalidate_mapping(struct inode *inode)
+@@ -2716,7 +2716,9 @@ cifs_revalidate_mapping(struct inode *inode)
  		if (cifs_sb->mnt_cifs_flags & CIFS_MOUNT_RW_CACHE)
  			goto skip_invalidate;
  
@@ -689,7 +693,7 @@ index 05f525621e0f..66b3cfabc66f 100644
  		if (rc) {
  			cifs_dbg(VFS, "%s: invalidate inode %p failed with rc %d\n",
 diff --git a/fs/smb/client/readdir.c b/fs/smb/client/readdir.c
-index f1f7a718f5d5..70b617f21a30 100644
+index 4d562f6c97f1..84c8d11d96e1 100644
 --- a/fs/smb/client/readdir.c
 +++ b/fs/smb/client/readdir.c
 @@ -143,7 +143,8 @@ cifs_prime_dcache(struct dentry *parent, struct qstr *name,
@@ -703,7 +707,7 @@ index f1f7a718f5d5..70b617f21a30 100644
  					} else {
  						CIFS_I(inode)->time = 0;
 diff --git a/fs/smb/client/smb2ops.c b/fs/smb/client/smb2ops.c
-index 6ef0fcd9a05c..66932e91e0e3 100644
+index 8dadf5f1e20f..63a5661dec31 100644
 --- a/fs/smb/client/smb2ops.c
 +++ b/fs/smb/client/smb2ops.c
 @@ -3501,7 +3501,7 @@ static long smb3_zero_range(struct file *file, struct cifs_tcon *tcon,
@@ -822,10 +826,10 @@ index 6ef0fcd9a05c..66932e91e0e3 100644
  	rc = smb3_zero_data(file, tcon, off, len, xid);
  	if (rc < 0)
 diff --git a/fs/smb/client/smb2pdu.c b/fs/smb/client/smb2pdu.c
-index d7d0f60b8540..d5f43420f2a0 100644
+index 522f3b10011e..be929decb78b 100644
 --- a/fs/smb/client/smb2pdu.c
 +++ b/fs/smb/client/smb2pdu.c
-@@ -4578,6 +4578,7 @@ smb2_readv_callback(struct mid_q_entry *mid)
+@@ -4620,6 +4620,7 @@ smb2_readv_callback(struct mid_q_entry *mid)
  	struct TCP_Server_Info *server = rdata->server;
  	struct smb2_hdr *shdr =
  				(struct smb2_hdr *)rdata->iov[0].iov_base;
@@ -833,15 +837,15 @@ index d7d0f60b8540..d5f43420f2a0 100644
  	struct cifs_credits credits = {
  		.value = 0,
  		.instance = 0,
-@@ -4672,7 +4673,7 @@ smb2_readv_callback(struct mid_q_entry *mid)
+@@ -4718,7 +4719,7 @@ smb2_readv_callback(struct mid_q_entry *mid)
  	} else {
  		size_t trans = rdata->subreq.transferred + rdata->got_bytes;
- 		if (trans < rdata->subreq.len &&
--		    rdata->subreq.start + trans >= ictx->remote_i_size) {
-+		    rdata->subreq.start + trans >= netfs_read_remote_i_size(inode)) {
+ 		if (!rdata->result && trans < rdata->subreq.len &&
+-		    rdata->subreq.start + trans >= ictx->remote_i_size)
++		    rdata->subreq.start + trans >= netfs_read_remote_i_size(inode))
  			__set_bit(NETFS_SREQ_HIT_EOF, &rdata->subreq.flags);
- 			rdata->result = 0;
- 		}
+ 	}
+ 	trace_smb3_rw_credits(rreq_debug_id, subreq_debug_index, rdata->credits.value,
 diff --git a/include/linux/netfs.h b/include/linux/netfs.h
 index cab466964141..77e227427451 100644
 --- a/include/linux/netfs.h
@@ -1177,7 +1181,3 @@ index cab466964141..77e227427451 100644
  }
  
  /**
--- 
-2.53.0
- 
- 
