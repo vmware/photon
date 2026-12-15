@@ -1,12 +1,12 @@
 sources:
-- archive: OTP-27.3.4.19.tar.gz
-  archive_sha512sum: 5b3c8de1cb20d72f525d84dae8ffa7c24d2d930c63f5d2050dc741408acac0102989ba9c7dd30401f9776db32dc012f2c739208d1225d2a1f8470a4a2a806983
+- archive: OTP-27.3.4.21.tar.gz
+  archive_sha512sum: 36b1676e952cfba45670207934390cb6cdcb63d7ed7c9c7997cec9db6b6791655347986fe4c5baa52604639c1842ec49673c8ea8662c02b4793ee46955a1c18e
   archive_type: upstream
-  name: otp-OTP-27.3.4.19
-  version: 27.3.4.19
-  url: https://github.com/erlang/otp/archive/refs/tags/OTP-27.3.4.19.tar.gz
+  name: otp-OTP-27.3.4.21
+  version: 27.3.4.21
+  url: https://github.com/erlang/otp/archive/refs/tags/OTP-27.3.4.21.tar.gz
   repo_url: https://github.com/erlang/otp
-  commit_id: 5250e0b9b4104b80d3063f0802ff0cab20fc2155
+  commit_id: eebeee42f754645168ca174969ca44c75f946293
   skip_list:
   - .gitattributes
   - .gitignore

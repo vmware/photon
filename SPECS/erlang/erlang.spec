@@ -2,7 +2,7 @@
 
 Name:          erlang
 Summary:       erlang
-Version:       27.3.4.19
+Version:       27.3.4.21
 Release:       1%{?dist}
 Group:         Development/Languages
 Vendor:        VMware, Inc.
@@ -48,6 +48,8 @@ export CFLAGS="-Wno-error=implicit-function-declaration -O2 -g"
 %exclude %dir %{_libdir}/debug
 
 %changelog
+* Tue Dec 15 2026 Mukul Sikka <mukul.sikka@broadcom.com> 27.3.4.21-1
+- Upgrade to 27.3.4.21
 * Wed Oct 14 2026 Mukul Sikka <mukul.sikka@broadcom.com> 27.3.4.19-1
 - Upgrade to 27.3.4.19
 * Sat Aug 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 27.3.4.15-2
