@@ -1,12 +1,12 @@
 sources:
-- archive: systemd-262.1.tar.gz
+- archive: systemd-262.2.tar.gz
   archive_type: upstream
-  archive_sha512sum: a4d696dc03d096b815b6780f910fab4e79e01b8414b26529a8585b437b27a50b10c1082e534f1cdcb8bbec330a2af0f98fdcacf189e75f64a157c8bbc4774976
-  name: systemd-262.1
-  version: 262.1
-  url: https://github.com/systemd/systemd/archive/refs/tags/v262.1.tar.gz
+  archive_sha512sum: 111da2e78c999f299c40532a69d5ea7aa564e9f761e889d781777c90f771770767ba5625b79d7b4ae179830b191cae2f80dca85799dd5ad973144e82d0b3735d
+  name: systemd-262.2
+  version: 262.2
+  url: https://github.com/systemd/systemd/archive/refs/tags/v262.2.tar.gz
   repo_url: https://github.com/systemd/systemd.git
-  commit_id: 73612ea502d53baf9b0df4336cfc296a7ee0d524
+  commit_id: 63511d7283d7d0e2a2fc28075481afaf1a7be8f5
   skip_list: []
   missing: []
   spdx:

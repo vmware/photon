@@ -23,3 +23,10 @@ Patch14: 0005-resolve-limit-the-number-NTAs-to-something-sensible.patch
 Patch15: 0006-sd-bus-store-the-strv-size-when-extending-it.patch
 Patch16: 0007-sd-json-user-record-store-the-strv-size-when-extendi.patch
 Patch17: 0008-sd-json-limit-the-number-of-env-variables-to-somethi.patch
+
+# https://github.com/systemd/systemd/pull/43741
+Patch18: 0001-network-add-a-configuration-source-filter-to-link_dr.patch
+Patch19: 0002-network-disable-IPv4ACD-when-the-address-request-is-.patch
+Patch20: 0003-network-drop-pending-requests-when-a-DHCP-lease-is-l.patch
+Patch21: 0004-network-find-pending-address-in-IPv4-ACD-callback.patch
+

@@ -1,0 +1,85 @@
+From e9c52553fd7aa90b55e211617734013ceffb4ab9 Mon Sep 17 00:00:00 2001
+From: Yu Watanabe <watanabe.yu+github@gmail.com>
+Date: Sat, 12 Sep 2026 01:34:47 +0900
+Subject: [PATCH 3/4] network: drop pending requests when a DHCP lease is lost
+ or a client is stopped
+
+When a DHCP lease is lost or a client is stopped, there may exist
+requests not processed yet. We need to cancel them, otherwise an
+address or route requested by the lost lease may be configured later.
+---
+ src/network/networkd-dhcp-prefix-delegation.c | 4 ++++
+ src/network/networkd-dhcp4.c                  | 4 ++++
+ src/network/networkd-dhcp6.c                  | 4 ++++
+ src/network/networkd-ndisc.c                  | 7 +++++--
+ 4 files changed, 17 insertions(+), 2 deletions(-)
+
+diff --git a/src/network/networkd-dhcp-prefix-delegation.c b/src/network/networkd-dhcp-prefix-delegation.c
+index 16426de..9c4fb83 100644
+--- a/src/network/networkd-dhcp-prefix-delegation.c
++++ b/src/network/networkd-dhcp-prefix-delegation.c
+@@ -202,6 +202,10 @@ int dhcp_pd_remove(Link *link, bool only_marked) {
+                 }
+         }
+ 
++        if (!only_marked)
++                /* Also drop pending requests when the lease is lost or the client is stopped. */
++                RET_GATHER(ret, link_drop_requests(link, NETWORK_CONFIG_SOURCE_DHCP_PD));
++
+         return ret;
+ }
+ 
+diff --git a/src/network/networkd-dhcp4.c b/src/network/networkd-dhcp4.c
+index dec8c4d..bb74d51 100644
+--- a/src/network/networkd-dhcp4.c
++++ b/src/network/networkd-dhcp4.c
+@@ -264,6 +264,10 @@ static int dhcp4_remove_address_and_routes(Link *link, bool only_marked) {
+                 RET_GATHER(ret, address_remove_and_cancel(address, link));
+         }
+ 
++        if (!only_marked)
++                /* Also drop pending requests when the lease is lost or the client is stopped. */
++                RET_GATHER(ret, link_drop_requests(link, NETWORK_CONFIG_SOURCE_DHCP4));
++
+         return ret;
+ }
+ 
+diff --git a/src/network/networkd-dhcp6.c b/src/network/networkd-dhcp6.c
+index be97808..7f530bf 100644
+--- a/src/network/networkd-dhcp6.c
++++ b/src/network/networkd-dhcp6.c
+@@ -75,6 +75,10 @@ static int dhcp6_remove(Link *link, bool only_marked) {
+                 RET_GATHER(ret, address_remove_and_cancel(address, link));
+         }
+ 
++        if (!only_marked)
++                /* Also drop pending requests when the lease is lost or the client is stopped. */
++                RET_GATHER(ret, link_drop_requests(link, NETWORK_CONFIG_SOURCE_DHCP6));
++
+         return ret;
+ }
+ 
+diff --git a/src/network/networkd-ndisc.c b/src/network/networkd-ndisc.c
+index 2ad85f8..9c004e7 100644
+--- a/src/network/networkd-ndisc.c
++++ b/src/network/networkd-ndisc.c
+@@ -3127,11 +3127,14 @@ int ndisc_stop(Link *link) {
+ void ndisc_flush(Link *link) {
+         assert(link);
+ 
+-        /* Remove all addresses, routes, RDNSS, DNSSL, DNR, and Captive Portal entries, without exception. */
++        /* First, drop pending requests. */
++        (void) link_drop_requests(link, NETWORK_CONFIG_SOURCE_NDISC);
++
++        /* Remove all addresses, routes, RDNSS, DNSSL, DNR, and Captive Portal entries, without exception. o*/
+         (void) ndisc_drop_outdated(link, /* router = */ NULL, /* timestamp_usec = */ USEC_INFINITY);
+         (void) ndisc_drop_redirect(link, /* router = */ NULL);
+ 
+-        link->ndisc_routers_by_sender = hashmap_free(link->ndisc_routers_by_sender);
++       link->ndisc_routers_by_sender = hashmap_free(link->ndisc_routers_by_sender);
+         link->ndisc_rdnss = set_free(link->ndisc_rdnss);
+         link->ndisc_dnssl = set_free(link->ndisc_dnssl);
+         link->ndisc_captive_portals = set_free(link->ndisc_captive_portals);
+-- 
+2.53.0
+

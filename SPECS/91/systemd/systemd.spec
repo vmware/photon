@@ -5,7 +5,7 @@
 Name:           systemd
 URL:            http://www.freedesktop.org/wiki/Software/systemd
 Version:        257.13
-Release:        6.2%{?dist}
+Release:        6.3%{?dist}
 Summary:        System and Service Manager
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -668,6 +668,8 @@ udevadm hwdb --update &>/dev/null || :
 %files lang -f ../%{name}.lang
 
 %changelog
+* Tue Dec 15 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 257.13-6.3
+- Fix DHCP issue
 * Thu Nov 12 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 257.13-6.2
 - Security fixes
 * Thu Nov 05 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 257.13-6.1

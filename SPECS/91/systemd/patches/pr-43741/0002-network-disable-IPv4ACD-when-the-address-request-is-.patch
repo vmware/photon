@@ -1,0 +1,53 @@
+From 2c857da6240552033c6b4099302f52733ce3b6fc Mon Sep 17 00:00:00 2001
+From: Yu Watanabe <watanabe.yu+github@gmail.com>
+Date: Sat, 12 Sep 2026 08:53:46 +0900
+Subject: [PATCH 2/4] network: disable IPv4ACD when the address request is
+ cancelled
+
+If an address with IPv4ACD is requested, then sd_ipv4acd instance for
+the address is configured. If the request is cancelled, we should
+also disable the IPv4ACD instance.
+
+Note, if the address is already configured, the IPv4ACD instance for the
+address will be removed when the address is removed. See address_drop().
+---
+ src/network/networkd-address.c | 3 +++
+ src/network/networkd-link.c    | 8 ++++++--
+ 2 files changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/src/network/networkd-address.c b/src/network/networkd-address.c
+index 04bace9..795b80b 100644
+--- a/src/network/networkd-address.c
++++ b/src/network/networkd-address.c
+@@ -1278,6 +1278,9 @@ int address_remove_and_cancel(Address *address, Link *link) {
+         if (waiting || (address->link && address_exists(address)))
+                 return address_remove(address, link);
+ 
++        /* Otherwise, the address should be already gone or not configured yet. */
++        ipv4acd_detach(link, address);
++
+         return 0;
+ }
+ 
+diff --git a/src/network/networkd-link.c b/src/network/networkd-link.c
+index 1872476..46b12e3 100644
+--- a/src/network/networkd-link.c
++++ b/src/network/networkd-link.c
+@@ -1033,8 +1033,12 @@ int link_drop_requests(Link *link, NetworkConfigSource source) {
+                         if (source >= 0 && address->source != source)
+                                 continue;
+ 
+-                        if (remove && address_get(link, address, /* ret= */ NULL) < 0)
+-                                RET_GATHER(ret, address_remove(address, link));
++                        if (address_get(link, address, /* ret= */ NULL) < 0) {
++                                if (remove)
++                                        RET_GATHER(ret, address_remove(address, link));
++                                else
++                                        ipv4acd_detach(link, address);
++                        }
+                         break;
+                 }
+                 case REQUEST_TYPE_NEIGHBOR: {
+-- 
+2.53.0
+

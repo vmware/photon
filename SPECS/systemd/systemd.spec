@@ -6,8 +6,8 @@
 
 Name:           systemd
 URL:            https://systemd.io
-Version:        262.1
-Release:        2%{?dist}
+Version:        262.2
+Release:        1%{?dist}
 Summary:        System and Service Manager
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -697,6 +697,8 @@ udevadm hwdb --update &>/dev/null || :
 %files lang -f ../%{name}.lang
 
 %changelog
+* Tue Dec 15 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 262.2-1
+- Upgrade to v262.2
 * Wed Nov 11 2026 Michelle Wang <michelle.wang@broadcom.com> 262.1-2
 - Skip re-exec of PID 1 on upgrade if the running system uses cgroup v1,
   else systemd freezes (cgroup v1 is not supported since v258).
