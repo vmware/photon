@@ -3,7 +3,7 @@
 Summary:        DBus message bus
 Name:           dbus
 Version:        1.15.4
-Release:        8.1.2%{?dist}
+Release:        8.1.3%{?dist}
 URL:            http://www.freedesktop.org/wiki/Software/dbus
 Group:          Applications/File
 Vendor:         VMware, Inc.
@@ -16,6 +16,11 @@ Source1: license.txt
 
 Patch0: CVE-2023-34969.patch
 Patch1: CVE-2026-120749.patch
+
+# CVE-2026-143951, CVE-2026-143952
+Patch2: 0001-message-Add-a-method-to-get-the-REPLY_SERIAL-only-if.patch
+Patch3: 0002-connection-Only-method-returns-and-errors-can-match-.patch
+Patch4: 0003-bus-connection-Only-treat-method-returns-and-errors-.patch
 
 BuildRequires:  expat-devel
 BuildRequires:  systemd-devel
@@ -108,6 +113,8 @@ make %{?_smp_mflags} check
 %{_userunitdir}/%{name}.socket
 
 %changelog
+* Tue Dec 15 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.15.4-8.1.3
+- Fix CVE-2026-143951, CVE-2026-143952
 * Wed Nov 11 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.15.4-8.1.2
 - Fix CVE-2026-120749
 * Thu May 14 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.15.4-8.1.1

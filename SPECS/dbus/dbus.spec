@@ -2,7 +2,7 @@
 
 Summary:        DBus message bus
 Name:           dbus
-Version:        1.16.4
+Version:        1.16.6
 Release:        1%{?dist}
 URL:            http://www.freedesktop.org/wiki/Software/dbus
 Group:          Applications/File
@@ -138,6 +138,8 @@ install -p -D -m 0644 %{SOURCE2} %{buildroot}%{_sysusersdir}/%{name}.conf
 %{_userunitdir}/%{name}.socket
 
 %changelog
+* Tue Dec 15 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.16.6-1
+- Upgrade to v1.16.6
 * Mon Nov 23 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.16.4-1
 - Upgrade to v1.16.4
 * Wed Nov 11 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.16.2-4

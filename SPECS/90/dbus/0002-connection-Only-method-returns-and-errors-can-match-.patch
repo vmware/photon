@@ -1,0 +1,119 @@
+From 502c8cbae8624c104267e23a3494d58084cc4e66 Mon Sep 17 00:00:00 2001
+From: Simon McVittie <smcv@collabora.com>
+Date: Tue, 1 Dec 2026 18:03:51 +0000
+Subject: [PATCH 02/10] connection: Only method returns and errors can match a
+ pending call
+
+If a libdbus client gets a reply from a `DBusPendingCall`, it's
+reasonable for it to assume that the reply is either a method
+return or an error, and distinguish between the two cases by calling
+`dbus_set_error_from_message()` on it: for example, this is what the
+doc-comment for `dbus_set_error_from_message()` recommends, and it's what
+`dbus_connection_send_with_reply_and_block()` does internally.
+
+However, if the `DBusPendingCall` accepts other message types
+as being potential replies, then this could be a security
+vulnerability. An attacker who can predict the serial number
+of the method call can create a unicast signal message with its
+REPLY_SERIAL set, and send it to the caller. Signals are allowed
+by default on the system bus, so this will usually be allowed. The
+message isn't an error, so `dbus_set_error_from_message()` will
+return false, but it also isn't the intended reply. A sufficiently
+careful caller of `dbus_connection_send_with_reply_and_block()` or
+`dbus_set_error_from_message()` could check the message type themselves,
+but in practice they usually won't.
+
+Address this vulnerability by not allowing the message to be delivered
+to the `DBusPendingCall` unless it is of one of the two message types
+that make sense: a successful method return, or an error.
+
+Resolves: CVE-2026-143951
+Resolves: https://gitlab.freedesktop.org/dbus/dbus/-/work_items/595
+Signed-off-by: Simon McVittie <smcv@collabora.com>
+---
+ dbus/dbus-connection.c   | 34 ++++++++++++++++++++++++++--------
+ dbus/dbus-pending-call.c |  2 +-
+ 2 files changed, 27 insertions(+), 9 deletions(-)
+
+diff --git a/dbus/dbus-connection.c b/dbus/dbus-connection.c
+index b84cc591..a12044f2 100644
+--- a/dbus/dbus-connection.c
++++ b/dbus/dbus-connection.c
+@@ -494,8 +494,12 @@ _dbus_connection_queue_received_message_link (DBusConnection  *connection,
+                           link);
+   message = link->data;
+ 
+-  /* If this is a reply we're waiting on, remove timeout for it */
+-  reply_serial = dbus_message_get_reply_serial (message);
++  /* If this is a reply we're waiting on, remove timeout for it,
++   * but only do this for message types that can legitimately be a reply
++   * (method returns or errors) to avoid allowing attackers to send a
++   * signal that would be matched as though it was a method return. */
++  reply_serial = _dbus_message_get_reply_serial_if_reply (message);
++
+   if (reply_serial != 0)
+     {
+       pending = _dbus_hash_table_lookup_int (connection->pending_replies,
+@@ -2258,7 +2262,10 @@ _dbus_connection_peek_for_reply_unlocked (DBusConnection *connection,
+     {
+       DBusMessage *reply = link->data;
+ 
+-      if (dbus_message_get_reply_serial (reply) == client_serial)
++      /* Only match message types that can legitimately be a reply
++       * (method returns or errors) to avoid allowing attackers to send a
++       * signal that would be matched as though it was a method return. */
++      if (_dbus_message_get_reply_serial_if_reply (reply) == client_serial)
+         {
+           _dbus_verbose ("%s reply to %d found in queue\n", _DBUS_FUNCTION_NAME, client_serial);
+           return TRUE;
+@@ -2286,7 +2293,10 @@ check_for_reply_unlocked (DBusConnection *connection,
+     {
+       DBusMessage *reply = link->data;
+ 
+-      if (dbus_message_get_reply_serial (reply) == client_serial)
++      /* Only match message types that can legitimately be a reply
++       * (method returns or errors) to avoid allowing attackers to send a
++       * signal that would be matched as though it was a method return. */
++      if (_dbus_message_get_reply_serial_if_reply (reply) == client_serial)
+ 	{
+ 	  _dbus_list_remove_link (&connection->incoming_messages, link);
+ 	  connection->n_incoming  -= 1;
+@@ -4658,10 +4668,18 @@ dbus_connection_dispatch (DBusConnection *connection)
+    * the reply. We want consistent semantics in the case where we
+    * dbus_connection_dispatch() the reply.
+    */
+-  
+-  reply_serial = dbus_message_get_reply_serial (message);
+-  pending = _dbus_hash_table_lookup_int (connection->pending_replies,
+-                                         reply_serial);
++
++  /* Only match message types that can legitimately be a reply
++   * (method returns or errors) to avoid allowing attackers to send a
++   * signal that would be matched as though it was a method return. */
++  reply_serial = _dbus_message_get_reply_serial_if_reply (message);
++
++  if (reply_serial != 0)
++    pending = _dbus_hash_table_lookup_int (connection->pending_replies,
++                                           reply_serial);
++  else
++    pending = NULL;
++
+   if (pending)
+     {
+       _dbus_verbose ("Dispatching a pending reply\n");
+diff --git a/dbus/dbus-pending-call.c b/dbus/dbus-pending-call.c
+index f0b39d90..b9f8c742 100644
+--- a/dbus/dbus-pending-call.c
++++ b/dbus/dbus-pending-call.c
+@@ -200,7 +200,7 @@ _dbus_pending_call_set_reply_unlocked (DBusPendingCall *pending,
+                  pending->reply_serial);
+   
+   _dbus_assert (pending->reply == NULL);
+-  _dbus_assert (pending->reply_serial == dbus_message_get_reply_serial (message));
++  _dbus_assert (pending->reply_serial == _dbus_message_get_reply_serial_if_reply (message));
+   pending->reply = message;
+ }
+ 
+-- 
+2.55.0
+
