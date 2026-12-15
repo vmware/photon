@@ -1,0 +1,38 @@
+From ea88fa0d59bc7740747bce621a27bd1e16921890 Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Tue, 15 Dec 2026 20:08:03 +0000
+Subject: [PATCH] systemd: allow systemd_networkd_t getattr on fixed disk
+ devices
+
+At startup systemd-networkd checks whether the root filesystem is on the
+network (path_is_network_fs_harder("/") in manager_set_keep_configuration).
+Reading the root mount info stats the mount source, e.g. /dev/sda2, which is
+fixed_disk_device_t and was denied for systemd_networkd_t. Without the
+access the check fails ("assuming not"), so a network-backed root
+(iSCSI/NBD, _netdev) would not get KeepConfiguration= enabled by default.
+
+Add storage_getattr_fixed_disk_dev(systemd_networkd_t).
+
+Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
+---
+ policy/modules/system/systemd.te | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/policy/modules/system/systemd.te b/policy/modules/system/systemd.te
+index c824fb1..86976ae 100644
+--- a/policy/modules/system/systemd.te
++++ b/policy/modules/system/systemd.te
+@@ -718,6 +718,10 @@ fs_cgroup_write_memory_pressure(systemd_networkd_t)
+ dev_read_sysfs(systemd_networkd_t)
+ dev_write_kmsg(systemd_networkd_t)
+ 
++# libmount stats the root mount source (e.g. /dev/sda2) while networkd checks
++# whether root is on a network filesystem (manager_set_keep_configuration)
++storage_getattr_fixed_disk_dev(systemd_networkd_t)
++
+ init_create_pid_dirs(systemd_networkd_t)
+ init_named_pid_filetrans(systemd_networkd_t, systemd_networkd_var_run_t, sock_file, "io.systemd.Network")
+ init_named_pid_filetrans(systemd_logind_t, systemd_networkd_var_run_t, dir, "netif")
+-- 
+2.43.7
+

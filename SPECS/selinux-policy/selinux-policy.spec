@@ -5,7 +5,7 @@
 Summary:        SELinux policy
 Name:           selinux-policy
 Version:        43.6
-Release:        5%{?dist}
+Release:        6%{?dist}
 Group:          System Environment/Libraries
 Url:            https://github.com/SELinuxProject/selinux/wiki
 Vendor:         VMware, Inc.
@@ -72,6 +72,7 @@ Patch41: 0042-mount-unconfined_r-mount_roles.patch
 Patch42: 0043-systemd-label-ManagedOOM-socket-created-by-init_t.patch
 Patch43: 0044-modutils-label-run-tmpfiles.d-created-by-kmod_t-as-var_run_t.patch
 Patch44: 0045-kernel-devices-genfscon-labels-for-sysfs-uevent_helper-and-cpu-online.patch
+Patch45: 0046-systemd-allow-systemd_networkd_t-getattr-on-fixed-disk-devices.patch
 
 BuildRequires: checkpolicy
 BuildRequires: python3-devel
@@ -83,6 +84,7 @@ BuildRequires: policycoreutils
 Requires: policycoreutils
 Requires: coreutils-selinux
 Requires: libselinux-utils
+Requires(posttrans): grep
 
 # For automatic file labeling during an RPM transaction
 Requires: rpm-plugin-selinux
@@ -161,6 +163,10 @@ exit 0
 %{_datadir}/selinux
 
 %changelog
+* Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 43.6-6
+- Allow AF_ALG (alg_socket) for more OpenSSL users in FIPS mode
+- systemd: allow systemd_networkd_t getattr on fixed disk devices
+- Add Requires(posttrans): grep
 * Sat Dec 12 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 43.6-5
 - Fix labels on non-persistent (tmpfs) and virtual (sysfs) filesystems
 - %posttrans: run setfiles on every mount point

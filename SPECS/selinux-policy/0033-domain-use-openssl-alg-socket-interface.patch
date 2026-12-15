@@ -8,22 +8,31 @@ domain_use_openssl_alg_socket() so OpenSSL-using daemons (FIPS
 jitterentropy via AF_ALG) share one allow rule instead of per-domain
 allows.
 
-Use it for syslogd_t (rsyslog TLS), sshd_t, and ssh_keygen_t. Replaces
+Use it for syslogd_t (rsyslog TLS), sshd_t, ssh_keygen_t, rabbitmq_t
+(Erlang VM OpenSSL), chkpwd_t, ipsec_t (charon-systemd), ipsec_mgmt_t
+(swanctl), ssh_t and all ssh client domains from ssh_basic_client_template
+(e.g. virsh_ssh_t), rpmdb_t, and the Kerberos daemons kadmind_t, kpropd_t and
+krb5kdc_t (libk5crypto uses OpenSSL). Replaces
 direct alg_socket allows from 0034-allow-alg_socket-for-sshd.patch for
 ssh; the redundant second sshd_t alg_socket allow at the end of ssh.te
 is removed (single domain_use_openssl_alg_socket(sshd_t) earlier).
 
-Rebased for refpolicy 43.6: domain.te places the common allow after
-self:shm and before kernel_userfaultfd_domtrans(); domain.if anchor is
-after domain_rw_perf_event_all_domains.
+Co-authored-by: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
+Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
 
 ---
  policy/modules/kernel/domain.if     | 26 ++++++++++++++++++++++++++
  policy/modules/kernel/domain.te     |  8 ++++++++
- policy/modules/services/ssh.te      |  3 +++
+ policy/modules/contrib/rabbitmq.te  |  2 ++
+ policy/modules/services/ssh.te      |  5 +++++
+ policy/modules/services/ssh.if      |  2 ++
+ policy/modules/contrib/rpm.te       |  2 ++
+ policy/modules/system/authlogin.te  |  2 ++
+ policy/modules/system/ipsec.te      |  4 ++++
  policy/modules/system/init.te       |  2 ++
  policy/modules/system/logging.te    |  2 ++
- 5 files changed, 41 insertions(+), 0 deletions(-)
+ policy/modules/contrib/kerberos.te  |  3 +++
+ 11 files changed, 58 insertions(+), 0 deletions(-)
 
 diff --git a/policy/modules/kernel/domain.if b/policy/modules/kernel/domain.if
 --- a/policy/modules/kernel/domain.if
@@ -92,6 +101,15 @@ diff --git a/policy/modules/services/ssh.te b/policy/modules/services/ssh.te
  type ssh_keygen_tmp_t;
  files_tmp_file(ssh_keygen_tmp_t)
  
+@@ -223,6 +225,8 @@
+ userdom_user_application_domain(ssh_t, ssh_exec_t)
+ role system_r types ssh_t;
+ 
++domain_use_openssl_alg_socket(ssh_t)
++
+ type ssh_agent_exec_t;
+ corecmd_executable_file(ssh_agent_exec_t)
+ 
 @@ -484,6 +484,7 @@
  term_relabelto_all_ptys(sshd_t)
  term_use_ptmx(sshd_t)
@@ -124,3 +142,99 @@ diff --git a/policy/modules/system/logging.te b/policy/modules/system/logging.te
  libs_read_lib_files(syslogd_t)
  
  type syslogd_initrc_exec_t;
+diff --git a/policy/modules/contrib/rabbitmq.te b/policy/modules/contrib/rabbitmq.te
+--- a/policy/modules/contrib/rabbitmq.te
++++ b/policy/modules/contrib/rabbitmq.te
+@@ -11,6 +11,8 @@
+ 
+ typealias rabbitmq_t alias {rabbitmq_beam_t rabbitmq_epmd_t};
+ 
++domain_use_openssl_alg_socket(rabbitmq_t)
++
+ type rabbitmq_unit_file_t;
+ systemd_unit_file(rabbitmq_unit_file_t)
+ 
+diff --git a/policy/modules/system/authlogin.te b/policy/modules/system/authlogin.te
+--- a/policy/modules/system/authlogin.te
++++ b/policy/modules/system/authlogin.te
+@@ -118,6 +118,8 @@ allow chkpwd_t self:capability { dac_read_search  setuid };
+ dontaudit chkpwd_t self:capability sys_tty_config;
+ allow chkpwd_t self:process { getattr signal };
+ 
++# unix_chkpwd uses AF_ALG (kernel crypto API) for password hashing
++domain_use_openssl_alg_socket(chkpwd_t)
+ allow chkpwd_t shadow_t:file { read_file_perms map };
+ files_list_etc(chkpwd_t)
+ 
+diff --git a/policy/modules/system/ipsec.te b/policy/modules/system/ipsec.te
+--- a/policy/modules/system/ipsec.te
++++ b/policy/modules/system/ipsec.te
+@@ -17,6 +17,8 @@
+ init_daemon_domain(ipsec_t, ipsec_exec_t)
+ role system_r types ipsec_t;
+ 
++domain_use_openssl_alg_socket(ipsec_t)
++
+ # type for ipsec configuration file(s) - not for keys
+ type ipsec_conf_file_t;
+ files_type(ipsec_conf_file_t)
+@@ -48,6 +50,8 @@
+ corecmd_shell_entry_type(ipsec_mgmt_t)
+ role system_r types ipsec_mgmt_t;
+ 
++domain_use_openssl_alg_socket(ipsec_mgmt_t)
++
+ type ipsec_mgmt_unit_file_t;
+ systemd_unit_file(ipsec_mgmt_unit_file_t)
+ 
+diff --git a/policy/modules/services/ssh.if b/policy/modules/services/ssh.if
+--- a/policy/modules/services/ssh.if
++++ b/policy/modules/services/ssh.if
+@@ -48,6 +48,8 @@
+ 	application_domain($1_ssh_t, ssh_exec_t)
+ 	role $3 types $1_ssh_t;
+ 
++	domain_use_openssl_alg_socket($1_ssh_t)
++
+ 	##############################
+ 	#
+ 	# Client local policy
+diff --git a/policy/modules/contrib/rpm.te b/policy/modules/contrib/rpm.te
+--- a/policy/modules/contrib/rpm.te
++++ b/policy/modules/contrib/rpm.te
+@@ -24,6 +24,8 @@
+ init_system_domain(rpmdb_t, rpmdb_exec_t)
+ role rpmdb_roles types rpmdb_t;
+ 
++domain_use_openssl_alg_socket(rpmdb_t)
++
+ type debuginfo_exec_t;
+ domain_entry_file(rpm_t, debuginfo_exec_t)
+ 
+diff --git a/policy/modules/contrib/kerberos.te b/policy/modules/contrib/kerberos.te
+--- a/policy/modules/contrib/kerberos.te
++++ b/policy/modules/contrib/kerberos.te
+@@ -16,6 +16,7 @@
+ type kadmind_exec_t;
+ init_daemon_domain(kadmind_t, kadmind_exec_t)
+ domain_obj_id_change_exemption(kadmind_t)
++domain_use_openssl_alg_socket(kadmind_t)
+ 
+ type kadmind_log_t;
+ logging_log_file(kadmind_log_t)
+@@ -33,6 +34,7 @@
+ type kpropd_exec_t;
+ init_daemon_domain(kpropd_t, kpropd_exec_t)
+ domain_obj_id_change_exemption(kpropd_t)
++domain_use_openssl_alg_socket(kpropd_t)
+ 
+ type krb5_conf_t;
+ files_config_file(krb5_conf_t)
+@@ -65,6 +67,7 @@
+ type krb5kdc_exec_t;
+ init_daemon_domain(krb5kdc_t, krb5kdc_exec_t)
+ domain_obj_id_change_exemption(krb5kdc_t)
++domain_use_openssl_alg_socket(krb5kdc_t)
+ 
+ type krb5kdc_log_t;
+ logging_log_file(krb5kdc_log_t)
