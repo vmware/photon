@@ -3,7 +3,7 @@
 Summary:        The Kerberos newtork authentication system
 Name:           krb5
 Version:        1.20.2
-Release:        17%{?dist}
+Release:        18%{?dist}
 URL:            http://web.mit.edu/kerberos
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -130,6 +130,8 @@ rm -rf %{buildroot}/*
 %{_datadir}/man/man5/.k5login.5.gz
 
 %changelog
+* Tue Dec 15 2026 Keerthana K <keerthana.kalyanasundaram@broadcom.com> 1.20.2-18
+- Fix CVE-2026-144715, CVE-2026-144716
 * Thu Nov 26 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.20.2-17
 - Security fixes
 * Wed Nov 25 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.20.2-16

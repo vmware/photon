@@ -31,3 +31,5 @@ Patch27: CVE-2026-112322_CVE-2026-112323-post1.patch
 Patch28: CVE-2026-119079.patch
 Patch29: CVE-2025-3576.patch
 Patch30: CVE-2025-3576-post1.patch
+Patch31: CVE-2026-144715.patch
+Patch32: CVE-2026-144716.patch
