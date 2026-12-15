@@ -111,3 +111,7 @@ Patch3136: 0003-net-reject-a-negative-TCP-header-offset-in-qdisc_pkt.patch
 Patch3145: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch
 Patch3146: 0003-net-restore-refcount-ordering-for-lockless-socket-ac.patch
 %endif
+# BEGIN CVE-2026-63858
+Patch3147: 0001-netfilter-nf_tables-Flowtable-hook-s-pf-value-never-.patch
+Patch3148: 0002-netfilter-nf_tables-add-hook-transactions-for-device.patch
+# END CVE-2026-63858

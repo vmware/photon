@@ -25,7 +25,7 @@
 Summary:        Kernel
 Name:           linux-rt
 Version:        6.1.196
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -547,6 +547,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_libdir}/libstalld_bpf.so
 
 %changelog
+* Wed Dec 30 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.196-2
+- Fixes CVE-2026-63858
 * Sun Dec 20 2026 Gerrit Photon <svc.photon-ci@broadcom.com> 6.1.196-1
 - Update to version 6.1.196
 * Tue Dec 15 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.195-1
