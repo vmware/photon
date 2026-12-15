@@ -1,7 +1,7 @@
 Summary:        DBus for systemd
 Name:           dbus
 Version:        1.13.18
-Release:        7%{?dist}
+Release:        8%{?dist}
 License:        GPLv2+ or AFL
 URL:            http://www.freedesktop.org/wiki/Software/dbus
 Group:          Applications/File
@@ -16,6 +16,11 @@ Patch1: CVE-2022-42011.patch
 Patch2: CVE-2022-42012.patch
 Patch3: CVE-2023-34969.patch
 Patch4: CVE-2026-120749.patch
+
+# CVE-2026-143951, CVE-2026-143952
+Patch5: 0001-message-Add-a-method-to-get-the-REPLY_SERIAL-only-if.patch
+Patch6: 0002-connection-Only-method-returns-and-errors-can-match-.patch
+Patch7: 0003-bus-connection-Only-treat-method-returns-and-errors-.patch
 
 BuildRequires:  expat-devel
 BuildRequires:  systemd-devel
@@ -77,6 +82,8 @@ make %{?_smp_mflags} check
 %{_libdir}/*.so
 
 %changelog
+* Tue Dec 15 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.13.18-8
+- Fix CVE-2026-143951, CVE-2026-143952
 * Wed Nov 11 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.13.18-7
 - Fix CVE-2026-120749
 * Mon May 05 2025 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 1.13.18-6
