@@ -1,0 +1,47 @@
+From 53e3135955ed82b88ee9eff9c6578d85b32303d0 Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Tue, 15 Dec 2026 04:54:25 +0000
+Subject: [PATCH] kernel, devices: genfscon labels for sysfs uevent_helper and
+ cpu/online
+
+The kernel labels every sysfs file sysfs_t at boot, while file contexts
+expect usermodehelper_t for /sys/kernel/uevent_helper and cpu_online_t for
+/sys/devices/system/cpu/online. The label set by restorecon is lost on
+reboot, so fixfiles verify reports both after every boot.
+
+Add genfscon rules so the kernel assigns the expected types directly.
+
+Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
+---
+ policy/modules/kernel/devices.te | 2 ++
+ policy/modules/kernel/kernel.te  | 1 +
+ 2 files changed, 3 insertions(+)
+
+diff --git a/policy/modules/kernel/devices.te b/policy/modules/kernel/devices.te
+index 6127dbc..e9ae0c8 100644
+--- a/policy/modules/kernel/devices.te
++++ b/policy/modules/kernel/devices.te
+@@ -394,6 +394,8 @@ genfscon sysfs / gen_context(system_u:object_r:sysfs_t,s0)
+ type cpu_online_t;
+ files_type(cpu_online_t)
+ dev_associate_sysfs(cpu_online_t)
++# Label at boot: sysfs inodes are created as sysfs_t and fixfiles cannot persist it
++genfscon sysfs /devices/system/cpu/online gen_context(system_u:object_r:cpu_online_t,s0)
+ 
+ #
+ # Type for /dev/tmc_etb[0-9]+ /dev/tmc_etf[0-9]+ /dev/tmc_etr[0-9]+
+diff --git a/policy/modules/kernel/kernel.te b/policy/modules/kernel/kernel.te
+index 030d3f4..acf31ea 100644
+--- a/policy/modules/kernel/kernel.te
++++ b/policy/modules/kernel/kernel.te
+@@ -147,6 +147,7 @@ genfscon proc /sys/kernel/hotplug gen_context(system_u:object_r:usermodehelper_t
+ genfscon proc /sys/kernel/modprobe gen_context(system_u:object_r:usermodehelper_t,s0)
+ genfscon proc /sys/kernel/poweroff_cmd gen_context(system_u:object_r:usermodehelper_t,s0)
+ genfscon proc /sys/kernel/usermodehelper gen_context(system_u:object_r:usermodehelper_t,s0)
++genfscon sysfs /kernel/uevent_helper gen_context(system_u:object_r:usermodehelper_t,s0)
+ 
+ type proc_xen_t, proc_type;
+ files_mountpoint(proc_xen_t)
+-- 
+2.43.7
+

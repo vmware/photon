@@ -1,0 +1,37 @@
+From c26f12e83e4c04eecb6e8c3e6fbd36330b96128f Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Sat, 12 Dec 2026 01:01:03 +0000
+Subject: [PATCH] systemd: label io.systemd.ManagedOOM socket created by init_t
+
+PID 1 creates /run/systemd/io.systemd.ManagedOOM as a varlink listener
+without setting a creation context, so it inherits init_var_run_t from
+/run/systemd instead of systemd_oomd_var_run_t given by file contexts.
+That label is lost on every boot (tmpfs) and fixfiles verify reports it.
+
+Add a named file transition for init_t, as done for io.systemd.Machine and
+io.systemd.Network, plus the create permission for the new type.
+
+Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
+---
+ policy/modules/system/systemd.te | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/policy/modules/system/systemd.te b/policy/modules/system/systemd.te
+index f9b4cd6..c824fb1 100644
+--- a/policy/modules/system/systemd.te
++++ b/policy/modules/system/systemd.te
+@@ -2062,6 +2062,11 @@ kernel_dgram_send(systemd_mountfsd_t)
+ dontaudit systemd_oomd_t self:capability dac_override;
+ allow systemd_oomd_t systemd_oomd_var_run_t:sock_file manage_sock_file_perms;
+ 
++# PID 1 (init_t) creates the io.systemd.ManagedOOM varlink listening socket in
++# /run/systemd; label it as systemd_oomd_var_run_t as the file context expects.
++allow init_t systemd_oomd_var_run_t:sock_file create_sock_file_perms;
++init_named_pid_filetrans(init_t, systemd_oomd_var_run_t, sock_file, "io.systemd.ManagedOOM")
++
+ manage_files_pattern(systemd_oomd_t, systemd_oomd_tmpfs_t, systemd_oomd_tmpfs_t)
+ fs_tmpfs_filetrans(systemd_oomd_t, systemd_oomd_tmpfs_t, file)
+ 
+-- 
+2.43.7
+

@@ -5,7 +5,7 @@
 Summary:        SELinux policy
 Name:           selinux-policy
 Version:        43.6
-Release:        4%{?dist}
+Release:        5%{?dist}
 Group:          System Environment/Libraries
 Url:            https://github.com/SELinuxProject/selinux/wiki
 Vendor:         VMware, Inc.
@@ -69,6 +69,9 @@ Patch38: 0039-corenetwork-syslog_tls-add-tcp-1514.patch
 Patch39: 0040-drop-xserver-module.patch
 Patch40: 0041-container-install_t-optional.patch
 Patch41: 0042-mount-unconfined_r-mount_roles.patch
+Patch42: 0043-systemd-label-ManagedOOM-socket-created-by-init_t.patch
+Patch43: 0044-modutils-label-run-tmpfiles.d-created-by-kmod_t-as-var_run_t.patch
+Patch44: 0045-kernel-devices-genfscon-labels-for-sysfs-uevent_helper-and-cpu-online.patch
 
 BuildRequires: checkpolicy
 BuildRequires: python3-devel
@@ -138,7 +141,10 @@ if [ $1 -ge 0 ]; then
   # are rejected as invalid.
   # selinuxenabled handles offline and sandboxed environments.
   %{_sbindir}/selinuxenabled && %{_sbindir}/load_policy || :
-  %{_sbindir}/setfiles %{_sysconfdir}/selinux/default/contexts/files/file_contexts /
+  # Relabel all mount points (even pseudo file systems) if /proc/mounts exist,
+  # otherwise only /
+  %{_sbindir}/setfiles %{_sysconfdir}/selinux/default/contexts/files/file_contexts \
+    $(grep seclabel /proc/mounts 2>/dev/null | cut -d ' ' -f 2 | grep . || echo '/')
 fi
 exit 0
 
@@ -155,6 +161,9 @@ exit 0
 %{_datadir}/selinux
 
 %changelog
+* Sat Dec 12 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 43.6-5
+- Fix labels on non-persistent (tmpfs) and virtual (sysfs) filesystems
+- %posttrans: run setfiles on every mount point
 * Wed Aug 19 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 43.6-4
 - Restrict build to subrelease 92 and above; subrelease 91 forked off as a micro branch
 - Ship policy in permissive mode by default

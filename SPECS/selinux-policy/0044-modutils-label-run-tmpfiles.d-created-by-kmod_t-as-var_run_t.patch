@@ -1,0 +1,39 @@
+From 01128ec4e0802938aeffc7b3dd337a4fd2af80b4 Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Tue, 15 Dec 2026 04:44:37 +0000
+Subject: [PATCH] modutils: label /run/tmpfiles.d created by kmod_t as
+ var_run_t
+
+kmod static-nodes creates /run/tmpfiles.d at boot. The generic
+files_pid_filetrans(kmod_t, kmod_var_run_t, {dir file}) rule labels that
+directory kmod_var_run_t, while file contexts expect var_run_t, so
+fixfiles verify reports it after every reboot (/run is tmpfs).
+
+Add a named transition so the directory is created as var_run_t, plus the
+create permission for that type. Files inside keep kmod_var_run_t.
+
+Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
+---
+ policy/modules/system/modutils.te | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/policy/modules/system/modutils.te b/policy/modules/system/modutils.te
+index d51e722..393129a 100644
+--- a/policy/modules/system/modutils.te
++++ b/policy/modules/system/modutils.te
+@@ -65,6 +65,12 @@ manage_dirs_pattern(kmod_t, kmod_var_run_t, kmod_var_run_t)
+ manage_files_pattern(kmod_t, kmod_var_run_t, kmod_var_run_t)
+ files_pid_filetrans(kmod_t, kmod_var_run_t, {dir file })
+ 
++# kmod static-nodes creates /run/tmpfiles.d, a shared directory that file
++# contexts label as var_run_t. Without a named transition the generic rule
++# above would label it kmod_var_run_t. Files in it still get kmod_var_run_t.
++allow kmod_t var_run_t:dir { create getattr setattr };
++files_pid_filetrans(kmod_t, var_run_t, dir, "tmpfiles.d")
++
+ manage_dirs_pattern(kmod_t, kmod_tmp_t, kmod_tmp_t)
+ manage_files_pattern(kmod_t, kmod_tmp_t, kmod_tmp_t)
+ files_tmp_filetrans(kmod_t, kmod_tmp_t, { file dir })
+-- 
+2.43.7
+
