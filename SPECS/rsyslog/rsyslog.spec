@@ -1,7 +1,7 @@
 Summary:        Rocket-fast system for log processing
 Name:           rsyslog
 Version:        8.2306.0
-Release:        5%{?dist}
+Release:        6%{?dist}
 License:        GPLv3+ and ASL 2.0
 URL:            http://www.rsyslog.com
 Group:          System Environment/Base
@@ -13,6 +13,7 @@ Source0:        http://www.rsyslog.com/files/download/rsyslog/%{name}-%{version}
 Source1:        rsyslog.service
 Source2:        50-rsyslog-journald.conf
 Source3:        rsyslog.conf
+Patch0:         rsyslog-upstream-lenStrucData-rs_size_t.patch
 
 BuildRequires:  systemd-devel
 BuildRequires:  libestr-devel
@@ -100,6 +101,8 @@ make %{?_smp_mflags} check
 %dir %{_sharedstatedir}/rsyslog
 
 %changelog
+* Tue Dec 15 2026 Mukul Sikka <mukul.sikka@broadcom.com> 8.2306.0-6
+- Fix heap overflow with oversized STRUCTURED-DATA
 * Tue May 12 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 8.2306.0-5
 - Bump version as a part of gnutls upgrade
 * Mon May 05 2025 Tapas Kundu <tapas.kundu@broadcom.com> 8.2306.0-4

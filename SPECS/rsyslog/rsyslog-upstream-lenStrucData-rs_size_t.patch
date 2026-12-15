@@ -1,0 +1,43 @@
+From bcda60a3692efdf0c8e44102528f5a0ebe0dec6d Mon Sep 17 00:00:00 2001
+From: Rainer Gerhards <rgerhards@adiscon.com>
+Date: Tue, 2 Jun 2026 14:00:15 +0200
+Subject: [PATCH] msg: store STRUCTURED-DATA length as rs_size_t
+
+commit bcda60a3692efdf0c8e44102528f5a0ebe0dec6d upstream.
+Upstream title: "mmpstrucdata: support custom SD containers"
+https://github.com/rsyslog/rsyslog/commit/bcda60a3692efdf0c8e44102528f5a0ebe0dec6d
+
+struct msg cached the length of RFC 5424 STRUCTURED-DATA in a uint16_t
+(lenStrucData). With maxMessageSize above 64 KiB, STRUCTURED-DATA longer
+than 65535 bytes wraps this length. MsgGetProp() then sizes the buffer for
+the %structured-data:::uppercase/lowercase% case-conversion option from the
+wrapped length, but copies up to the real NUL terminator, which overflows
+the heap buffer by up to ~64 KiB.
+
+Store the length as rs_size_t (int) so it can no longer wrap. This is the
+only change from the upstream commit that is needed for the overflow.
+
+Signed-off-by: Rainer Gerhards <rgerhards@adiscon.com>
+
+[msikka: Only the runtime/msg.h hunk is taken. The rest of the upstream commit
+  adds the mmpstrucdata "container" and "maxStructuredDataSize" parameters,
+  docs and tests. That is a feature, it depends on upstream reformatting
+  commits not present in 8.2306.0, and Photon does not build or ship the
+  mmpstrucdata module, so it is not needed here.]
+Signed-off-by: Mukul Sikka <mukul.sikka@broadcom.com>
+---
+ runtime/msg.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/runtime/msg.h b/runtime/msg.h
+--- a/runtime/msg.h
++++ b/runtime/msg.h
+@@ -88,7 +88,7 @@
+ 	char *pszTIMESTAMP_MySQL;/* TIMESTAMP as MySQL formatted string (always 14 characters) */
+ 	char *pszTIMESTAMP_PgSQL;/* TIMESTAMP as PgSQL formatted string (always 21 characters) */
+ 	uchar *pszStrucData;    /* STRUCTURED-DATA */
+-	uint16_t lenStrucData;	/* (cached) length of STRUCTURED-DATA */
++	rs_size_t lenStrucData;	/* (cached) length of STRUCTURED-DATA */
+ 	cstr_t *pCSAPPNAME;	/* APP-NAME */
+ 	cstr_t *pCSPROCID;	/* PROCID */
+ 	cstr_t *pCSMSGID;	/* MSGID */
