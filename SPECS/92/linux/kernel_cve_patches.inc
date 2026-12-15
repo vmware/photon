@@ -63,3 +63,6 @@ Patch3140: 0001-bpf-Reject-pkt-arguments-in-mutating-subprogs.patch
 Patch3144: 0001-iommu-vt-d-Consolidate-the-struct-dev_pasid_info-add.patch
 Patch3145: 0002-iommu-vt-d-Fix-oops-due-to-out-of-scope-access.patch
 # END CVE-2026-52953
+# BEGIN CVE-2026-98747
+Patch3146: 0001-serial-core-fix-NULL-pointer-dereference-in-serial_c.patch
+# END CVE-2026-98747
