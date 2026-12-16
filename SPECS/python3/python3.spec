@@ -4,7 +4,7 @@
 Summary:        A high-level scripting language
 Name:           python3
 Version:        3.10.20
-Release:        3%{?dist}
+Release:        4%{?dist}
 License:        PSF
 URL:            http://www.python.org
 Group:          System Environment/Programming
@@ -45,6 +45,7 @@ BuildRequires:  libffi-devel >= 3.0.13
 BuildRequires:  sqlite-devel
 BuildRequires:  util-linux-devel
 BuildRequires:  ca-certificates
+BuildRequires:  zip
 
 # cross compilation requires native python3 installed for ensurepip
 %define BuildRequiresNative %{name}-xml
@@ -178,6 +179,9 @@ cp pip*.whl \
    setuptools*.whl \
    ../../Lib/ensurepip/_bundled/
 popd
+# pip uses the system CA bundle (dummy certifi patch), drop the unused vendored
+# certifi cacert.pem (distrusted eMudhra roots) from the bundled pip wheel
+zip -d Lib/ensurepip/_bundled/pip*.whl pip/_vendor/certifi/cacert.pem
 
 %configure \
     --enable-shared \
@@ -309,6 +313,9 @@ rm -rf %{buildroot}/*
 %{_rpmmacrodir}/macros.python
 
 %changelog
+* Wed Dec 16 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 3.10.20-4
+- Drop already unused vendored certifi cacert.pem (eMudhra roots) from the
+  ensurepip pip wheel, dummy-certifi.patch makes pip use the system CA bundle
 * Wed Jul 01 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 3.10.20-3
 - Fix CVE-2026-6100, CVE-2026-11940, CVE-2026-11972
 * Tue Jun 09 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 3.10.20-2
