@@ -31,14 +31,14 @@ sources:
         BSD-Source-Code AND CC0-1.0 AND GPL-1.0-only AND MIT AND OpenSSL AND snprintf
       short_summary: Management tools and libraries relating to cryptography
       supplier: 'Organization: Broadcom, Inc.'
-- archive: openssl-3.5.4.tar.gz
+- archive: openssl-3.5.9.tar.gz
   archive_type: upstream
-  archive_sha512sum: 365aca6f2e59b5c8261fba683425d177874cf6024b0d216ca309112b879c1f4e8da78617e23c3c95d0b4a26b83ecd0d8348038b999d30e597d19f466c4761227
-  version: 3.5.4
-  name: openssl-3.5.4
-  url: https://github.com/openssl/openssl/releases/download/openssl-3.5.4/openssl-3.5.4.tar.gz
+  archive_sha512sum: c4c8136fd2c98d13bb85a57bfb0def25c906f47f1fe97675cd114594944eab957b5b81a3e0f48826e1a0f093afff5e83766b539d49768f6db68310fd678d7de6
+  version: 3.5.9
+  name: openssl-3.5.9
+  url: https://github.com/openssl/openssl/releases/download/openssl-3.5.9/openssl-3.5.9.tar.gz
   repo_url: https://github.com/openssl/openssl
-  commit_id: c1eeb9406b6142148f267594197d853403d10208
+  commit_id: 45e844fa2a14ec92d146bd8f5778ac130b6625fb
   missing:
   - .github
   - .gitattributes
@@ -51,6 +51,9 @@ sources:
   - .gitignore
   - dev
   - .git-blame-ignore-revs
+  - .clang-format
+  - .codespellrc
+  - .pre-commit-config.yaml
   spdx:
     package:
       detailed_description: 'OpenSSL Fips library for enabling fips. '

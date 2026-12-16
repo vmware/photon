@@ -2,8 +2,8 @@
 
 Summary:        FIPS Libraries for openssl
 Name:           openssl-fips-provider
-Version:        3.5.4
-Release:        4%{?dist}
+Version:        3.5.9
+Release:        1%{?dist}
 URL:            http://www.openssl.org
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -92,6 +92,8 @@ rm -rf %{buildroot}/*
 %exclude %{_sysconfdir}/ssl/fipsmodule.cnf
 
 %changelog
+* Wed Dec 16 2026 Srinidhi Rao <srinidhi.rao@broadcom.com> 3.5.9-1
+- Upgrade OpenSSL FIPS provider to 3.5.9.
 * Tue Oct 27 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 3.5.4-4
 - Build for sr-92 and above
 * Mon Oct 26 2026 Srinidhi Rao <srinidhi.rao@broadcom.com> 3.5.4-3
