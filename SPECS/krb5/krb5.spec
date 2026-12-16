@@ -1,7 +1,7 @@
 Summary:        The Kerberos newtork authentication system
 Name:           krb5
 Version:        1.17
-Release:        16%{?dist}
+Release:        17%{?dist}
 License:        MIT
 URL:            http://web.mit.edu/kerberos
 Group:          System Environment/Security
@@ -123,6 +123,8 @@ rm -rf %{buildroot}/*
 %{_datarootdir}/locale/*
 
 %changelog
+* Wed Dec 16 2026 Daniel Casota <dcasota@gmail.com> 1.17-17
+- Fix CVE-2026-119079 backport: decode non-empty ASN.1 sequences
 * Thu Nov 26 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.17-16
 - Security fixes
 * Thu Oct 16 2025 Harinadh Dommaraju <Harinadh.Dommaraju@broadcom.com> 1.17-15
