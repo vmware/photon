@@ -6,7 +6,7 @@
 Summary:        A high-level scripting language
 Name:           python3
 Version:        3.11.15
-Release:        1.1.3%{?dist}
+Release:        1.1.4%{?dist}
 URL:            http://www.python.org
 Group:          System Environment/Programming
 Vendor:         VMware, Inc.
@@ -43,6 +43,7 @@ BuildRequires: libffi-devel >= 3.0.13
 BuildRequires: sqlite-devel
 BuildRequires: util-linux-devel
 BuildRequires: ca-certificates
+BuildRequires: zip
 
 # cross compilation requires native python3 installed for ensurepip
 %define BuildRequiresNative %{name}-xml
@@ -176,6 +177,9 @@ cp pip*.whl \
    setuptools*.whl \
    ../../Lib/ensurepip/_bundled/
 popd
+# pip uses the system CA bundle (dummy certifi patch), drop the unused vendored
+# certifi cacert.pem (distrusted eMudhra roots) from the bundled pip wheel
+zip -d Lib/ensurepip/_bundled/pip*.whl pip/_vendor/certifi/cacert.pem
 
 %configure \
     --enable-shared \
@@ -310,6 +314,9 @@ rm -rf %{buildroot}/*
 %{_rpmmacrodir}/macros.python
 
 %changelog
+* Wed Dec 16 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 3.11.15-1.1.4
+- Drop already unused vendored certifi cacert.pem (eMudhra roots) from the
+  ensurepip pip wheel, dummy-certifi.patch makes pip use the system CA bundle
 * Thu Nov 19 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 3.11.15-1.1.3
 - Bump release as part of sqlite upgrade to 3.54.1
 * Fri Aug 07 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 3.11.15-1.1.2

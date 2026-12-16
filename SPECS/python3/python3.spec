@@ -6,7 +6,7 @@
 Summary:        A high-level scripting language
 Name:           python3
 Version:        3.14.10
-Release:        3%{?dist}
+Release:        4%{?dist}
 URL:            http://www.python.org
 Group:          System Environment/Programming
 Vendor:         VMware, Inc.
@@ -47,6 +47,7 @@ BuildRequires: libffi-devel >= 3.0.13
 BuildRequires: sqlite-devel
 BuildRequires: util-linux-devel
 BuildRequires: ca-certificates
+BuildRequires: 7zip
 
 # cross compilation requires native python3 installed for ensurepip
 %define BuildRequiresNative %{name}-xml
@@ -160,6 +161,9 @@ pushd pip-wheel/%{_arch}
 cp pip*.whl \
    ../../Lib/ensurepip/_bundled/
 popd
+# pip uses the system CA bundle (dummy certifi patch), drop the unused vendored
+# certifi cacert.pem (distrusted eMudhra roots) from the bundled pip wheel
+7z d -tzip Lib/ensurepip/_bundled/pip*.whl pip/_vendor/certifi/cacert.pem
 
 %configure \
     --enable-shared \
@@ -317,6 +321,9 @@ rm -rf %{buildroot}/*
 %{_rpmconfigdir}/python_ghost_pyc.sh
 
 %changelog
+* Wed Dec 16 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 3.14.10-4
+- Drop already unused vendored certifi cacert.pem (eMudhra roots) from the
+  ensurepip pip wheel, dummy-certifi.patch makes pip use the system CA bundle
 * Mon Nov 23 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 3.14.10-3
 - Bump release as part of sqlite upgrade to 3.54.1
 * Fri Nov 20 2026 Mukul Sikka <mukul.sikka@broadcom.com> 3.14.10-2
