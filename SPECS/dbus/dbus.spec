@@ -1,9 +1,9 @@
-%global build_if %{photon_subrelease} >= 91
+%global build_if %{photon_subrelease} >= 92
 
 Summary:        DBus message bus
 Name:           dbus
 Version:        1.16.6
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            http://www.freedesktop.org/wiki/Software/dbus
 Group:          Applications/File
 Vendor:         VMware, Inc.
@@ -21,11 +21,13 @@ BuildRequires:  systemd-devel
 BuildRequires:  systemd-rpm-macros
 BuildRequires:  xz-devel
 BuildRequires:  meson
+BuildRequires:  libselinux-devel
 
 Requires:       expat
 Requires:       systemd-libs
 Requires:       xz
 Requires:       systemd-rpm-macros
+Requires:       libselinux
 Requires:       %{name}-libs = %{version}-%{release}
 Requires(pre):  shadow
 
@@ -69,7 +71,7 @@ CONFIG_OPTIONS=(
   -Dkqueue=disabled
   -Dlaunchd=disabled
   -Dx11_autolaunch=disabled
-  -Dselinux=disabled
+  -Dselinux=enabled
   -Dsystem_socket=%{_rundir}/%{name}/system_bus_socket
   -Ddbus_user=%{name}
   -Duser_session=true
@@ -138,6 +140,8 @@ install -p -D -m 0644 %{SOURCE2} %{buildroot}%{_sysusersdir}/%{name}.conf
 %{_userunitdir}/%{name}.socket
 
 %changelog
+* Wed Dec 16 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 1.16.6-2
+- Enable selinux support (92+)
 * Tue Dec 15 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.16.6-1
 - Upgrade to v1.16.6
 * Mon Nov 23 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.16.4-1

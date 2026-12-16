@@ -1,9 +1,9 @@
-%global build_if %{photon_subrelease} >= 91
+%global build_if %{photon_subrelease} >= 92
 
 Summary:    Archiving program
 Name:       tar
 Version:    1.34
-Release:    9%{?dist}
+Release:    10%{?dist}
 URL:        http://www.gnu.org/software/tar
 Group:      Applications/System
 Vendor:     VMware, Inc.
@@ -19,8 +19,10 @@ Patch1: CVE-2023-39804.patch
 Patch2: avoid-acl-prefix-for-functions.patch
 
 BuildRequires: libacl-devel
+BuildRequires: libselinux-devel
 
 Requires: libacl
+Requires: libselinux
 
 %description
 Contains GNU archiving program
@@ -33,7 +35,8 @@ export FORCE_UNSAFE_CONFIGURE=1
 
 %configure \
     --disable-silent-rules \
-    --with-posix-acls
+    --with-posix-acls \
+    --with-selinux
 
 %make_build
 
@@ -55,6 +58,8 @@ rm -rf %{buildroot}{%{_infodir},%{_mandir}}
 %{_libexecdir}/rmt
 
 %changelog
+* Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 1.34-10
+- Enable selinux support (92+)
 * Sat Aug 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.34-9
 - Extend to build for 91 and above
 * Thu Jul 30 2026 Prashant Singh Chauhan <prashant.singh-chauhan@broadcom.com> 1.34-8

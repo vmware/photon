@@ -1,7 +1,9 @@
+%global build_if %{photon_subrelease} >= 92
+
 Summary:        Logrotate
 Name:           logrotate
 Version:        3.22.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 URL:            https://github.com/logrotate/logrotate/
 Source0:        https://github.com/logrotate/logrotate/archive/%{name}-%{version}.tar.gz
 
@@ -12,8 +14,10 @@ Vendor:         VMware, Inc.
 Distribution:   Photon
 BuildRequires:  popt-devel
 BuildRequires:  systemd
+BuildRequires:  libselinux-devel
 Requires:       systemd
 Requires:       popt
+Requires:       libselinux
 
 %description
 The logrotate utility is designed to simplify the administration of log files
@@ -27,9 +31,10 @@ a certain size.
 
 %build
 ./autogen.sh
-%configure
-# logrotate code has misleading identation and GCC 6.3 does not like it.
-make %{?_smp_mflags} CFLAGS="-Wno-error=misleading-indentation -g -O2"
+%configure \
+    --with-selinux
+
+make %{?_smp_mflags}
 
 %install
 make DESTDIR=%{buildroot} %{?_smp_mflags} install
@@ -70,6 +75,8 @@ touch %{buildroot}%{_localstatedir}/lib/logrotate/logrotate.status
 %{_localstatedir}/lib/logrotate/logrotate.status
 
 %changelog
+* Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 3.22.0-4
+- Enable selinux support (92+)
 * Fri Feb 06 2026 Harinadh Dommaraju <Harinadh.Dommaraju@broadcom.com> 3.22.0-3
 - install wtmp/btmp definitions to logrotate.d
 * Thu Dec 12 2024 Ajay Kaher <ajay.kaher@broadcom.com> 3.22.0-2

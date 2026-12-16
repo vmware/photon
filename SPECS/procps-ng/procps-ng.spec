@@ -3,7 +3,7 @@
 Summary:        Programs for monitoring processes
 Name:           procps-ng
 Version:        4.0.6
-Release:        2%{?dist}
+Release:        3%{?dist}
 URL:            https://sourceforge.net/projects/procps-ng
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -19,8 +19,10 @@ BuildRequires: autoconf
 BuildRequires: automake
 BuildRequires: pkg-config
 BuildRequires: libtool
+BuildRequires: libselinux-devel
 
 Requires: ncurses
+Requires: libselinux
 
 Conflicts: toybox < 0.8.2-2
 
@@ -55,7 +57,8 @@ sh autogen.sh
    --docdir=%{_docdir}/%{name}-%{version} \
    --disable-static \
    --disable-kill \
-   --disable-silent-rules
+   --disable-silent-rules \
+   --with-selinux
 
 %make_build
 
@@ -119,6 +122,8 @@ rm -rf %{buildroot}
 %defattr(-,root,root)
 
 %changelog
+* Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 4.0.6-3
+- Enable selinux support
 * Fri May 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 4.0.6-2
 - Extended to build for subrelease 91 and above
 * Thu Feb 26 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 4.0.6-1

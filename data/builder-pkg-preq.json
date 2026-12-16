@@ -51,6 +51,7 @@
       "libffi",
       "libpipeline",
       "libselinux",
+      "libsemanage",
       "libtool",
       "linux-api-headers",
       "m4",

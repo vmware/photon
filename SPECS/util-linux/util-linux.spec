@@ -1,9 +1,9 @@
-%global build_if %{photon_subrelease} >= 91
+%global build_if %{photon_subrelease} >= 92
 
 Summary:        Utilities for file systems, consoles, partitions, and messages
 Name:           util-linux
 Version:        2.42.4
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            http://www.kernel.org/pub/linux/utils/util-linux
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -16,6 +16,7 @@ Source1: license.txt
 
 BuildRequires:  ncurses-devel
 BuildRequires:  pkg-config
+BuildRequires:  libselinux-devel
 
 %if 0%{?with_check}
 BuildRequires:  ncurses-terminfo
@@ -28,6 +29,7 @@ Requires: fsck-bin = %{version}-%{release}
 Requires: blkid-bin = %{version}-%{release}
 Requires: mount-bin = %{version}-%{release}
 Requires: umount-bin = %{version}-%{release}
+Requires: libselinux
 
 Conflicts: toybox < 0.8.2-2
 
@@ -128,6 +130,7 @@ autoreconf -fiv
     --disable-use-tty-group \
     --disable-liblastlog2 \
     --without-python \
+    --with-selinux \
     --disable-asciidoc \
     --disable-poman \
     --disable-gtk-doc
@@ -219,6 +222,8 @@ make check %{?_smp_mflags}"
 %{_docdir}/%{name}/getopt*
 
 %changelog
+* Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 2.42.4-2
+- Enable selinux support (92+)
 * Thu Oct 29 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.42.4-1
 - Update to version 2.42.4
 - Ship blkid, mount and umount as standalone packages

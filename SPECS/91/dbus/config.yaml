@@ -1,0 +1,31 @@
+sources:
+- archive: dbus-1.16.6.tar.xz
+  archive_sha512sum: 9cba4fa22f58736e2c783b1a7b67f0515ebc2d63fab10ce11a324d5843553a9e6a19022de91e4714754377abb12be7d2c101e35a1564f964fa0e23f51e18e48c
+  archive_type: upstream
+  name: dbus-1.16.6
+  version: 1.16.6
+  url: https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz
+  repo_url: https://gitlab.freedesktop.org/dbus/dbus
+  commit_id: 689ea365b8a055b84c8c22d20abfe41bac2f58be
+  skip_list: []
+  missing: []
+  spdx:
+    package:
+      detailed_description: 'The dbus package contains dbus.'
+      home_page: http://www.freedesktop.org/wiki/Software/dbus
+      license_concluded: (AFL-2.0 OR GPL-2.0-or-later) AND (AFL-2.1 OR GPL-2.0-or-later)
+        AND MIT AND AFL-2.0 AND FSFULLR AND TCL AND GPL-2.0-or-later WITH Libtool-exception
+        AND FSFAP-no-warranty-disclaimer AND LGPL-2.0-or-later AND X11 AND GPL-2.0-or-later
+        AND Apache-2.0 AND GPL-3.0-or-later WITH Autoconf-exception-generic-3.0 AND
+        GPL-1.0-or-later AND LGPL-2.1-or-later AND LGPL-2.1-only AND GPL-2.0-only
+        AND GPL-2.0-or-later WITH Autoconf-exception-macro AND FSFAP AND AFL-2.1 AND
+        FSFUL AND FSFULLRWD AND BSD-3-Clause AND GPL-2.0-or-later WITH Autoconf-exception-generic
+      license_declared: (AFL-2.0 OR GPL-2.0-or-later) AND (AFL-2.1 OR GPL-2.0-or-later)
+        AND MIT AND AFL-2.0 AND FSFULLR AND TCL AND GPL-2.0-or-later WITH Libtool-exception
+        AND FSFAP-no-warranty-disclaimer AND LGPL-2.0-or-later AND X11 AND GPL-2.0-or-later
+        AND Apache-2.0 AND GPL-3.0-or-later WITH Autoconf-exception-generic-3.0 AND
+        GPL-1.0-or-later AND LGPL-2.1-or-later AND LGPL-2.1-only AND GPL-2.0-only
+        AND GPL-2.0-or-later WITH Autoconf-exception-macro AND FSFAP AND AFL-2.1 AND
+        FSFUL AND FSFULLRWD AND BSD-3-Clause AND GPL-2.0-or-later WITH Autoconf-exception-generic
+      short_summary: DBus message bus
+      supplier: 'Organization: Broadcom, Inc.'

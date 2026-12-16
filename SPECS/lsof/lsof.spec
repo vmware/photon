@@ -1,7 +1,9 @@
+%global build_if %{photon_subrelease} >= 92
+
 Summary:    List Open Files
 Name:       lsof
 Version:    4.96.4
-Release:    2%{?dist}
+Release:    3%{?dist}
 URL:        https://people.freebsd.org/~abe
 Group:      System Environment/Tools
 Vendor:     VMware, Inc.
@@ -13,8 +15,10 @@ Source1: license.txt
 %include %{SOURCE1}
 
 BuildRequires:  libtirpc-devel
+BuildRequires:  libselinux-devel
 
 Requires:   libtirpc
+Requires:   libselinux
 
 %description
 Contains programs for generating Makefiles for use with Autoconf.
@@ -24,7 +28,7 @@ Contains programs for generating Makefiles for use with Autoconf.
 
 %build
 ./Configure -n linux
-make CFGL="-L./lib -ltirpc" %{?_smp_mflags}
+make %{?_smp_mflags}
 
 %install
 mkdir -p %{buildroot}%{_sbindir} \
@@ -42,6 +46,8 @@ rm -rf %{buildroot}/*
 %{_mandir}/man8/*
 
 %changelog
+* Wed Dec 16 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 4.96.4-3
+- Enable selinux support (92+)
 * Thu Dec 12 2024 Ajay Kaher <ajay.kaher@broadcom.com> 4.96.4-2
 - Release bump for SRP compliance
 * Mon Dec 19 2022 Susant Sahani <ssahani@vmware.com> 4.96.4-1

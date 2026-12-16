@@ -1,7 +1,9 @@
+%global build_if %{photon_subrelease} >= 92
+
 Summary:        Sudo
 Name:           sudo
 Version:        1.9.15p5
-Release:        7%{?dist}
+Release:        8%{?dist}
 URL:            https://www.sudo.ws/
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -15,6 +17,7 @@ Source2: license.txt
 BuildRequires:  man-db
 BuildRequires:  Linux-PAM-devel
 BuildRequires:  sed
+BuildRequires:  libselinux-devel
 
 Requires:       Linux-PAM
 Requires:       shadow
@@ -45,7 +48,8 @@ the ability to run some (or all) commands as root or another user while logging 
     --with-all-insults \
     --with-env-editor \
     --with-pam \
-    --with-passprompt="[sudo] password for %p: "
+    --with-passprompt="[sudo] password for %p: " \
+    --with-selinux
 
 %make_build
 
@@ -103,6 +107,7 @@ rm -rf %{buildroot}/*
 %{_bindir}/*
 %{_includedir}/*
 %{_sbindir}/*
+%{_prefix}/libexec/sudo/sesh
 %{_prefix}/libexec/sudo/*.so
 %{_prefix}/libexec/sudo/*.so.*
 %{_mandir}/man1/*
@@ -113,9 +118,10 @@ rm -rf %{buildroot}/*
 %{_sysusersdir}/%{name}.conf
 %attr(0644,root,root) %{_libdir}/tmpfiles.d/sudo.conf
 %exclude  %{_sysconfdir}/sudoers.dist
-%exclude %{_prefix}/libexec/sudo/*.la
 
 %changelog
+* Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 1.9.15p5-8
+- Enable selinux support (92+)
 * Mon Nov 23 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.9.15p5-7
 - Patched for CVE-2026-82474 and CVE-2026-96512
 * Thu Apr 09 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.9.15p5-6

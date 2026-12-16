@@ -1,7 +1,9 @@
+%global build_if %{photon_subrelease} >= 92
+
 Summary:        Displays information about running processes
 Name:           psmisc
 Version:        23.6
-Release:        5%{?dist}
+Release:        6%{?dist}
 URL:            https://gitlab.com/psmisc/psmisc
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -13,8 +15,10 @@ Source1: license.txt
 %include %{SOURCE1}
 
 BuildRequires: ncurses-devel
+BuildRequires: libselinux-devel
 
 Requires: ncurses
+Requires: libselinux
 
 %description
 The Psmisc package contains programs for displaying information about running processes.
@@ -23,7 +27,8 @@ The Psmisc package contains programs for displaying information about running pr
 %autosetup -p1
 
 %build
-%configure
+%configure \
+    --with-selinux
 %make_build
 
 %install
@@ -42,6 +47,8 @@ make %{?_smp_mflags} check
 %{_mandir}/*
 
 %changelog
+* Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 23.6-6
+- Enable selinux support
 * Tue Aug 26 2025 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 23.6-5
 - Bump version as a part of ncurses upgrade
 * Wed Dec 11 2024 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 23.6-4

@@ -5,7 +5,7 @@
 Summary:        Programs for handling passwords in a secure way
 Name:           shadow
 Version:        4.20.3
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            https://github.com/shadow-maint/shadow
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -57,6 +57,11 @@ Patch0: 0001-login.defs-config-changes.patch
 
 BuildRequires: Linux-PAM-devel
 BuildRequires: libxcrypt-devel
+BuildRequires: libselinux-devel
+# Build time dependency on <semanage/semanage.h> only
+# Use ExtraBuildRequires to avoid circular dependency:
+# shadow->libsemanage->audit->systemd->shadow
+%define ExtraBuildRequires libsemanage-devel
 
 Requires: Linux-PAM
 Requires: libpwquality
@@ -112,6 +117,7 @@ Libraries needed by %{name}.
     --with-libpam \
     --with-group-name-max-length=32 \
     --with-yescrypt \
+    --with-selinux \
     --without-libcrack \
     --without-libbsd \
     --without-nscd \
@@ -214,6 +220,8 @@ rm -rf %{buildroot}/*
 %defattr(-,root,root)
 
 %changelog
+* Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 4.20.3-2
+- Enable selinux support (92+)
 * Wed Nov 11 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.20.3-1
 - Upgrade to v4.20.3
 * Tue Dec 09 2025 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.13-14
