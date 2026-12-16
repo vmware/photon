@@ -6,7 +6,7 @@
 Summary:        A high-level scripting language
 Name:           python3
 Version:        3.14.10
-Release:        4%{?dist}
+Release:        5%{?dist}
 URL:            http://www.python.org
 Group:          System Environment/Programming
 Vendor:         VMware, Inc.
@@ -35,6 +35,7 @@ Patch2: CVE-2026-119170.patch
 Patch3: CVE-2026-103995.patch
 Patch4: CVE-2026-116566.patch
 Patch5: CVE-2026-19552.patch
+Patch6: CVE-2026-115791.patch
 
 BuildRequires: pkg-config >= 0.28
 BuildRequires: bzip2-devel
@@ -321,6 +322,8 @@ rm -rf %{buildroot}/*
 %{_rpmconfigdir}/python_ghost_pyc.sh
 
 %changelog
+* Wed Dec 16 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 3.14.10-5
+- Fix CVE-2026-115791
 * Wed Dec 16 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 3.14.10-4
 - Drop already unused vendored certifi cacert.pem (eMudhra roots) from the
   ensurepip pip wheel, dummy-certifi.patch makes pip use the system CA bundle
