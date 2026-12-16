@@ -76,3 +76,7 @@ Patch3140: 0001-bpf-Reject-pkt-arguments-in-mutating-subprogs.patch
 # BEGIN CVE-2026-98814
 Patch3141: 0001-nvme-fix-command-effects-log-lifetime-for-multipath-.patch
 # END CVE-2026-98814
+# BEGIN CVE-2026-139120
+Patch3142: 0001-block-move-blk_mq_add_queue_tag_set-after-blk_mq_map.patch
+Patch3143: 0002-blk-mq-set-up-a-queue-under-tag_list_lock.patch
+# END CVE-2026-139120
