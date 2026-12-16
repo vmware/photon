@@ -4,7 +4,7 @@
 Summary:        Photon repo files, gpg keys
 Name:           photon-repos
 Version:        5.0
-Release:        10.1.1%{?dist}
+Release:        10.1.2%{?dist}
 Group:          System Environment/Base
 URL:            https://vmware.github.io/photon/
 Vendor:         VMware, Inc.
@@ -85,6 +85,8 @@ rm -rf %{buildroot}
 %config(noreplace) %{_sysconfdir}/yum.repos.d/photon-snapshot.repo
 
 %changelog
+*   Wed Dec 16 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 5.0-10.1.2
+-   Include updatenumber, subrelease in repo name
 *   Mon Jun 01 2026 Bo Gan <bo.gan@broadcom.com> 5.0-10.1.1
 -   Remove photon-updates repo in 90 to avoid confusion
 -   Cleanup: Move to /90 and follow the subrelease versioning
