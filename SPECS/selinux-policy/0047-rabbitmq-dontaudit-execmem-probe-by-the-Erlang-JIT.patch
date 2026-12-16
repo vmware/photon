@@ -1,0 +1,40 @@
+From d36b9ade5a8577c9573efd1ef1326534ddb1c1ab Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Wed, 16 Dec 2026 21:05:22 +0000
+Subject: [PATCH] rabbitmq: dontaudit execmem probe by the Erlang JIT
+
+The Erlang VM JIT probes for writable+executable anonymous memory at startup
+and falls back to a dual-mapped memfd when it is denied, so execmem is not
+needed.  Silence the expected denial instead of allowing execmem.
+
+Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
+---
+ policy/modules/contrib/rabbitmq.te | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/policy/modules/contrib/rabbitmq.te b/policy/modules/contrib/rabbitmq.te
+index f5a305c..ade39f9 100644
+--- a/policy/modules/contrib/rabbitmq.te
++++ b/policy/modules/contrib/rabbitmq.te
+@@ -46,6 +46,18 @@ files_tmpfs_file(rabbitmq_tmpfs_t)
+ allow rabbitmq_t self:capability setuid;
+ 
+ allow rabbitmq_t self:process { setsched signal signull };
++
++# The Erlang VM (beam.smp) JIT probes whether anonymous memory can be mapped
++# writable and executable at the same time (asmjit hasHardenedRuntime(),
++# a single mmap(PROT_READ|PROT_WRITE|PROT_EXEC) of one page) once at startup.
++# That mmap requires the process:execmem permission.
++# The denial is expected and harmless: when the probe fails the JIT switches
++# to a dual mapping of a memfd file (one read/write and one read/execute view
++# of the same memory), which needs no execmem and keeps JIT memory from being
++# writable and executable at once.  Do not allow execmem just to silence it.
++# execmem would be needed only for +JMsingle true, +JPperf or as a fallback
++# when the dual mapping cannot be created.
++dontaudit rabbitmq_t self:process execmem;
+ allow rabbitmq_t self:fifo_file rw_fifo_file_perms;
+ allow rabbitmq_t self:tcp_socket { accept listen };
+ allow rabbitmq_t self:unix_dgram_socket { connect create getopt setopt write };
+-- 
+2.43.7
+
