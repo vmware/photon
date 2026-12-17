@@ -245,6 +245,8 @@ class PackageManager(object):
         self._buildPackages(buildThreads)
 
     def _buildPackages(self, buildThreads):
+        if buildThreads < 1:
+            raise ValueError("At least one build worker is required")
         if constants.startSchedulerServer:
             import SchedulerServer
 
@@ -323,8 +325,8 @@ class PackageManager(object):
             cmd = [
                 "tar",
                 "--same-owner",
-                "-p-xf",
-                f"{constants.buildImagesPath}/{baseImage}"
+                "-pxf",
+                f"{constants.buildImagesPath}/{baseImage}",
                 "-C",
                 targetPath,
             ]
@@ -346,13 +348,12 @@ class PackageManager(object):
 
         tdnfArgs += RepoUtil.getRepoArgs(Scheduler.buildStage, Scheduler.buildMode)
 
-        exclusionArgs = None
+        upgradeCmd = ["upgrade", "-y"]
         if isinstance(packagesToExcludeForUpgrade, list):
-            exclusionArgs = ["--exclude"] + packagesToExcludeForUpgrade
+            for package in packagesToExcludeForUpgrade:
+                upgradeCmd.extend(["--exclude", package])
 
-        subCmds = [["makecache", "--refresh"], ["upgrade", "-y"]]
-        if exclusionArgs:
-            subCmds.append(exclusionArgs)
+        subCmds = [["makecache", "--refresh"], upgradeCmd]
 
         if packagesToRemove and len(packagesToRemove):
             subCmds.append(["remove", "-y"] + packagesToRemove)
@@ -372,7 +373,8 @@ class PackageManager(object):
                     errMsg=f"Unable to call {cmd} in {targetPath}",
                 )
                 assert Scheduler.buildStage.value != "none"
-                open(self.buildStageMarkerFile, "w").write(Scheduler.buildStage.value)
+                with open(self.buildStageMarkerFile, "w") as marker:
+                    marker.write(Scheduler.buildStage.value)
             except Exception as e:
                 # make sure sandbox is cleared
                 tdnf.clean()
