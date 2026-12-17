@@ -166,16 +166,18 @@ class PackageBuildDataGenerator(object):
         for pkg in basePackages:
             self._constructBuildAndRunTimeDependencyGraph(pkg)
 
-        for pkg in self._findAllPackagesToBuild():
-            (
-                sortedPackageList,
-                circularDependentPackages,
-            ) = self._topologicalSortPackages(self.__buildDependencyGraph, pkg)
-            if circularDependentPackages:
-                self.logger.error("Found circular dependency")
-                self.logger.error(circularDependentPackages)
-                raise Exception("Build Time Circular Dependency")
-            self.__sortedBuildDependencyGraph[pkg] = sortedPackageList
+        buildOrder, buildCycles = self._topologicalSortPackages(self.__buildDependencyGraph)
+        if buildCycles:
+            self.logger.error(f"Build time circular dependency: {buildCycles}")
+            raise Exception("Build Time Circular Dependency")
+        # Compute each closure from already computed dependency closures, rather
+        # than copying and topologically sorting the same graph for every node.
+        for pkg in buildOrder:
+            required = {}
+            for dependency in sorted(self.__buildDependencyGraph[pkg]):
+                required.update(dict.fromkeys(self.__sortedBuildDependencyGraph[dependency]))
+            required[pkg] = None
+            self.__sortedBuildDependencyGraph[pkg] = list(required)
         (
             sortedPackageList,
             circularDependentPackages,
@@ -214,6 +216,10 @@ class PackageBuildDataGenerator(object):
 
     @staticmethod
     def _topologicalSortPackages(dependencyGraph, package=None):
+        """Sort dependencies before dependents; package=None covers the whole graph.
+
+        Return the order and any unresolved graph left by dependency cycles.
+        """
         sortedPackageList = []
         noDepPackages = set()
 
