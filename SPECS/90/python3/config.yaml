@@ -1,17 +1,17 @@
 sources:
-- archive: Python-3.11.15.tar.xz
-  archive_sha512sum: 1667f4839acfd23d05917a12993983b7dc3ab4438a37c72496fd040ac6981f4dea9dc95461ca701a6862beedb56c423fb83398b8b18e39e1efe12f539fced1c1
+- archive: Python-3.11.18.tar.xz
+  archive_sha512sum: af4a2ddc18de03bf4f25db7934db1534ac580a29a7475ebd82e1cdc229db6781f71ebe0f7288416b9e3b34c0544e82e7534caa4887e49e84b8e75da05dd5ff49
   archive_type: upstream
   skip_validation: false
-  name: Python-3.11.15
-  version: "3.11.15"
-  url: https://www.python.org/ftp/python/3.11.15/Python-3.11.15.tar.xz
+  name: Python-3.11.18
+  version: 3.11.18
+  url: https://www.python.org/ftp/python/3.11.18/Python-3.11.18.tar.xz
   repo_url: https://github.com/python/cpython
-  commit_id: 2340a037f7450e70fccfe411e6531afb4d57a312
-  missing: ['.gitignore', 'NEWS', 'NEWS.d', '.github', '.gitattributes', '.azure-pipelines']
+  commit_id: 26badd80b6dc7786cd8fb63c3608a31f04754219
+  missing: [.gitignore, NEWS, NEWS.d, .github, .gitattributes, .azure-pipelines]
   license_manual_review:
   - file_paths:
-    - Python-3.11.15/Lib/ensurepip/_bundled/setuptools-79.0.1-py3-none-any.whl-extract/setuptools/tests/test_core_metadata.py
+    - Python-3.11.18/Lib/ensurepip/_bundled/setuptools-79.0.1-py3-none-any.whl-extract/setuptools/tests/test_core_metadata.py
     sha256sum: bdb549e7f2ecc7f86c3bf19d07a9d01172518c0db2771ebfa926ebe4ba617800
     spdx_exp: ''
   spdx:
@@ -44,7 +44,7 @@ sources:
   skip_validation: true
   spdx:
     package:
-      detailed_description: Installation wheels for setup tools and pip.
+      detailed_description: 'Installation wheels for setup tools and pip.'
       home_page: https://pypi.org/project/pip/
       license_concluded: (BSD-3-Clause OR Apache-2.0) AND (BSD-2-Clause OR Apache-2.0)
         AND Apache-2.0 AND BSD-2-Clause AND Python-2.0 AND BSD-3-Clause AND MIT

@@ -5,8 +5,8 @@
 
 Summary:        A high-level scripting language
 Name:           python3
-Version:        3.11.15
-Release:        1.1.4%{?dist}
+Version:        3.11.18
+Release:        0.0.1%{?dist}
 URL:            http://www.python.org
 Group:          System Environment/Programming
 Vendor:         VMware, Inc.
@@ -26,11 +26,7 @@ Source3: license.txt
 Patch0: cgi3.patch
 Patch1: use-HMAC-SHA256-in-FIPS-mode.patch
 Patch2: ensurepip-upgrade-bundled-pip-and-setuptools.patch
-Patch3: CVE-2026-4519.patch
-Patch4: CVE-2026-3479.patch
-Patch5: CVE-2026-3644.patch
-Patch6: CVE-2026-4786.patch
-Patch7: CVE-2026-4224.patch
+Patch3: CVE-2026-3479.patch
 
 BuildRequires: pkg-config >= 0.28
 BuildRequires: bzip2-devel
@@ -314,6 +310,8 @@ rm -rf %{buildroot}/*
 %{_rpmmacrodir}/macros.python
 
 %changelog
+* Thu Dec 17 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 3.11.18-0.0.1
+- Update to 3.11.18, Fixes multiple CVEs
 * Wed Dec 16 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 3.11.15-1.1.4
 - Drop already unused vendored certifi cacert.pem (eMudhra roots) from the
   ensurepip pip wheel, dummy-certifi.patch makes pip use the system CA bundle
