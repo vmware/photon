@@ -1,0 +1,38 @@
+From f09e0b4faac68e138ff90284db6ceb3efc74799e Mon Sep 17 00:00:00 2001
+From: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
+Date: Thu, 17 Dec 2026 14:46:20 +0530
+Subject: [PATCH 1/3] myproposal.h: remove ecdh-sha2-nistp256 from
+ KEX algorithms
+
+Drop P-256 from key exchange to align with PQC initiative.
+
+Since KEX_CLIENT_KEX is derived from KEX_SERVER_KEX, this change
+removes ecdh-sha2-nistp256 from both SSH client and server
+proposals.
+
+Higher NIST curves (P-384, P-521) and ML-KEM hybrids remain for
+compatibility with legacy peers.
+
+Note: This may break SSH client connections to legacy servers
+that exclusively support ecdh-sha2-nistp256.
+
+Signed-off-by: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
+---
+ myproposal.h | 1 -
+ 1 file changed, 1 deletion(-)
+
+diff --git a/myproposal.h b/myproposal.h
+index 92fbac7..b6dfe46 100644
+--- a/myproposal.h
++++ b/myproposal.h
+@@ -33,7 +33,6 @@
+ 	"mlkem768nistp256-sha256," \
+ 	"mlkem768x25519-sha256," \
+ 	"ecdh-sha2-nistp384," \
+-	"ecdh-sha2-nistp256," \
+ 	"ecdh-sha2-nistp521" \
+ 
+ #define KEX_CLIENT_KEX KEX_SERVER_KEX "," \
+-- 
+2.56.1
+

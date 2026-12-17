@@ -1,0 +1,31 @@
+From e3d1b9513d48257592518c3bc399337e94cf43ab Mon Sep 17 00:00:00 2001
+From: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
+Date: Thu, 17 Dec 2026 14:47:31 +0530
+Subject: [PATCH 2/3] sshd_config: set HostKeyAlgorithms to prefer RSA over
+ ECDSA over Ed25519
+
+Demote P-256/Ed25519 variants as potentially weakened.
+Remove ssh-mldsa44-ed25519 (not FIPS; uses OpenSSH's own ML-DSA impl).
+Sort: RSA > ECDSA > Ed25519. No classical algorithms dropped.
+
+Signed-off-by: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
+---
+ sshd_config | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/sshd_config b/sshd_config
+index 3a0a10e..440d17d 100644
+--- a/sshd_config
++++ b/sshd_config
+@@ -111,6 +111,8 @@ ClientAliveCountMax 2
+ # override default of no subsystems
+ Subsystem	sftp	/usr/libexec/sftp-server
+ 
++HostKeyAlgorithms rsa-sha2-512,rsa-sha2-256,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,ecdsa-sha2-nistp256,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521-cert-v01@openssh.com,ecdsa-sha2-nistp256-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,webauthn-sk-ecdsa-sha2-nistp256@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,webauthn-sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com
++
+ # Example of overriding settings on a per-user basis
+ #Match User anoncvs
+ #	X11Forwarding no
+-- 
+2.56.1
+
