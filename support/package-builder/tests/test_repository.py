@@ -190,6 +190,49 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(self.updater.call_count, 1)
         self.assert_clean_staging_and_preserved_originals()
 
+    def test_metadata_backup_uses_hard_links_without_copying_contents(self):
+        self.seed_existing_repository()
+        original = self.repo / "repodata" / "repomd.xml"
+        original_inode = original.stat().st_ino
+
+        def update(**_):
+            backups = list(self.repo.glob(".metadata-*/repodata/repomd.xml"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].stat().st_ino, original_inode)
+            self.assertEqual(backups[0].read_bytes(), b"old metadata")
+            # Model createrepo's directory replacement, never in-place writes.
+            shutil.rmtree(self.repo / "repodata")
+            self.update_metadata()
+            self.assertEqual(backups[0].read_bytes(), b"old metadata")
+
+        self.updater.side_effect = update
+        self.publish()
+        self.assertEqual(original.read_bytes(), b"new metadata")
+        self.assert_clean_staging_and_preserved_originals()
+
+    def test_failed_metadata_final_rename_restores_missing_generation(self):
+        self.seed_existing_repository()
+        before = self.snapshot()
+        def fail(**_):
+            (self.repo / "repodata").rename(self.repo / "repodata.old")
+            raise OSError("final metadata rename failed")
+        self.updater.side_effect = fail
+        with self.assertRaisesRegex(OSError, "final metadata rename failed"):
+            self.publish()
+        shutil.rmtree(self.repo / "repodata.old")
+        self.assertEqual(self.snapshot(), before)
+        self.assert_clean_staging_and_preserved_originals()
+
+    def test_metadata_link_failure_aborts_before_publishing(self):
+        self.seed_existing_repository()
+        before = self.snapshot()
+        with patch.object(RepoUtil.os, "link", side_effect=OSError("link failed")):
+            with self.assertRaises(shutil.Error):
+                self.publish()
+        self.assertEqual(self.snapshot(), before)
+        self.updater.assert_not_called()
+        self.assert_clean_staging_and_preserved_originals()
+
     def test_failed_first_generation_removes_new_rpms_srpms_and_partial_metadata(self):
         before = self.snapshot()
 

@@ -29,7 +29,7 @@ remote test host. They do not modify the configured build output or repositories
 | `test_spec_data.py` | Real miniature specs, architecture/subrelease filtering, includes/macros, subpackages, providers, multiversion constraints, runtime closure, parsing-to-scheduling integration |
 | `test_versions.py` | Epoch/version/release ordering, equal numeric segments, package/RPM filename parsing, RPM tilde/caret ordering and separator handling |
 | `test_sources.py` | Streaming hashes/downloads, checksum validation, cache repair, mirror fallback, atomic replacement, temporary-file cleanup, concurrent cache locking |
-| `test_repository.py` | Signed staging, RPM/SRPM destinations, replacement and rollback, metadata restoration, lock exclusion/concurrency, repository selection, signing command behavior |
+| `test_repository.py` | Signed staging, RPM/SRPM destinations, replacement and rollback, hard-link metadata rollback, lock exclusion/concurrency, repository selection, signing command behavior |
 | `test_commands.py` | Output, exit status, environment isolation, log files, process-group timeout cleanup, safe filesystem utility behavior |
 | `test_tdnf.py` | Refresh caching by repository scope/generation, retry after errors, concurrent readers, temporary configs, partial initialization, cleanup ordering, installed-package JSON |
 | `test_metadata.py` | Shared/local source configuration, duplicate/missing references, epoch-aware snapshots, missing binaries, package-specific source URLs/macros |

@@ -404,37 +404,40 @@ class SRP(object):
         )
 
     def addObservation(self, observationFile):
-        if not self.srpcli:
-            if observationFile:
-                observationFile.close()
-            return
+        try:
+            # Observer-only mode (sandbox generates an observation file but
+            # SRPCLI is not configured) is preserved: the finally block always
+            # closes observationFile; we return before importing it.
+            if not self.srpcli:
+                return
 
-        network_required = SPECS.getData().isNetworkRequired(
-            self.package, self.fullVersion
-        )
-        if not observationFile:
-            if network_required:
-                raise Exception("Observation file is required but not generated")
-            return
-
-        observations = json.load(observationFile)
-        observation_paths = self.trimObservationsAndExtractPaths(observations)
-        self.addAdditionalDeps(observation_paths)
-        with tempfile.NamedTemporaryFile(mode="w+") as temp:
-            json.dump(observations, temp)
-            temp.flush()
-            self.srpcli_run(
-                [
-                    "provenance",
-                    "action",
-                    "import-observation",
-                    "--name=build-observation",
-                    "--file",
-                    temp.name,
-                ]
+            network_required = SPECS.getData().isNetworkRequired(
+                self.package, self.fullVersion
             )
+            if observationFile is None:
+                if network_required:
+                    raise Exception("Observation file is required but not generated")
+                return
 
-        observationFile.close()
+            observations = json.load(observationFile)
+            observation_paths = self.trimObservationsAndExtractPaths(observations)
+            self.addAdditionalDeps(observation_paths)
+            with tempfile.NamedTemporaryFile(mode="w+") as temp:
+                json.dump(observations, temp)
+                temp.flush()
+                self.srpcli_run(
+                    [
+                        "provenance",
+                        "action",
+                        "import-observation",
+                        "--name=build-observation",
+                        "--file",
+                        temp.name,
+                    ]
+                )
+        finally:
+            if observationFile is not None:
+                observationFile.close()
 
     def finalize(self):
         if not self.srpcli:

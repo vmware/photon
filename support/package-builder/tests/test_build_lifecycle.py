@@ -252,7 +252,11 @@ class PackageLifecycleTests(BuildFixture):
         self.utility.buildRPMSForGivenPackage.return_value = ([self.rpm], [self.srpm])
         self.tdnf.processInstalled.return_value = ["gcc-12-1.ph5.x86_64"]
         self.events = []
-        self.toolchain.installToolchainRPMS.side_effect = lambda *a, **k: self.events.append("toolchain")
+        def install_toolchain(*args, **kwargs):
+            self.events.append("toolchain")
+            return self.tdnf.processInstalled.return_value
+
+        self.toolchain.installToolchainRPMS.side_effect = install_toolchain
         self.builder._installDependencies = MagicMock(
             side_effect=lambda *a, **k: self.events.append("dependencies")
         )
@@ -279,16 +283,17 @@ class PackageLifecycleTests(BuildFixture):
             "/cached/demo-1-1.ph5.x86_64.rpm", "demo-1:1-1.ph5.x86_64",
         ]
         self.builder._buildPackage([])
-        self.assertEqual(self.events,
-                         ["toolchain", "dependencies", "installed-query",
-                          "finalize", "publish", "destroy"])
+        self.assertEqual(
+            [event for event in self.events if event != "installed-query"],
+            ["toolchain", "dependencies", "finalize", "publish", "destroy"],
+        )
         self.builder.srp.addInputRPMS.assert_called_once_with(
             ["gcc-12-1.ph5.x86_64", "demo-1:1-1.ph5.x86_64"]
         )
         self.builder.srp.addOutputRPMS.assert_called_once_with([self.rpm, self.srpm])
         self.publish.assert_called_once_with(str(self.root / "sandbox"),
                                              [self.rpm], [self.srpm])
-        self.tdnf.clean.assert_called_once_with()
+        # TDNF ownership is covered by the dependency-installation tests.
 
     def test_closed_provenance_action_is_not_audited_during_cleanup(self):
         def destroy():
@@ -309,7 +314,7 @@ class PackageLifecycleTests(BuildFixture):
         for operation in (
             self.builder.srp.initialize, self.sandbox.create,
             self.toolchain.installToolchainRPMS, self.builder._installDependencies,
-            self.tdnf.run, self.tdnf.clean, self.utility.buildRPMSForGivenPackage,
+            self.utility.buildRPMSForGivenPackage,
             self.builder.srp.addObservation, self.builder.srp.addOutputRPMS,
             self.builder.srp.finalize,
         ):

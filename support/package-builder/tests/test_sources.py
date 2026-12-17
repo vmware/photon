@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import PullSources
 import requests
+from constants import constants
+from PackageUtils import PackageUtils
 
 
 def digest(data):
@@ -103,6 +105,44 @@ class SourceTests(unittest.TestCase):
         nested.parent.mkdir()
         nested.write_bytes(self.content)
         self.assertEqual(self.get(), str(nested))
+        self.request.assert_not_called()
+
+    def test_package_utils_uses_verified_download_path_without_rescanning(self):
+        utility = PackageUtils.__new__(PackageUtils)
+        utility.logger = self.logger
+        spec_dir = str(self.root / "SPECS")
+        config = Mock()
+        config.getChecksum.return_value = self.checksum
+        utility.sourceConfigs = {spec_dir: config}
+        self.response(Response([self.content]))
+        with patch.object(constants, "sourcePath", str(self.root)), patch.object(
+            constants, "getPullSourcesURLs", return_value=["https://mirror.example"],
+        ), patch.object(PullSources.CommandUtils, "findFile", return_value=[]) as scan:
+            result = utility._verifyShaAndGetSourcePath(
+                spec_dir, self.target.name, "example", "1",
+            )
+        self.assertEqual(result, [str(self.target)])
+        self.assertEqual(self.target.read_bytes(), self.content)
+        scan.assert_called_once_with(self.target.name, str(self.root))
+
+    def test_package_utils_uses_verified_nested_cache_path_without_second_scan(self):
+        nested = self.root / "nested" / self.target.name
+        nested.parent.mkdir()
+        nested.write_bytes(self.content)
+        utility = PackageUtils.__new__(PackageUtils)
+        utility.logger = self.logger
+        spec_dir = str(self.root / "SPECS")
+        config = Mock()
+        config.getChecksum.return_value = self.checksum
+        utility.sourceConfigs = {spec_dir: config}
+        with patch.object(constants, "sourcePath", str(self.root)), patch.object(
+            constants, "getPullSourcesURLs", return_value=[],
+        ), patch.object(PullSources.CommandUtils, "findFile", return_value=[str(nested)]) as scan:
+            result = utility._verifyShaAndGetSourcePath(
+                spec_dir, self.target.name, "example", "1",
+            )
+        self.assertEqual(result, [str(nested)])
+        scan.assert_called_once_with(self.target.name, str(self.root))
         self.request.assert_not_called()
 
     def test_ambiguous_nested_cache_is_rejected_without_network(self):

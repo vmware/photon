@@ -9,10 +9,11 @@ import shutil
 import tempfile
 import fcntl
 import sys
+from contextlib import ExitStack
 
 from CommandUtils import CommandUtils
 from constants import BuildMode, BuildStage, constants
-from signing import getSigningCmd, signFile
+from signing import signFile
 
 cmdUtils = CommandUtils()
 
@@ -81,61 +82,68 @@ def updateRepoData(rebuild=False):
     if rc:
         print(out, file=sys.stderr)
         print(err, file=sys.stderr)
-        raise
+        raise RuntimeError(f"createrepo_c failed with exit status {rc}")
 
 
 def signAndMoveRPMsToRepo(sandboxPath, listRPMFiles, listSRPMFiles):
-    rpmPath = constants.rpmPath
-    arch = constants.buildArch
-    stagePath = constants.stagePath
-
-    signingCmd = getSigningCmd()
-    if signingCmd:
-        print("Initiate signing RPMs")
-
-    rpmTargetPath = constants.sourceRpmPath
-    for rpmFile in listSRPMFiles:
-        src = f"{sandboxPath}/{rpmFile}"
-        rpmFile = os.path.basename(rpmFile)
-        dest = f"{rpmTargetPath}/{rpmFile}"
-        shutil.move(src, dest)
-        if signingCmd:
-            signFile(dest)
-            print(f"Signed SRPM: {dest}")
-
-    rpmTempPath = tempfile.mkdtemp(prefix=".rpmdir", dir=stagePath)
-    try:
-        for rpmFile in listRPMFiles:
-            src = f"{sandboxPath}/{rpmFile}"
-            rpmFile = os.path.basename(rpmFile)
-            dest = f"{rpmTempPath}/{rpmFile}"
-            shutil.move(src, dest)
-            if signingCmd:
-                signFile(dest)
-                print(f"Signed RPM: {dest}")
+    # Keep originals in the sandbox until commit. Temporary files and backups
+    # live on each destination filesystem so rename remains atomic. They do not
+    # end in .rpm, so concurrent metadata generation cannot discover them.
+    with ExitStack() as stack:
+        artifacts = []
+        for paths, sourceRPM in ((listRPMFiles, False), (listSRPMFiles, True)):
+            for path in paths:
+                filename = os.path.basename(path)
+                arch = filename.rsplit(".", 2)[-2]
+                targetDir = (constants.sourceRpmPath if sourceRPM else
+                             os.path.join(constants.rpmPath, arch))
+                os.makedirs(targetDir, exist_ok=True)
+                staging = stack.enter_context(tempfile.TemporaryDirectory(
+                    prefix=".publish-", dir=targetDir,
+                ))
+                staged = os.path.join(staging, "artifact")
+                shutil.copy2(os.path.join(sandboxPath, path.lstrip("/")), staged)
+                signFile(staged)
+                artifacts.append((staged, os.path.join(targetDir, filename),
+                                  os.path.join(staging, "backup")))
 
         with RepoLock(constants.stagePath):
-            rebuild = False
-            for rpmFile in listRPMFiles:
-                fn = os.path.basename(rpmFile)
-                src = f"{rpmTempPath}/{fn}"
-                if fn.endswith(f".{arch}.rpm"):
-                    dest = f"{rpmPath}/{arch}/{fn}"
-                else:
-                    dest = f"{rpmPath}/noarch/{fn}"
-
-                # if we remove rpm X from spec Y and build Z which
-                # needs Y, it will end up in checksum failed error due to skip-stat
-                # flag during createrepo, so if destination file already exists,
-                # mark it as rebuild
-                if not rebuild and os.path.isfile(dest):
-                    rebuild = True
-
-                shutil.move(src, dest)
-
-            updateRepoData(rebuild=rebuild)
-    finally:
-        shutil.rmtree(rpmTempPath, ignore_errors=True)
+            metadataPath = os.path.join(constants.rpmPath, "repodata")
+            metadataBackup = None
+            if listRPMFiles and os.path.isdir(metadataPath):
+                backupDir = stack.enter_context(tempfile.TemporaryDirectory(
+                    prefix=".metadata-", dir=constants.rpmPath,
+                ))
+                metadataBackup = os.path.join(backupDir, "repodata")
+                # createrepo replaces metadata rather than modifying it in
+                # place. Hard links retain rollback data without copying its
+                # contents under the lock. Keep this snapshot: a failed final
+                # rename or a timeout can leave repodata missing or replaced.
+                shutil.copytree(metadataPath, metadataBackup, copy_function=os.link)
+            committed = []
+            try:
+                for staged, destination, backup in artifacts:
+                    existed = os.path.exists(destination)
+                    if existed:
+                        os.replace(destination, backup)
+                    committed.append((destination, backup, existed))
+                    os.replace(staged, destination)
+                if listRPMFiles:
+                    updateRepoData(rebuild=any(existed for _, _, existed in committed))
+            except BaseException:
+                for destination, backup, existed in reversed(committed):
+                    if existed:
+                        os.replace(backup, destination)
+                    elif os.path.exists(destination):
+                        os.remove(destination)
+                if listRPMFiles:
+                    # Restore the previous generation even when createrepo
+                    # itself is unavailable or repeatedly fails.
+                    if os.path.isdir(metadataPath):
+                        shutil.rmtree(metadataPath)
+                    if metadataBackup is not None:
+                        os.replace(metadataBackup, metadataPath)
+                raise
 
 
 REPO_LOCAL = "--enablerepo=local"

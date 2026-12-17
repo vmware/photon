@@ -95,7 +95,12 @@ class PackageBuilder(object):
             # SRP: Remove the names of generated RPMs from the list of inputRPMs.
             # There are some RPMs in outputs which by current design
             # end up as inputs causing infinite loops during report generation.
-            inputRPMS = list(set(inputRPMS) - set(listRPMFiles))
+            # listRPMFiles contains sandbox-relative paths; inputRPMS contains
+            # just filenames. Plain set-subtraction would never match, so compare
+            # by normalised basename with the .rpm suffix stripped.
+            outputs = {os.path.basename(path).removesuffix(".rpm") for path in listRPMFiles}
+            inputRPMS = [rpm for rpm in inputRPMS
+                         if os.path.basename(rpm).removesuffix(".rpm") not in outputs]
             self.srp.addInputRPMS(inputRPMS)
 
             # SRP: Add input sources only after pkgUtils.buildRPMSForGivenPackage() as it
@@ -109,17 +114,33 @@ class PackageBuilder(object):
                         f"ERROR: {self.package}-{self.version}, '{specDir}' does not exist ..."
                     )
 
+                sourceData = SOURCES(specDir).getData()
                 for source in SPECS.getData().getSources(self.package, self.version):
-                    checksum = SOURCES(specDir).getData().getChecksum(source)
+                    checksum = sourceData.getChecksum(source)
                     # If checksum present - report this source tarball.
                     if checksum:
                         self.srp.addInputSource(source, checksum)
 
             self.srp.addObservation(self.sandbox.getObservation())
             self.srp.addOutputRPMS(listRPMFiles + listSRPMFiles)
-            if self.sandbox:
-                self.sandbox.destroy()
+            # Finalize SRP before publishing or destroying the sandbox: at this
+            # point all build inputs, sources, and observations are captured.
+            # sandbox.destroy() must not append commands to the closed provenance
+            # action, so cmdAudit is silenced below before calling it.
             self.srp.finalize()
+            if not constants.rpmCheck:
+                RepoUtil.signAndMoveRPMsToRepo(
+                    self.sandbox.getRootPath(), listRPMFiles, listSRPMFiles,
+                )
+            # Once publication commits, cleanup must not turn a valid package
+            # into a reported build failure with already-published artifacts.
+            # The provenance action is closed; cleanup must not append commands
+            # to that finalized action.
+            self.sandbox.cmdAudit = lambda cmd, env: None
+            try:
+                self.sandbox.destroy()
+            except Exception:
+                self.logger.exception("Package published, but sandbox cleanup failed")
             self.logger.debug(
                 f"Successfully built the package: {self.package}-{self.version}"
             )
@@ -131,15 +152,14 @@ class PackageBuilder(object):
                 f"Sandbox: {self.sandbox.name} not deleted for debugging."
             )
             logFileName = f"{self.logPath}/{self.package}.log"
-            CommandUtils.runCmd(
-                ["tail", "-n", "100", logFileName],
-                ignore_rc=True,
-                logfn=self.logger.info,
-            )
-            # Removing just built RPM files if any
-            for f in listRPMFiles + listSRPMFiles:
-                self.logger.info(f"Removing {f}")
-                self.sandbox.runCmd(["rm", "-f", f], logfn=self.logger.debug)
+            try:
+                CommandUtils.runCmd(
+                    ["tail", "-n", "100", logFileName],
+                    ignore_rc=True,
+                    logfn=self.logger.info,
+                )
+            except Exception:
+                self.logger.exception("Unable to read the build log")
             self.logger.exception(e)
             raise
 

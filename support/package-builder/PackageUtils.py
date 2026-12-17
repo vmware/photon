@@ -2,6 +2,7 @@
 
 import os
 import threading
+from concurrent.futures import Future
 import PullSources
 import RepoUtil
 
@@ -40,6 +41,7 @@ class PackageUtils(object):
         self.replaceRpmPackageOptions = ["--replacepkgs"]
         self.packagesToInstallInAOneShot = []
         self.logfnvalue = None
+        self.sourceConfigs = {}
 
     def prepRPMforInstall(self, package):
         if package.startswith("coreutils") and "selinux" not in package:
@@ -115,10 +117,10 @@ class PackageUtils(object):
             RpmsToCheck = []
             self.logger.debug(f"Checking for debug symbols in built rpms of: {package}")
             for f in listRPMFiles:
-                f = os.path.basename(f)
-                logmsg += f"{f} "
-                if f.find("-debuginfo-") < 0:
-                    RpmsToCheck.append(f)
+                filename = os.path.basename(f)
+                logmsg += f"{filename} "
+                if "-debuginfo-" not in filename:
+                    RpmsToCheck.append(f"{sandbox.getRootPath()}/{f.lstrip('/')}")
 
             if self.CheckForDbgSymbols(RpmsToCheck):
                 raise Exception("Rpm sanity check error")
@@ -132,20 +134,12 @@ class PackageUtils(object):
 
         return listRPMFiles, listSRPMFiles
 
-    """
-    Check for unintended debug symbols in rpm. If present, stop the build.
-    Upon rerun rpm won't be rebuilt but devs should carefully examine the
-    faulty rpms.
-    """
-
     def CheckForDbgSymbols(self, RpmsToCheck):
-        dbg_symbols_found = False
         faulty_rpms = set()
         prohibited_files = []
 
         for rpm in RpmsToCheck:
-            arch = rpm.split(".")[-2]
-            rpm_full_path = os.path.join(constants.rpmPath, arch, rpm)
+            rpm_full_path = rpm
             cmd = [self.rpmBinary, "-qlp", rpm_full_path]
             out, _, _ = CommandUtils.runCmd(cmd, capture=True)
             for fn in CommandUtils.splitlines(out):
@@ -159,7 +153,7 @@ class PackageUtils(object):
             self.logger.error("\n".join(prohibited_files))
             self.logger.error("Use 'rpm -qlp <rpm>' to know more on the issue\n")
 
-        return dbg_symbols_found
+        return bool(faulty_rpms)
 
     def findRPMFile(self, package, version="*", arch=None, throw=False):
         if not arch:
@@ -245,16 +239,19 @@ class PackageUtils(object):
         sandbox.putFiles(src, dest)
 
     def _verifyShaAndGetSourcePath(self, specDir, source, package, version):
-        checksum = SOURCES(specDir).getData().getChecksum(source)
+        if specDir not in self.sourceConfigs:
+            self.sourceConfigs[specDir] = SOURCES(specDir).getData()
+        checksum = self.sourceConfigs[specDir].getChecksum(source)
         if checksum is not None:
-            PullSources.get(
+            # PullSources returns the verified cache/download path directly.
+            return [PullSources.get(
                 package,
                 source,
                 checksum,
                 constants.sourcePath,
                 constants.getPullSourcesURLs(package),
                 self.logger,
-            )
+            )]
 
         sourcePath = CommandUtils.findFile(source, constants.sourcePath)
         if not sourcePath:
@@ -354,17 +351,22 @@ class PackageUtils(object):
         if network_required:
             self.logger.debug(f"{package} requires network to build...")
 
-        build_result = [None]
+        build_result = Future()
 
         def run_build():
-            with open(logFile, "w") as logfp:
-                _, _, rc = sandbox.runCmd(
-                    rpmBuildcmd,
-                    logfile=logfp,
-                    ignore_rc=True,
-                    network_required=network_required,
-                )
-                build_result[0] = rc
+            try:
+                with open(logFile, "wb") as logfp:
+                    _, _, rc = sandbox.runCmd(
+                        rpmBuildcmd,
+                        logfile=logfp,
+                        ignore_rc=True,
+                        network_required=network_required,
+                    )
+                if rc is None:
+                    raise RuntimeError(f"No build exit status for {package}-{version}")
+                build_result.set_result(rc)
+            except BaseException as error:
+                build_result.set_exception(error)
 
         build_thread = threading.Thread(target=run_build)
         build_thread.start()
@@ -375,7 +377,7 @@ class PackageUtils(object):
                     f"Build still in progress for {package}-{version}..."
                 )
         build_thread.join()
-        returnVal = build_result[0]
+        returnVal = build_result.result()
 
         if constants.rpmCheck:
             if make_check_na:
@@ -397,10 +399,9 @@ class PackageUtils(object):
                 self.logger.error(msg)
                 raise Exception(msg)
 
-        out, err, _ = CommandUtils.runCmd(
-            ["sed", "-nr", "s/^Wrote: (.*)$/\\1/p", logFile], capture=True
-        )
-        rpmsBuilt = CommandUtils.splitlines(out)
+        with open(logFile, encoding="utf-8", errors="replace") as buildLog:
+            rpmsBuilt = [line[len("Wrote: "):].strip()
+                         for line in buildLog if line.startswith("Wrote: ")]
 
         listRPMFiles = []
         listSRPMFiles = []
@@ -409,6 +410,4 @@ class PackageUtils(object):
                 listRPMFiles.append(rpm)
             elif "/SRPMS/" in rpm:
                 listSRPMFiles.append(rpm)
-        self.logger.debug("Moving built rpms to repo")
-        RepoUtil.signAndMoveRPMsToRepo(sandbox.getRootPath(), listRPMFiles, listSRPMFiles)
         return listRPMFiles, listSRPMFiles
