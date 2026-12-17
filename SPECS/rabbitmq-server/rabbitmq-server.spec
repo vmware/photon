@@ -1,4 +1,4 @@
-%define erlang_minver       26.2.5
+%define erlang_minver       27.0
 %define erlang_maxver       28.0
 %define _rabbitmq_user      rabbitmq
 %define _rabbitmq_group     rabbitmq
@@ -14,12 +14,13 @@
 # 3.8.x --> 3.11.x (not recommended)
 # 3.8.x --> 3.9.x (recommended & probably okay)
 # Enable all feauture flags before upgrade from 3.11.x to 3.12.4
-# 3.11.0 --> 3.11.18 --> 3.12.4-->3.13.3-->4.1.4
+# 3.11.0 --> 3.11.18 --> 3.12.4-->3.13.3-->4.0.x-->4.1.x-->4.2.9
+# Enable all stable feature flags before upgrading from 4.1.x to 4.2.x
 
 Name:          rabbitmq-server
 Summary:       RabbitMQ messaging server
-Version:       4.1.4
-Release:       2%{?dist}
+Version:       4.2.9
+Release:       1%{?dist}
 Group:         Applications
 Vendor:        VMware, Inc.
 Distribution:  Photon
@@ -28,7 +29,7 @@ URL:           https://github.com/rabbitmq/rabbitmq-server
 
 # use only .xz bundle from release page of github
 Source0: https://github.com/rabbitmq/rabbitmq-server/releases/download/v%{version}/%{name}-%{version}.tar.xz
-%define sha512 rabbitmq=31ed45d4a9604e280f3d06123f72d1471916a26d2b7972e7971924d87015ea3bd894505edd016ed508c316cc7a13322fc78b847e486ddb4788830b3b3b328e3a
+%define sha512 rabbitmq=fe5749bdd29cbb3f79ebfd525bf5b6b21bddc10ff65c85d6f8696b4d5c04d63d483ead86421f747d71ac9d0840876afa1741be4088d04ed92969a34a831d38c9
 
 Patch0: fix-build-error.patch
 
@@ -155,6 +156,10 @@ rm -rf %{buildroot}
 %{_datadir}/bash-completion/completions/rabbitmqctl-autocomplete.sh
 
 %changelog
+* Thu Dec 17 2026 Harinadh Dommaraju <Harinadh.Dommaraju@broadcom.com> 4.2.9-1
+- Upgrade to v4.2.9 (latest release in the 4.2.x series)
+- Fixes CVE-2026-57215 and CVE-2026-57221
+- Bump minimum required erlang to 27.0 per upstream 4.2.x requirements
 * Fri Apr 24 2026 Mukul Sikka <mukul.sikka@broadcom.com> 4.1.4-2
 - Bump release for erlang update
 * Tue Nov 18 2025 Harinadh Dommaraju <Harinadh.Dommaraju@broadcom.com> 4.1.4-1
