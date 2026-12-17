@@ -48,24 +48,31 @@ class PackageUtils(object):
             package = "coreutils-selinux"
         self.packagesToInstallInAOneShot.append(package)
 
-    def installRPMSInOneShot(self, sandbox, arch):
+    def installRPMSInOneShot(self, sandbox, arch, tdnf=None):
+        """Install prepared dependencies; the caller owns build-root upgrades."""
         repoArgs = RepoUtil.getRepoArgs(self.buildStage, self.buildMode)
         if len(self.packagesToInstallInAOneShot):
             self.logger.debug(f"Installing rpms: {self.packagesToInstallInAOneShot}")
-            tdnf = TDNF(installRoot=sandbox.getRootPath(), logger=self.logger)
+            ownTDNF = tdnf is None
+            if ownTDNF:
+                tdnf = TDNF(installRoot=sandbox.getRootPath(), logger=self.logger)
             try:
-                subCmd = ["upgrade", "-y"]
-                tdnf.run(
-                    args=subCmd + repoArgs,
-                    errMsg="Unable to upgrade rpms",
-                )
                 subCmd = ["install", "-y", "--setopt=tsflags=nodocs"] + self.packagesToInstallInAOneShot
                 tdnf.run(
                     args=subCmd + repoArgs,
                     errMsg="Unable to install rpms",
                 )
-            finally:
-                tdnf.clean()
+            except BaseException:
+                if ownTDNF:
+                    try:
+                        tdnf.clean()
+                    except BaseException:
+                        # Preserve the transaction failure while reporting cleanup trouble.
+                        self.logger.exception("TDNF cleanup failed after dependency transaction failed")
+                raise
+            else:
+                if ownTDNF:
+                    tdnf.clean()
 
     def buildRPMSForGivenPackage(self, sandbox, package, version, destLogPath):
         self.logger.info(f"Building package: {package}-{version}")

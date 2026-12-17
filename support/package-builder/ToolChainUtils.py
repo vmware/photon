@@ -5,7 +5,6 @@ import RepoUtil
 from constants import constants
 from Logger import Logger
 from SpecData import SPECS
-from StringUtils import StringUtils
 from TDNFSandbox import TDNF
 
 
@@ -40,48 +39,22 @@ class ToolChainUtils(object):
         chroot,
         packageName=None,
         packageVersion=None,
+        tdnf=None,
     ):
+        """Install toolchain inputs into a build root upgraded by the caller."""
         self.logger.debug("Installing toolchain RPMS ...")
         rpmFiles = []
-        packages = []
-        listBuildRequiresPackages = []
-
-        listRPMsToInstall = list(constants.listToolChainRPMsToInstall)
-
-        if packageName:
-            listBuildRequiresPackages = self.getListDependentPackages(
-                packageName, packageVersion
-            )
-
-        for package in listRPMsToInstall:
-            version = None
-
-            # Get proper package version
-            for depPkg in listBuildRequiresPackages:
-                (
-                    depPkgName,
-                    depPkgVersion,
-                ) = StringUtils.splitPackageNameAndVersion(depPkg)
-                if depPkgName == package:
-                    version = depPkgVersion
-                    break
-
-            if not version:
-                version = SPECS.getData(constants.buildArch).getHighestVersion(package)
-            if package == "coreutils":
-                package = package.replace("coreutils", "coreutils-selinux")
-            packages.append(package)
+        # Install the base toolchain by name. PackageBuilder reapplies versioned
+        # ordinary BuildRequires via _enforceStrictDependencies() before building.
+        packages = ["coreutils-selinux" if package == "coreutils" else package
+                    for package in constants.listToolChainRPMsToInstall]
         packages.append("build-essential")
 
         repoArgs = RepoUtil.getRepoArgs(self.buildStage, self.buildMode)
-        tdnf = TDNF(installRoot=chroot.getRootPath(), logger=self.logger)
+        ownTDNF = tdnf is None
+        if ownTDNF:
+            tdnf = TDNF(installRoot=chroot.getRootPath(), logger=self.logger)
         try:
-            subCmd = ["upgrade", "-y", "--exclude=photon-release"]
-            response = tdnf.run(
-                args=subCmd + repoArgs,
-                errMsg="Unable to upgrade",
-            )
-
             subCmd = ["install", "-y", "--setopt=tsflags=nodocs"] + packages
             response = tdnf.run(
                 args=subCmd + repoArgs,
@@ -94,10 +67,9 @@ class ToolChainUtils(object):
                 strictBRs = SPECS.getData(
                     constants.buildArch
                 ).getStrictBRsForPkg(packageName, packageVersion)
-                exactStrictBRs = [p for p in strictBRs if " " not in p]
-                if exactStrictBRs:
+                if strictBRs:
                     missingBRs = self._findMissingFromRepo(
-                        tdnf, exactStrictBRs, repoArgs
+                        tdnf, strictBRs, repoArgs
                     )
                     if missingBRs:
                         self._reinstallIfVersionMismatch(tdnf, missingBRs)
@@ -108,15 +80,17 @@ class ToolChainUtils(object):
                     tdnf, packageName, packageVersion, sansSnapshot=True
                 )
 
-            response = tdnf.run(
-                args=["list", "--installed", "--disablerepo=*", "-j"],
-                errMsg="Listing installed RPMs",
-            )
-            rpmFiles = tdnf.processInstalled(response)
+            if ownTDNF:
+                response = tdnf.run(
+                    args=["list", "--installed", "--disablerepo=*", "-j"],
+                    errMsg="Listing installed RPMs",
+                )
+                rpmFiles = tdnf.processInstalled(response)
         except Exception as e:
             raise Exception(f"Failed installing/processing rpmFiles {e} while building {packageName}")
         finally:
-            tdnf.clean()
+            if ownTDNF:
+                tdnf.clean()
 
         return rpmFiles
 
@@ -128,7 +102,6 @@ class ToolChainUtils(object):
             label = " (sans snapshot)"
             errMsg = "Extra BuildRequires (sans snapshot) RPM installation failed"
             repoName = "packages"
-            tdnf.createPackagesRepoFile()
         else:
             listOfToolChainPkgs = SPECS.getData(
                 constants.buildArch
@@ -139,6 +112,8 @@ class ToolChainUtils(object):
 
         if not listOfToolChainPkgs:
             return []
+        if sansSnapshot:
+            tdnf.createPackagesRepoFile()
 
         self.logger.debug(
             f"Installing package specific toolchain RPMs{label} for {packageName}: "
@@ -158,14 +133,15 @@ class ToolChainUtils(object):
         else:
             # Only install from snapshot what is actually there; fall back to packages for the rest
             missingFromSnapshot = self._findMissingFromRepo(tdnf, listOfToolChainPkgs, repoArgs)
-            pkgsInSnapshot = [p for p in listOfToolChainPkgs if p not in set(missingFromSnapshot)]
+            missingSet = set(missingFromSnapshot)
+            pkgsInSnapshot = [p for p in listOfToolChainPkgs if p not in missingSet]
             if pkgsInSnapshot:
                 tdnf.run(args=subCmd + pkgsInSnapshot + repoArgs, errMsg=errMsg)
             strictExtraBRs = SPECS.getData(
                 constants.buildArch
             ).getStrictExtraBRsForPackage(packageName, packageVersion)
             # strict ExtraBRs installed from snapshot + packages missing from snapshot
-            strictInSnapshot = [p for p in strictExtraBRs if p not in set(missingFromSnapshot)]
+            strictInSnapshot = [p for p in strictExtraBRs if p not in missingSet]
             toReinstall = missingFromSnapshot + strictInSnapshot
             if toReinstall:
                 self._reinstallIfVersionMismatch(tdnf, toReinstall)
@@ -178,7 +154,7 @@ class ToolChainUtils(object):
                     args=["repoquery", pkg] + repoArgs,
                     errMsg=f"Checking availability of {pkg}",
                 )
-                if not out or pkg not in out:
+                if not out or pkg.split()[0] not in out:
                     missing.append(pkg)
             except Exception as e:
                 self.logger.debug(

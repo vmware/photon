@@ -79,55 +79,118 @@ class TDNFTests(unittest.TestCase):
         self.assertIn("enabled=0", self.copied[-1][1])
         self.assertFalse(self.copied[-1][0].exists())
 
-    def test_first_transaction_refreshes_and_subsequent_same_scope_reuses_metadata(self):
+    def test_first_transaction_refreshes_only_local_then_reuses_metadata(self):
         helper = self.create()
-        args = ["install", "pkg", "--disablerepo=*", "--enablerepo=local"]
+        args = ["install", "pkg", "--disablerepo=*", "--enablerepo=local",
+                "--enablerepo=packages-snapshot"]
         original = list(args)
         self.assertEqual(helper.run(args), "captured output")
         helper.run(args)
-        self.assertIn("--refresh", self.commands()[0])
-        self.assertNotIn("--refresh", self.commands()[1])
+        refresh, first, second = self.commands()
+        self.assertEqual(refresh, ["tdnf", "makecache", "--refresh",
+                                  "--disablerepo=*", "--enablerepo=local",
+                                  "--installroot=/installRoot"])
+        self.assertEqual(first, second)
+        self.assertNotIn("--refresh", first)
         self.assertEqual(args, original)
-        self.assertIn("--installroot=/installRoot", self.commands()[0])
 
-    def test_metadata_change_and_repository_scope_each_trigger_refresh(self):
+    def test_metadata_change_refreshes_local_but_scope_change_does_not(self):
         helper = self.create()
-        args = ["repoquery", "pkg", "--enablerepo=local"]
-        helper.run(args)
+        local = ["repoquery", "pkg", "--disablerepo=*", "--enablerepo=local"]
+        fallback = local + ["--enablerepo=packages-snapshot", "--enablerepo=packages"]
+        helper.run(local)
+        helper.run(fallback)
+        self.assertEqual(sum("makecache" in cmd for cmd in self.commands()), 1)
         metadata = self.repo / "repodata" / "repomd.xml"
         metadata.parent.mkdir()
         metadata.write_text("generation one")
-        helper.run(args)
-        helper.run(args)
-        helper.run(["repoquery", "pkg", "--enablerepo=packages"])
-        self.assertEqual(["--refresh" in command for command in self.commands()], [True, True, False, True])
+        helper.run(fallback)
+        helper.run(local)
+        self.assertEqual(sum("makecache" in cmd for cmd in self.commands()), 2)
         replacement = metadata.with_suffix(".new")
         replacement.write_text("generation two with different length")
         replacement.replace(metadata)
-        helper.run(args)
-        self.assertIn("--refresh", self.commands()[-1])
+        helper.run(["repoquery", "pkg", "--disablerepo=*", "--enablerepo=packages"])
+        self.assertEqual(sum("makecache" in cmd for cmd in self.commands()), 2)
+        helper.run(local)
+        self.assertEqual(sum("makecache" in cmd for cmd in self.commands()), 3)
+        for command in self.commands():
+            if "--refresh" in command:
+                self.assertNotIn("--enablerepo=packages", command)
+                self.assertNotIn("--enablerepo=packages-snapshot", command)
 
     def test_list_installed_does_not_mark_repositories_refreshed(self):
         helper = self.create()
         helper.run(["list", "--installed"])
         helper.run(["upgrade", "-y"])
-        self.assertNotIn("--refresh", self.commands()[0])
-        self.assertIn("--refresh", self.commands()[1])
+        self.assertEqual([cmd[1] for cmd in self.commands()],
+                         ["list", "makecache", "upgrade"])
 
-    def test_failed_transaction_is_not_cached_and_error_message_propagates(self):
+    def test_failed_refresh_is_retried_and_does_not_run_transaction(self):
         helper = self.create()
         self.container.runCmd.side_effect = None
-        self.container.runCmd.return_value = ("", "bad package", 1)
+        self.container.runCmd.return_value = ("", "bad metadata", 1)
         with self.assertRaisesRegex(Exception, "cannot install"):
             helper.run(["install", "pkg"], errMsg="cannot install")
         helper.run(["install", "pkg"], ignore_rc=True)
+        self.assertTrue(all("makecache" in cmd for cmd in self.commands()))
         self.container.runCmd.side_effect = self.success
         helper.run(["install", "pkg"])
-        self.assertTrue(all("--refresh" in command for command in self.commands()))
+        self.assertEqual([cmd[1] for cmd in self.commands()],
+                         ["makecache", "makecache", "makecache", "install"])
 
-    def test_explicit_refresh_is_not_duplicated(self):
+    def test_failed_install_does_not_invalidate_successful_metadata_refresh(self):
         helper = self.create()
-        helper.run(["install", "pkg", "--refresh"])
+        def run(command, **kwargs):
+            if "install" in command:
+                return "", "package missing", 1
+            return self.success(command, **kwargs)
+        self.container.runCmd.side_effect = run
+        with self.assertRaisesRegex(Exception, "cannot install"):
+            helper.run(["install", "pkg"], errMsg="cannot install")
+        self.container.runCmd.side_effect = self.success
+        helper.run(["install", "pkg"])
+        self.assertEqual([cmd[1] for cmd in self.commands()],
+                         ["makecache", "install", "install"])
+
+    def test_local_refresh_preserves_explicit_releasever(self):
+        helper = self.create()
+        for release_args in (["--releasever=5.0"], ["--releasever", "5.0"]):
+            with self.subTest(args=release_args):
+                helper._localRepoGeneration = object()
+                self.container.runCmd.reset_mock()
+                helper.run(["repoquery", "pkg"] + release_args)
+                refresh, query = self.commands()
+                self.assertEqual(refresh[-len(release_args):], release_args)
+                for arg in release_args:
+                    self.assertIn(arg, query)
+
+    def test_remote_only_transactions_never_force_refresh(self):
+        helper = self.create()
+        for repo in ("packages", "packages-snapshot", "bootstrap"):
+            helper.run(["install", "pkg", "--disablerepo=*", f"--enablerepo={repo}"])
+        self.assertEqual(len(self.commands()), 3)
+        self.assertTrue(all("--refresh" not in cmd for cmd in self.commands()))
+        helper.run(["install", "pkg", "--disablerepo=*", "--enablerepo=local"])
+        self.assertEqual(self.commands()[-2][1], "makecache")
+
+    def test_repository_overrides_respect_order_globs_and_separate_arguments(self):
+        for args, expected in (
+            ([], True), (["--disablerepo=*"], False),
+            (["--disablerepo=*", "--enablerepo=local"], True),
+            (["--enablerepo=local", "--disablerepo=*"], False),
+            (["--disablerepo=*", "--enablerepo=packages,loc*"], True),
+            (["--disablerepo", "*", "--enablerepo", "local"], True),
+            (["--disablerepo=local", "--enablerepo=packages"], False),
+        ):
+            with self.subTest(args=args):
+                self.assertEqual(TDNF._localRepoEnabled(args), expected)
+
+    def test_explicit_refresh_is_preserved_without_duplicate_flags(self):
+        helper = self.create()
+        helper.run(["install", "pkg", "--disablerepo=*",
+                    "--enablerepo=packages", "--refresh"])
+        self.assertEqual(len(self.commands()), 1)
         self.assertEqual(self.commands()[0].count("--refresh"), 1)
 
     def test_shared_repository_lock_allows_concurrent_transactions(self):

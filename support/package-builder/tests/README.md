@@ -23,7 +23,7 @@ remote test host. They do not modify the configured build output or repositories
 | Test group | Behavior covered |
 | --- | --- |
 | `test_build_lifecycle.py` | RPM thread results and exceptions, log parsing, check mode, debug validation, build inputs, provenance/publication order, failed sandbox retention, successful cleanup, bootstrap command construction and real temporary archive extraction |
-| `test_dependency_installation_contracts.py` | Shared upgrade ordering, owned/borrowed TDNF cleanup, exact/ranged constraints before building across 24 stage/mode/core/dependency combinations, final sans-snapshot enforcement, parsed ordinary BuildRequires pins and unavailable-constraint failures |
+| `test_dependency_installation_contracts.py` | Caller-owned upgrade ordering, owned/borrowed TDNF cleanup, exact/ranged constraints before building across 24 stage/mode/core/dependency combinations, final sans-snapshot enforcement, parsed ordinary BuildRequires pins and unavailable-constraint failures |
 | `test_graph_scheduler_contracts.py` | Global topological order, dependency closures, cycle rejection, shared failure events, delayed failure recording, manager joins active workers and wakes idle workers |
 | `test_scheduler.py` | Stage reset, already-built dependencies, duplicate requests, critical-chain priorities, bootstrap runtime cycles, parallel workers, completion and failure wakeups |
 | `test_spec_data.py` | Real miniature specs, architecture/subrelease filtering, includes/macros, subpackages, providers, multiversion constraints, runtime closure, parsing-to-scheduling integration |
@@ -31,7 +31,7 @@ remote test host. They do not modify the configured build output or repositories
 | `test_sources.py` | Streaming hashes/downloads, checksum validation, cache repair, mirror fallback, atomic replacement, temporary-file cleanup, concurrent cache locking |
 | `test_repository.py` | Signed staging, RPM/SRPM destinations, replacement and rollback, hard-link metadata rollback, lock exclusion/concurrency, repository selection, signing command behavior |
 | `test_commands.py` | Output, exit status, environment isolation, log files, process-group timeout cleanup, safe filesystem utility behavior |
-| `test_tdnf.py` | Refresh caching by repository scope/generation, retry after errors, concurrent readers, temporary configs, partial initialization, cleanup ordering, installed-package JSON |
+| `test_tdnf.py` | Local-only refresh caching by metadata generation, retry after errors, concurrent readers, temporary configs, partial initialization, cleanup ordering, installed-package JSON |
 | `test_metadata.py` | Shared/local source configuration, duplicate/missing references, epoch-aware snapshots, missing binaries, package-specific source URLs/macros |
 | `test_provenance.py` | Input deduplication, output SPDX isolation, repository identities, disabled/required observations, schematic/finalization ordering |
 | `test_sandbox.py` | Chroot/nspawn mount and command construction, Docker streams and file transfer, build-container root/lifecycle/network selection |

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import io
+from fnmatch import fnmatchcase
 import json
 import os
 import tempfile
@@ -63,6 +64,18 @@ class TDNF:
 
         self.repoPath = f"{self.localRepoPath}/{sandboxRepoSuffix}"
 
+        self.sandbox = None
+        self._repoMounted = False
+        try:
+            self._initialize(sandboxRepoSuffix)
+        except BaseException:
+            try:
+                self.clean()
+            except Exception:
+                self.logger.exception("Unable to clean up failed TDNF initialization")
+            raise
+
+    def _initialize(self, sandboxRepoSuffix):
         binds = [[self.localRepoPath, "/local"]]
         bindsrw = [[self.installRoot, self.installRootSandboxPath]]
 
@@ -76,6 +89,7 @@ class TDNF:
 
         cmd = ["mount", "--bind", "-o", "ro", rpmPath, repoPath]
         self.cmdUtils.runCmd(cmd, logfn=self.logger.debug)
+        self._repoMounted = True
 
         if constants.packageRepoPath:
             binds.append([constants.packageRepoPath, "/packages"])
@@ -94,6 +108,7 @@ class TDNF:
 
         self.sandbox.create()
         self._packagesRepoCreated = False
+        self._localRepoGeneration = object()
 
         if constants.bootstrapRepoPath:
             self.sandbox.putFiles(
@@ -102,14 +117,13 @@ class TDNF:
             )
 
         with tempfile.NamedTemporaryFile(
-            mode="w", delete=False, prefix="local", suffix=".repo"
+            mode="w", prefix="local", suffix=".repo"
         ) as temp_file:
             temp_file.write(local_repo_template)
             temp_file.write(f"baseurl=file:///local/{sandboxRepoSuffix}")
             temp_file.flush()
             temp_file_path = temp_file.name
             self.sandbox.putFiles([temp_file_path], self.repoDir)
-            os.remove(temp_file_path)
 
         packagesSnapshotContent = (
             packages_repo_template
@@ -129,13 +143,12 @@ class TDNF:
             packagesSnapshotContent += f"\n{snapshotCfg}"
 
         with tempfile.NamedTemporaryFile(
-            mode="w", delete=False, suffix=".repo"
+            mode="w", suffix=".repo"
         ) as temp_file:
             temp_file.write(packagesSnapshotContent)
             temp_file.flush()
             temp_file_path = temp_file.name
             self.sandbox.putFiles([temp_file_path], self.repoDir)
-            os.remove(temp_file_path)
 
     def createPackagesRepoFile(self):
         if self._packagesRepoCreated:
@@ -151,13 +164,12 @@ class TDNF:
         )
 
         with tempfile.NamedTemporaryFile(
-            mode="w", delete=False, suffix=".repo"
+            mode="w", suffix=".repo"
         ) as temp_file:
             temp_file.write(packagesContent)
             temp_file.flush()
             temp_file_path = temp_file.name
             self.sandbox.putFiles([temp_file_path], self.repoDir)
-            os.remove(temp_file_path)
         self._packagesRepoCreated = True
 
     def run(self, args=[], errMsg="", ignore_rc=False):
@@ -169,7 +181,7 @@ class TDNF:
             optionalOut.write(out)
             self.logger.debug(out)
 
-        needRepoLock = any(action in cmd for action in ("install", "update", "upgrade"))
+        needsRefresh = any(action in cmd for action in ("install", "update", "upgrade", "repoquery"))
 
         run_args = {
             "sandbox_user": "root",
@@ -177,13 +189,44 @@ class TDNF:
             "ignore_rc": True,
         }
 
-        if needRepoLock:
-            cmd.append("--refresh")
-            from RepoUtil import RepoLock
-            with RepoLock(constants.stagePath):
+        # Transactions read the repository but mutate only their own install
+        # roots. Shared leases allow independent installs to run concurrently.
+        with RepoUtil.RepoLock(constants.stagePath, shared=True, logger=self.logger):
+            try:
+                metadata = os.stat(os.path.join(constants.rpmPath, "repodata", "repomd.xml"))
+                generation = (metadata.st_ino, metadata.st_mtime_ns, metadata.st_size)
+            except FileNotFoundError:
+                generation = None
+            refreshLocal = (
+                needsRefresh and self._localRepoEnabled(args)
+                and self._localRepoGeneration != generation
+            )
+            rc = 0
+            if refreshLocal:
+                # Only the local repository changes during a build. Refresh it
+                # independently of the transaction's repository selection so
+                # fallback installs do not also refresh unchanged remote repos.
+                refreshCmd = self.tdnfCmd + [
+                    "makecache", "--refresh", "--disablerepo=*",
+                    "--enablerepo=local",
+                    f"--installroot={self.installRootSandboxPath}",
+                ]
+                # A caller may supply releasever before photon-release is
+                # installed; the refresh must not try to infer it from RPMDB.
+                for index, arg in enumerate(args):
+                    if arg == "--releasever":
+                        refreshCmd.extend(args[index:index + 2])
+                    elif arg.startswith("--releasever="):
+                        refreshCmd.append(arg)
+                out, err, rc = self.sandbox.runCmd(
+                    refreshCmd, **{**run_args, "logfn": self.logger.debug},
+                )
+                if rc == 0:
+                    self._localRepoGeneration = generation
+                else:
+                    cmd = refreshCmd
+            if rc == 0:
                 out, err, rc = self.sandbox.runCmd(cmd, **run_args)
-        else:
-            out, err, rc = self.sandbox.runCmd(cmd, **run_args)
 
         if rc and not ignore_rc:
             self.logger.error(f"Command Executed: {cmd} rc {rc}")
@@ -195,12 +238,32 @@ class TDNF:
         optionalOut.close()
         return out
 
-    def clean(self):
-        self.cmdUtils.umountWithRetry(self.repoPath)
-        os.rmdir(self.repoPath)
+    @staticmethod
+    def _localRepoEnabled(args):
+        # local.repo is enabled by default; apply CLI overrides in order.
+        enabled = True
+        options = iter(args)
+        for arg in options:
+            option, separator, value = arg.partition("=")
+            if option not in ("--enablerepo", "--disablerepo"):
+                continue
+            if not separator:
+                value = next(options, "")
+            if any(fnmatchcase("local", pattern) for pattern in value.split(",")):
+                enabled = option == "--enablerepo"
+        return enabled
 
-        if self.sandbox:
-            self.sandbox.destroy()
+    def clean(self):
+        try:
+            if self.sandbox:
+                self.sandbox.destroy()
+                self.sandbox = None
+        finally:
+            if self._repoMounted:
+                self.cmdUtils.umountWithRetry(self.repoPath)
+                self._repoMounted = False
+            if os.path.isdir(self.repoPath):
+                os.rmdir(self.repoPath)
 
     def processInstalled(self, response):
         # process output of list --installed.

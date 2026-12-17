@@ -75,14 +75,30 @@ class PackageBuilder(object):
                 self.logPath,
                 self.srpLogCommand,
             )
-            inputRPMS = tUtils.installToolchainRPMS(
-                self.sandbox,
-                self.package,
-                self.version,
-            )
-
-            if self.package not in constants.listCoreToolChainPackages:
-                self._installDependencies(constants.buildArch)
+            # Reuse one package-manager container for all installation steps.
+            tdnf = TDNF(installRoot=self.sandbox.getRootPath(), logger=self.logger,
+                        cmdlog=self.srpLogCommand)
+            try:
+                # Upgrade once before installing or pinning any build inputs.
+                tdnf.run(
+                    args=["upgrade", "-y", "--exclude=photon-release"]
+                    + RepoUtil.getRepoArgs(self.buildStage, self.buildMode),
+                    errMsg="Unable to upgrade build root",
+                )
+                tUtils.installToolchainRPMS(
+                    self.sandbox, self.package, self.version, tdnf=tdnf,
+                )
+                if self.package not in constants.listCoreToolChainPackages:
+                    self._installDependencies(constants.buildArch, tdnf=tdnf)
+                else:
+                    self._enforceStrictDependencies(constants.buildArch, tdnf=tdnf)
+                response = tdnf.run(
+                    args=["list", "--installed", "--disablerepo=*", "-j"],
+                    errMsg="Listing final build inputs",
+                )
+                inputRPMS = tdnf.processInstalled(response)
+            finally:
+                tdnf.clean()
 
             pkgUtils = PackageUtils(self.buildStage, self.buildMode)
             for _, v in constants.CopyToSandboxDict.items():
@@ -163,12 +179,12 @@ class PackageBuilder(object):
             self.logger.exception(e)
             raise
 
-    def _installDependencies(self, arch, deps=[]):
-        (
-            listDependentPackages,
-            listInstalledPackages,
-            listInstalledRPMs,
-        ) = self._findDependentPackagesAndInstalledRPM(self.sandbox, arch)
+    def _installDependencies(self, arch, tdnf=None):
+        listDependentPackages = self._findBuildTimeRequiredPackages(arch)
+        if constants.rpmCheck:
+            listDependentPackages = list(set(
+                listDependentPackages + self._findBuildTimeCheckRequiredPackages()
+            ))
 
         # PackageUtils should be initialized here - as per arch basis
         # Do not move it to __init__
@@ -184,15 +200,49 @@ class PackageBuilder(object):
                     pkgName = f"{pkgName}-{pkgVer}"
                 pkgUtils.prepRPMforInstall(pkgName)
 
-            pkgUtils.installRPMSInOneShot(self.sandbox, arch)
-
-            strictBuildDeps = []
-            strictBuildDeps.extend(self.getStrictBRs())
-            strictBuildDeps.extend(self.getStrictExtraBRs())
-            if strictBuildDeps:
-                self._reinstallIfVersionMismatch(strictBuildDeps)
+            pkgUtils.installRPMSInOneShot(self.sandbox, arch, tdnf=tdnf)
 
             self.logger.debug(f"Finished installing the build dependencies for {arch}")
+
+        self._enforceStrictDependencies(arch, tdnf=tdnf)
+
+    def _enforceStrictDependencies(self, arch, tdnf=None):
+        """Enforce versioned BuildRequires after all ordinary installs.
+
+        StrictBRs are ordinary BuildRequires with a comparison operator, not a
+        separate spec tag. The first pass uses stage-specific repositories and
+        locally resolved versions (names only during core-toolchain bootstrap).
+        A pin such as ``python3-libs = 3.11.1-1.ph5`` may be available only in
+        the full packages repository, which is enabled for this fallback pass.
+        ExtraBuildRequiresSansSnapshot must use that repository without the
+        snapshot. Combining these into the first transaction would change the
+        repository policy for every dependency. Enforce them last so later
+        ordinary installs cannot undo pins established during toolchain setup.
+        """
+        strictBuildDeps = self.getStrictBRs() + self.getStrictExtraBRs()
+        if strictBuildDeps:
+            self._reinstallIfVersionMismatch(strictBuildDeps, tdnf=tdnf)
+        # Regular dependency installation may upgrade a package pinned by a
+        # sans-snapshot requirement. Enforce those constraints last as well.
+        sansSnapshot = SPECS.getData(arch).getExtraBuildRequiresSansSnapshotForPackage(
+            self.package, self.version
+        )
+        if sansSnapshot:
+            # As in _reinstallIfVersionMismatch(), borrow the caller's TDNF;
+            # only the helper that creates an instance cleans it up.
+            ownTDNF = tdnf is None
+            if ownTDNF:
+                tdnf = TDNF(installRoot=self.sandbox.getRootPath(), logger=self.logger)
+            try:
+                tUtils = ToolChainUtils(
+                    self.buildStage, self.buildMode, self.logName, self.logPath,
+                )
+                tUtils._installExtraToolchainRPMS(
+                    tdnf, self.package, self.version, sansSnapshot=True,
+                )
+            finally:
+                if ownTDNF:
+                    tdnf.clean()
 
     def getStrictBRs(self):
         arch = constants.buildArch
@@ -207,42 +257,26 @@ class PackageBuilder(object):
         arch = constants.buildArch
         listOfExtraBRPkgs = SPECS.getData(
             arch
-        ).getExtraBuildRequiresForPackage(self.package, self.version)
+        ).getStrictExtraBRsForPackage(self.package, self.version)
         if not listOfExtraBRPkgs:
             return []
 
         self.logger.debug(f"Package {self.package} has ExtraBuildRequires, checking further ...")
         return listOfExtraBRPkgs
 
-    def _reinstallIfVersionMismatch(self, packages):
+    def _reinstallIfVersionMismatch(self, packages, tdnf=None):
         tUtils = ToolChainUtils(self.buildStage, self.buildMode, self.logName, self.logPath)
-        tdnf = TDNF(installRoot=self.sandbox.getRootPath(), logger=self.logger)
+        ownTDNF = tdnf is None
+        if ownTDNF:
+            tdnf = TDNF(installRoot=self.sandbox.getRootPath(), logger=self.logger)
         try:
             tUtils._reinstallIfVersionMismatch(tdnf, packages)
         finally:
-            tdnf.clean()
+            if ownTDNF:
+                tdnf.clean()
 
     def srpLogCommand(self, cmd, env={}):
         self.srp.addCommand(cmd, env)
-
-    def _findPackageNameAndVersionFromRPMFile(self, rpmfile):
-        rpmfile = os.path.basename(rpmfile)
-        releaseindex = rpmfile.rfind("-")
-        if releaseindex == -1:
-            self.logger.error(f"Invalid rpm file: {rpmfile}")
-            return None
-        pkg = rpmfile[0:releaseindex]
-        return pkg
-
-    def _findInstalledPackages(self, sandbox, arch):
-        pkgUtils = PackageUtils(self.buildStage, self.buildMode)
-        listInstalledRPMs = pkgUtils.findInstalledRPMPackages(sandbox, arch)
-        listInstalledPackages = []
-        for installedRPM in listInstalledRPMs:
-            pkg = self._findPackageNameAndVersionFromRPMFile(installedRPM)
-            if pkg is not None:
-                listInstalledPackages.append(pkg)
-        return listInstalledPackages, listInstalledRPMs
 
     def _checkIfPackageIsAlreadyBuilt(self, package, version, doneList):
         basePkg = SPECS.getData().getSpecNameForVersion(package, version) + f"-{version}"
@@ -258,19 +292,4 @@ class PackageBuilder(object):
     def _findBuildTimeCheckRequiredPackages(self):
         return SPECS.getData().getCheckBuildRequiresForPackage(
             self.package, self.version
-        )
-
-    def _findDependentPackagesAndInstalledRPM(self, sandbox, arch):
-        listInstalledPackages, listInstalledRPMs = self._findInstalledPackages(
-            sandbox, arch
-        )
-        self.logger.debug(listInstalledPackages)
-        listDependentPackages = self._findBuildTimeRequiredPackages(arch)
-        if constants.rpmCheck:
-            listDependentPackages.extend(self._findBuildTimeCheckRequiredPackages())
-            listDependentPackages = list(set(listDependentPackages))
-        return (
-            listDependentPackages,
-            listInstalledPackages,
-            listInstalledRPMs,
         )

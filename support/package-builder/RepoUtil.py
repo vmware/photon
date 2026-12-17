@@ -5,6 +5,7 @@
 # We can use nspawn -D <photon 5 base image extract> --bind <chroot-linux-x.y.z>:/mnt/baseroot tdnf install -y <packages> --installroot=/mnt/baseroot
 
 import os
+import time
 import shutil
 import tempfile
 import fcntl
@@ -23,17 +24,22 @@ ncpus = max(1, cpu_count // 2)
 
 
 class RepoLock:
-    def __init__(self, lockFileDir):
+    def __init__(self, lockFileDir, shared=False, logger=None):
         self.lockFileDir = lockFileDir
         self.lock_path = os.path.join(lockFileDir, ".createrepo.lock")
         self.lock_fd = None
+        self.shared = shared
+        self.logger = logger
 
     def acquire(self):
         fd = os.open(self.lock_path, os.O_RDWR | os.O_CREAT, 0o644)
         self.lock_fd = None
         try:
             self.lock_fd = os.fdopen(fd, "r+")
-            fcntl.flock(self.lock_fd, fcntl.LOCK_EX)
+            started = time.monotonic()
+            fcntl.flock(self.lock_fd, fcntl.LOCK_SH if self.shared else fcntl.LOCK_EX)
+            if self.logger:
+                self.logger.debug(f"Repository lock wait: {time.monotonic() - started:.3f}s")
         except Exception:
             if self.lock_fd is not None:
                 try:

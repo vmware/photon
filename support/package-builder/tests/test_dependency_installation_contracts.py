@@ -231,7 +231,7 @@ class DependencyInstallationContracts(unittest.TestCase):
                                 tdnf=None if owned else self.tdnf,
                             )
                     actions = [command[0] for command in self.commands()]
-                    self.assertEqual(actions, ["upgrade", "install"] if owned else ["install"])
+                    self.assertEqual(actions, ["install"])
                     self.assertIn("gcc-12", self.commands()[-1])
                     self.assertEqual(factory.call_count, int(owned))
                     self.assertEqual(self.tdnf.clean.call_count, int(owned))
@@ -240,10 +240,10 @@ class DependencyInstallationContracts(unittest.TestCase):
         for owned in (False, True):
             with self.subTest(owned=owned):
                 self.tdnf.reset_mock()
-                self.tdnf.run.side_effect = RuntimeError("upgrade failed")
+                self.tdnf.run.side_effect = RuntimeError("install failed")
                 utility = ToolChainUtils(BuildStage.PACKAGES, BuildMode.STANDARD)
                 with patch("ToolChainUtils.TDNF", return_value=self.tdnf) as factory:
-                    with self.assertRaisesRegex(Exception, "upgrade failed"):
+                    with self.assertRaisesRegex(Exception, "install failed"):
                         utility.installToolchainRPMS(
                             self.sandbox, tdnf=None if owned else self.tdnf,
                         )
@@ -293,7 +293,8 @@ class DependencyInstallationContracts(unittest.TestCase):
         self.tdnf.createPackagesRepoFile.assert_not_called()
 
     def test_cleanup_failure_does_not_mask_original_installation_error(self):
-        for action, error_type in product(("upgrade", "install"), (RuntimeError, KeyboardInterrupt)):
+        for error_type in (RuntimeError, KeyboardInterrupt):
+            action = "install"
             with self.subTest(action=action, error_type=error_type.__name__):
                 self.tdnf.reset_mock()
                 utility = PackageUtils(BuildStage.PACKAGES, BuildMode.STANDARD)
@@ -314,7 +315,7 @@ class DependencyInstallationContracts(unittest.TestCase):
                 self.tdnf.clean.assert_called_once_with()
                 utility.logger.exception.assert_called()
                 self.assertEqual([command[0] for command in self.commands()],
-                                 ["upgrade"] if action == "upgrade" else ["upgrade", "install"])
+                                 ["install"])
 
     def test_cleanup_failure_after_successful_installation_is_reported(self):
         utility = PackageUtils(BuildStage.PACKAGES, BuildMode.STANDARD)
@@ -325,7 +326,7 @@ class DependencyInstallationContracts(unittest.TestCase):
             with self.assertRaises(RuntimeError) as raised:
                 utility.installRPMSInOneShot(self.sandbox, constants.buildArch)
         self.assertIs(raised.exception, cleanup_error)
-        self.assertEqual([command[0] for command in self.commands()], ["upgrade", "install"])
+        self.assertEqual([command[0] for command in self.commands()], ["install"])
         self.tdnf.clean.assert_called_once_with()
 
     def test_borrowed_helper_is_never_cleaned_even_when_cleanup_would_fail(self):
