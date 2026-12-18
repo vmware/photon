@@ -6,7 +6,7 @@
 Summary:        Userland logical volume management tools
 Name:           lvm2
 Version:        2.03.39
-Release:        3%{?dist}
+Release:        4%{?dist}
 Group:          System Environment/Base
 URL:            http://sources.redhat.com/dm
 Vendor:         VMware, Inc.
@@ -38,6 +38,9 @@ Requires: device-mapper-event-libs = %{version}-%{release}
 Requires: device-mapper-event = %{version}-%{release}
 Requires: device-mapper = %{version}-%{release}
 
+Requires(pre):       systemd
+Requires(posttrans): systemd
+
 %description
 LVM2 includes all of the support for handling read/write operations on
 physical volumes (hard disks, RAID-Systems, magneto optical, etc.,
@@ -48,7 +51,6 @@ or more physical volumes and creating one or more logical volumes
 
 %package        devel
 Summary:        Development libraries and headers
-Group:          Development/Libraries
 Requires:       %{name} = %{version}-%{release}
 Requires:       device-mapper-devel = %{version}-%{release}
 Requires:       util-linux-devel
@@ -59,7 +61,6 @@ the lvm2 libraries.
 
 %package        libs
 Summary:        Shared libraries for lvm2
-Group:          System Environment/Libraries
 Requires:       device-mapper-libs = %{version}-%{release}
 Requires:       device-mapper-event-libs = %{version}-%{release}
 
@@ -68,8 +69,6 @@ This package contains shared lvm2 libraries for applications.
 
 %package -n     device-mapper
 Summary:        Device mapper utility
-Group:          System Environment/Base
-URL:            http://sources.redhat.com/dm
 Requires:       device-mapper-libs
 Requires:       systemd
 
@@ -79,7 +78,6 @@ for the kernel device-mapper.
 
 %package -n     device-mapper-devel
 Summary:        Development libraries and headers for device-mapper
-Group:          Development/Libraries
 Requires:       device-mapper = %{version}-%{release}
 Requires:       libselinux-devel
 Provides:       pkgconfig(devmapper)
@@ -90,7 +88,6 @@ the device-mapper libraries.
 
 %package -n     device-mapper-libs
 Summary:        Device-mapper shared library
-Group:          System Environment/Libraries
 Requires:       libselinux
 Requires:       libsepol
 Requires:       systemd
@@ -100,7 +97,6 @@ This package contains the device-mapper shared library, libdevmapper.
 
 %package -n     device-mapper-event
 Summary:        Device-mapper event daemon
-Group:          System Environment/Base
 Requires:       device-mapper = %{version}-%{release}
 Requires:       device-mapper-event-libs = %{version}-%{release}
 Requires:       systemd
@@ -111,7 +107,6 @@ of device-mapper devices.
 
 %package -n     device-mapper-event-libs
 Summary:        Device-mapper event daemon shared library
-Group:          System Environment/Libraries
 Requires:       device-mapper-libs = %{version}-%{release}
 
 %description -n device-mapper-event-libs
@@ -120,7 +115,6 @@ libdevmapper-event.
 
 %package -n     device-mapper-event-devel
 Summary:        Development libraries and headers for the device-mapper event daemon
-Group:          Development/Libraries
 Requires:       device-mapper-event = %{version}-%{release}
 Requires:       device-mapper-devel = %{version}-%{release}
 
@@ -169,6 +163,26 @@ install -vdm755 %{buildroot}%{_presetdir}
 cat <<EOF > %{buildroot}%{_presetdir}/50-lvm2.preset
 disable lvm2-monitor.service
 EOF
+
+# Once appliances move to newer version of lvm2, this pre, posttrans
+# instructions can be removed.
+%pre
+if [ "$1" -gt 1 ] &&
+   [ -d /run/systemd/system ] &&
+   [ "$(systemctl show -p LoadState --value blk-availability.service 2>/dev/null)" != "masked" ]; then
+  systemctl mask --runtime blk-availability.service
+  touch /run/lvm2-upgrade-mask-blk-availability
+fi
+exit 0
+
+%posttrans
+if [ "$1" -gt 1 ] &&
+   [ -f /run/lvm2-upgrade-mask-blk-availability ]; then
+  systemctl unmask --runtime blk-availability.service
+  systemctl daemon-reload
+  rm -f /run/lvm2-upgrade-mask-blk-availability
+fi
+exit 0
 
 %preun
 %systemd_preun %lvm2_services
@@ -304,6 +318,8 @@ fi
 %{_libdir}/pkgconfig/devmapper-event.pc
 
 %changelog
+* Wed Dec 16 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.03.39-4
+- Prevent unexpected LVM volume deactivation during package upgrades
 * Fri Nov 27 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.03.39-3
 - Do not restart blk-availability.service on package upgrade
 - Use %%systemd_postun for lvm2-monitor.service only
