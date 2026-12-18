@@ -1,0 +1,77 @@
+From db6e820eed19f673add62fbf39c15c3cb1b7b68f Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Fri, 18 Dec 2026 08:51:19 +0000
+Subject: [PATCH] contrib: build vmtools, chronyd and logrotate without the mta
+ and xserver modules
+
+Photon does not build the mta and xserver modules. vmtools calls
+xserver_stream_connect*(), chronyd calls mta_send_mail() and logrotate uses
+the mta mail template to create logrotate_mail_t, all unconditionally, so
+enabling these modules fails to compile. Wrap those calls in
+optional_policy() so the modules build without them.
+
+Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
+---
+ policy/modules/contrib/chronyd.te   |  5 ++++-
+ policy/modules/contrib/logrotate.te | 13 ++++++++-----
+ policy/modules/contrib/vmtools.te   |  7 +++++--
+ 3 files changed, 17 insertions(+), 8 deletions(-)
+
+diff --git a/policy/modules/contrib/chronyd.te b/policy/modules/contrib/chronyd.te
+index ef8cd21..19faa27 100644
+--- a/policy/modules/contrib/chronyd.te
++++ b/policy/modules/contrib/chronyd.te
+@@ -139,7 +139,10 @@ corecmd_exec_shell(chronyd_t)
+ 
+ logging_send_syslog_msg(chronyd_t)
+ 
+-mta_send_mail(chronyd_t)
++# mta module is not built on Photon
++optional_policy(`
++	mta_send_mail(chronyd_t)
++')
+ 
+ sysnet_read_dhcpc_state(chronyd_t)
+ 
+diff --git a/policy/modules/contrib/logrotate.te b/policy/modules/contrib/logrotate.te
+index d73545b..5a88ebe 100644
+--- a/policy/modules/contrib/logrotate.te
++++ b/policy/modules/contrib/logrotate.te
+@@ -405,8 +405,11 @@ optional_policy(`
+ # logrotate_mail local policy
+ #
+ 
+-mta_base_mail_template(logrotate)
+-mta_sendmail_domtrans(logrotate_t, logrotate_mail_t)
+-role system_r types logrotate_mail_t;
+-logging_read_all_logs(logrotate_mail_t)
+-manage_files_pattern(logrotate_mail_t, logrotate_tmp_t, logrotate_tmp_t)
++# mta module is not built on Photon: logrotate_mail_t exists only with it
++optional_policy(`
++	mta_base_mail_template(logrotate)
++	mta_sendmail_domtrans(logrotate_t, logrotate_mail_t)
++	role system_r types logrotate_mail_t;
++	logging_read_all_logs(logrotate_mail_t)
++	manage_files_pattern(logrotate_mail_t, logrotate_tmp_t, logrotate_tmp_t)
++')
+diff --git a/policy/modules/contrib/vmtools.te b/policy/modules/contrib/vmtools.te
+index 4547997..39a96f2 100644
+--- a/policy/modules/contrib/vmtools.te
++++ b/policy/modules/contrib/vmtools.te
+@@ -68,8 +68,11 @@ systemd_exec_systemctl(vmtools_t)
+ 
+ sysnet_domtrans_ifconfig(vmtools_t)
+ 
+-xserver_stream_connect_xdm(vmtools_t)
+-xserver_stream_connect(vmtools_t)
++# xserver module is not built on Photon
++optional_policy(`
++	xserver_stream_connect_xdm(vmtools_t)
++	xserver_stream_connect(vmtools_t)
++')
+ 
+ optional_policy(`
+     networkmanager_dbus_chat(vmtools_t)
+-- 
+2.43.7
+

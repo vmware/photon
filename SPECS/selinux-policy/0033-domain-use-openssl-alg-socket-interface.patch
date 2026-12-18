@@ -12,7 +12,7 @@ Use it for syslogd_t (rsyslog TLS), sshd_t, ssh_keygen_t, rabbitmq_t
 (Erlang VM OpenSSL), chkpwd_t, ipsec_t (charon-systemd), ipsec_mgmt_t
 (swanctl), ssh_t and all ssh client domains from ssh_basic_client_template
 (e.g. virsh_ssh_t), rpmdb_t, and the Kerberos daemons kadmind_t, kpropd_t and
-krb5kdc_t (libk5crypto uses OpenSSL). Replaces
+krb5kdc_t (libk5crypto uses OpenSSL), and ntpd_t (ntpsec). Replaces
 direct alg_socket allows from 0034-allow-alg_socket-for-sshd.patch for
 ssh; the redundant second sshd_t alg_socket allow at the end of ssh.te
 is removed (single domain_use_openssl_alg_socket(sshd_t) earlier).
@@ -32,7 +32,8 @@ Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
  policy/modules/system/init.te       |  2 ++
  policy/modules/system/logging.te    |  2 ++
  policy/modules/contrib/kerberos.te  |  3 +++
- 11 files changed, 58 insertions(+), 0 deletions(-)
+ policy/modules/contrib/ntp.te       |  1 +
+ 12 files changed, 59 insertions(+), 0 deletions(-)
 
 diff --git a/policy/modules/kernel/domain.if b/policy/modules/kernel/domain.if
 --- a/policy/modules/kernel/domain.if
@@ -238,3 +239,14 @@ diff --git a/policy/modules/contrib/kerberos.te b/policy/modules/contrib/kerbero
  
  type krb5kdc_log_t;
  logging_log_file(krb5kdc_log_t)
+diff --git a/policy/modules/contrib/ntp.te b/policy/modules/contrib/ntp.te
+--- a/policy/modules/contrib/ntp.te
++++ b/policy/modules/contrib/ntp.te
+@@ -14,6 +14,7 @@
+ type ntpd_exec_t;
+ init_daemon_domain(ntpd_t, ntpd_exec_t)
+ role ntpd_roles types ntpd_t;
++domain_use_openssl_alg_socket(ntpd_t)
+ 
+ type ntpd_initrc_exec_t;
+ init_script_file(ntpd_initrc_exec_t)

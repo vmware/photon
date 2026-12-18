@@ -5,7 +5,7 @@
 Summary:        SELinux policy
 Name:           selinux-policy
 Version:        43.6
-Release:        7%{?dist}
+Release:        8%{?dist}
 Group:          System Environment/Libraries
 Url:            https://github.com/SELinuxProject/selinux/wiki
 Vendor:         VMware, Inc.
@@ -74,7 +74,8 @@ Patch43: 0044-modutils-label-run-tmpfiles.d-created-by-kmod_t-as-var_run_t.patch
 Patch44: 0045-kernel-devices-genfscon-labels-for-sysfs-uevent_helper-and-cpu-online.patch
 Patch45: 0046-systemd-allow-systemd_networkd_t-getattr-on-fixed-disk-devices.patch
 Patch46: 0047-rabbitmq-dontaudit-execmem-probe-by-the-Erlang-JIT.patch
-Patch47: 0048-systemd-allow-timedated-to-query-generic-service-status.patch
+Patch47: 0048-systemd-allow-timedated-to-query-service-status-and-reload-the-manager.patch
+Patch48: 0049-contrib-build-vmtools-chronyd-and-logrotate-without-the-mta-and-xserver-modules.patch
 
 BuildRequires: checkpolicy
 BuildRequires: python3-devel
@@ -165,6 +166,9 @@ exit 0
 %{_datadir}/selinux
 
 %changelog
+* Fri Dec 18 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 43.6-8
+- systemd: allow timedated to reload the service manager (patch 0048 extended)
+- Add sssd, vmtools, chronyd, logrotate and ntp modules to modules.conf
 * Wed Dec 16 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 43.6-7
 - rabbitmq: dontaudit execmem probe by the Erlang JIT
 - systemd: allow timedated to query generic service status

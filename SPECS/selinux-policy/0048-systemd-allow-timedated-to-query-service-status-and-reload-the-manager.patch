@@ -1,0 +1,54 @@
+From b72a6f33af7373ce6e7cb14bf5eee8edd3d3a728 Mon Sep 17 00:00:00 2001
+From: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
+Date: Wed, 16 Dec 2026 06:41:23 +0000
+Subject: [PATCH] systemd: allow timedated to query service status and reload
+ the manager
+
+Photon omits the chronyd policy module, so chronyd.service uses the
+systemd_unit_file_t label. Allow systemd-timedated to query its status
+without logging a USER_AVC denial when timedatectl reports NTP state.
+
+Grant status access to generic service objects.
+
+Also allow systemd-timedated to reload the service manager. When
+timedatectl set-ntp changes the enabled state of the NTP unit, timedated
+calls EnableUnitFiles/DisableUnitFiles and then asks PID 1 to Reload. PID 1
+checks system:reload against init_t, which systemd_timedated_t lacked:
+
+  systemd[1]: selinux: avc: denied { reload } ... function="method_reload"
+  scontext=system_u:system_r:systemd_timedated_t:s0
+  tcontext=system_u:system_r:init_t:s0 tclass=system
+
+In enforcing mode this makes set-ntp fail. Use init_reload_services(),
+which grants system:reload.
+
+Co-authored-by: Codex <codex@openai.com>
+Signed-off-by: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
+Signed-off-by: Alexey Makhalov <alexey.makhalov@broadcom.com>
+---
+ policy/modules/system/systemd.te | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/policy/modules/system/systemd.te b/policy/modules/system/systemd.te
+index 86976ae..8f932b6 100644
+--- a/policy/modules/system/systemd.te
++++ b/policy/modules/system/systemd.te
+@@ -1208,6 +1208,7 @@ allow systemd_timedated_t self:unix_stream_socket create_stream_socket_perms;
+ allow systemd_timedated_t self:unix_dgram_socket create_socket_perms;
+ 
+ allow systemd_timedated_t systemd_timedated_unit_file_t:service manage_service_perms;
++allow systemd_timedated_t systemd_unit_file_t:service status;
+ 
+ manage_dirs_pattern(systemd_timedated_t, systemd_timedated_var_run_t, systemd_timedated_var_run_t)
+ manage_files_pattern(systemd_timedated_t, systemd_timedated_var_run_t, systemd_timedated_var_run_t)
+@@ -1243,6 +1244,7 @@ fs_cgroup_write_memory_pressure(systemd_timedated_t)
+ fs_getattr_xattr_fs(systemd_timedated_t)
+ 
+ init_dbus_chat(systemd_timedated_t)
++init_reload_services(systemd_timedated_t)
+ init_status(systemd_timedated_t)
+ init_watch_pid_dir(systemd_timedated_t)
+ 
+-- 
+2.43.7
+
