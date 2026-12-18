@@ -29,7 +29,7 @@
 Summary:        Kernel
 Name:           linux-esx
 Version:        6.12.123
-Release:        1%{?dist}
+Release:        2%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
 Vendor:         VMware, Inc.
@@ -201,11 +201,6 @@ Patch85: 0001-Adding-SBX-kernel-driver.patch
 %ifarch x86_64
 #SBX DTLS driver
 Patch86: 0001-linux-esx-Add-SBX-DTLS-kernel-module.patch
-%endif
-
-%ifarch x86_64
-# drm/amdgpu,i915: make HWMON and ACPI_VIDEO optional
-Patch89: 0001-drm-amdgpu-i915-make-hwmon-acpi_video-optional.patch
 %endif
 
 # Backward compatibility
@@ -611,6 +606,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Tue Dec 22 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.12.123-2
+- Revert "drm/amdgpu,i915: make HWMON and ACPI_VIDEO optional".
 * Sun Dec 20 2026 Gerrit Photon <svc.photon-ci@broadcom.com> 6.12.123-1
 - Update to version 6.12.123
 * Fri Dec 18 2026 Srinidhi Rao <srinidhi.rao@broadcom.com> 6.12.122-3
