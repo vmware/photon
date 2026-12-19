@@ -1,0 +1,42 @@
+From d7ed0cc10488dbc4440526bffd6b215d76a7d023 Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Sat, 19 Dec 2026 01:07:39 +0000
+Subject: [PATCH] init: label /run/openvswitch.useropts as initrc_var_run_t
+
+openvswitch's ovsdb-server.service writes /run/openvswitch.useropts from
+an ExecStartPre= shell command:
+
+  ExecStartPre=/bin/sh -c '/usr/bin/echo "OVS_USER_ID=..." > /run/openvswitch.useropts'
+
+On Photon /bin/sh is bin_t and a shell started from a unit runs as
+initrc_t, so the file gets initrc_var_run_t from
+files_pid_filetrans(initrc_t, initrc_var_run_t, file). There was no
+init.fc entry, so fixfiles verify reported:
+
+  Would relabel /run/openvswitch.useropts from initrc_var_run_t
+  to var_run_t
+
+Add the path as initrc_var_run_t so init.fc matches what is created. No
+runtime change. Reproduced on the test VM with a throwaway unit whose
+ExecStartPre= and ExecStart= shells both ran as initrc_t.
+---
+ policy/modules/system/init.fc | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/policy/modules/system/init.fc b/policy/modules/system/init.fc
+index f464ede..dc04ccc 100644
+--- a/policy/modules/system/init.fc
++++ b/policy/modules/system/init.fc
+@@ -70,6 +70,9 @@ ifdef(`distro_gentoo', `
+ /run/runlevel\.dir		gen_context(system_u:object_r:initrc_var_run_t,s0)
+ /run/random-seed	--	gen_context(system_u:object_r:initrc_var_run_t,s0)
+ /run/setmixer_flag	--	gen_context(system_u:object_r:initrc_var_run_t,s0)
++# Written by a shell in ExecStartPre= of ovsdb-server.service (units that run /bin/sh run as
++# initrc_t, which creates initrc_var_run_t files in /run)
++/run/openvswitch\.useropts	--	gen_context(system_u:object_r:initrc_var_run_t,s0)
+ /run/systemd/machine-id	--	gen_context(system_u:object_r:machineid_t,s0)
+ /run/systemd/journal/dev-log    -s  gen_context(system_u:object_r:devlog_t,s0)
+ 
+-- 
+2.43.7
+

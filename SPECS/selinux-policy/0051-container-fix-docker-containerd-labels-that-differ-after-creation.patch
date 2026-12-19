@@ -1,0 +1,89 @@
+From 7fda5c9a2b81f1a2f60b07049c437abf651e40bd Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Sat, 19 Dec 2026 00:47:19 +0000
+Subject: [PATCH] container: fix docker/containerd labels that differ after
+ creation
+
+fixfiles verify reports these after starting a docker container, because
+the label a file gets at creation differs from container.fc:
+
+- /run/nri and /run/nri/nri.sock: containerd (NRI) creates them as
+  container_var_run_t through the generic /run transition, but there was
+  no container.fc entry, so the path matched the /run default (var_run_t).
+  Add /run/nri(/.*)? as container_var_run_t.
+- /run/docker/plugins: container.fc expects container_plugin_var_run_t,
+  but the only transition into that type is for container_auth_t, while
+  dockerd creates the directory (container_var_run_t). Add a named
+  transition for "plugins" and the matching dir permissions.
+- /var/lib/docker/containers/<id>/resolv.conf: created as
+  container_ro_file_t like hostname and hosts, which have container.fc
+  entries, but resolv.conf had none (container_var_lib_t). Add it,
+  for docker and docker-latest.
+- /var/lib/docker/containers/<id>/<id>-json.log: container.fc expected
+  container_log_t, but it is created as container_var_lib_t, because the
+  only transition matches the exact name "container-json.log" and Docker
+  prefixes the container id. A filename transition cannot match a prefix
+  or suffix with policy version 33 (the kernel maximum). Drop the .log
+  entries so container.fc matches what Docker creates.
+
+None of these is fixed in upstream container-selinux (v2.251.0).
+---
+ policy/modules/contrib/container.fc | 8 ++++++--
+ policy/modules/contrib/container.te | 4 ++++
+ 2 files changed, 10 insertions(+), 2 deletions(-)
+
+diff --git a/policy/modules/contrib/container.fc b/policy/modules/contrib/container.fc
+index d5ea9b3..c34b734 100644
+--- a/policy/modules/contrib/container.fc
++++ b/policy/modules/contrib/container.fc
+@@ -73,9 +73,12 @@
+ /var/lib/lxd(/.*)?	gen_context(system_u:object_r:container_var_lib_t,s0)
+ /var/lib/docker(/.*)?	gen_context(system_u:object_r:container_var_lib_t,s0)
+ /var/lib/docker/.*/config\.env	gen_context(system_u:object_r:container_ro_file_t,s0)
+-/var/lib/docker/containers/.*/.*\.log		gen_context(system_u:object_r:container_log_t,s0)
++# Docker names the json-file log "<container id>-json.log". A filename transition cannot match that
++# (prefix/suffix matching needs policy version 34+), so it is created as container_var_lib_t.
++# Do not label it container_log_t here, otherwise every new container shows up in fixfiles verify.
+ /var/lib/docker/containers/.*/hostname		gen_context(system_u:object_r:container_ro_file_t,s0)
+ /var/lib/docker/containers/.*/hosts		gen_context(system_u:object_r:container_ro_file_t,s0)
++/var/lib/docker/containers/.*/resolv\.conf	gen_context(system_u:object_r:container_ro_file_t,s0)
+ /var/lib/docker/init(/.*)?		gen_context(system_u:object_r:container_ro_file_t,s0)
+ /var/lib/docker/overlay(/.*)?	gen_context(system_u:object_r:container_ro_file_t,s0)
+ /var/lib/docker/overlay2(/.*)?	gen_context(system_u:object_r:container_ro_file_t,s0)
+@@ -144,9 +147,9 @@ HOME_DIR/\.local/share/containers/storage/volumes/[^/]*/.*	gen_context(system_u:
+ /var/lib/kubelet/pod-resources(/.*)?	gen_context(system_u:object_r:kubelet_var_lib_t,s0)
+ /var/lib/docker-latest(/.*)?		gen_context(system_u:object_r:container_var_lib_t,s0)
+ /var/lib/docker-latest/.*/config\.env	gen_context(system_u:object_r:container_ro_file_t,s0)
+-/var/lib/docker-latest/containers/.*/.*\.log	gen_context(system_u:object_r:container_log_t,s0)
+ /var/lib/docker-latest/containers/.*/hostname		gen_context(system_u:object_r:container_ro_file_t,s0)
+ /var/lib/docker-latest/containers/.*/hosts		gen_context(system_u:object_r:container_ro_file_t,s0)
++/var/lib/docker-latest/containers/.*/resolv\.conf	gen_context(system_u:object_r:container_ro_file_t,s0)
+ /var/lib/docker-latest/init(/.*)?		gen_context(system_u:object_r:container_ro_file_t,s0)
+ /var/lib/docker-latest/overlay(/.*)?	gen_context(system_u:object_r:container_ro_file_t,s0)
+ /var/lib/docker-latest/overlay2(/.*)?	gen_context(system_u:object_r:container_ro_file_t,s0)
+@@ -161,6 +164,7 @@ HOME_DIR/\.local/share/containers/storage/volumes/[^/]*/.*	gen_context(system_u:
+ /run/crio(/.*)?		gen_context(system_u:object_r:container_var_run_t,s0)
+ /run/docker(/.*)?		gen_context(system_u:object_r:container_var_run_t,s0)
+ /run/containerd(/.*)?	gen_context(system_u:object_r:container_var_run_t,s0)
++/run/nri(/.*)?	gen_context(system_u:object_r:container_var_run_t,s0)
+ /run/containerd/[^/]*/sandboxes/[^/]*/shm(/.*)?		gen_context(system_u:object_r:container_runtime_tmpfs_t,s0)
+ /run/buildkit(/.*)?	gen_context(system_u:object_r:container_var_run_t,s0)
+ /run/docker\.pid		--	gen_context(system_u:object_r:container_var_run_t,s0)
+diff --git a/policy/modules/contrib/container.te b/policy/modules/contrib/container.te
+index 6d41bdf..4562d71 100644
+--- a/policy/modules/contrib/container.te
++++ b/policy/modules/contrib/container.te
+@@ -931,6 +931,10 @@ files_pid_filetrans(container_auth_t, container_plugin_var_run_t, { dir file lnk
+ stream_connect_pattern(container_runtime_domain, container_plugin_var_run_t, container_plugin_var_run_t, container_auth_t)
+ list_dirs_pattern(container_runtime_domain, container_plugin_var_run_t, container_plugin_var_run_t)
+ 
++# dockerd creates /run/docker/plugins itself (not container_auth_t), match container.fc
++manage_dirs_pattern(container_runtime_domain, container_plugin_var_run_t, container_plugin_var_run_t)
++filetrans_pattern(container_runtime_domain, container_var_run_t, container_plugin_var_run_t, dir, "plugins")
++
+ domain_use_interactive_fds(container_auth_t)
+ 
+ kernel_read_net_sysctls(container_auth_t)
+-- 
+2.43.7
+

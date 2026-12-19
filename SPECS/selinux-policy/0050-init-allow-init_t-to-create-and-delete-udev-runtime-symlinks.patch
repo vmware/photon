@@ -1,0 +1,73 @@
+From 6638d8d0ea8dcbad9fa9f6d14f73277d479b74c9 Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Sat, 19 Dec 2026 00:38:43 +0000
+Subject: [PATCH] init: allow init_t to create and delete udev runtime symlinks
+
+systemd-udevd-varlink.socket has
+
+  ListenStream=/run/udev/io.systemd.Udev
+  Symlinks=/run/varlink/registry/io.systemd.Udev /run/udev/control
+
+PID 1 creates the socket and its Symlinks= links, and removes them on
+stop (RemoveOnStop=yes). init_t may create sock_files in any pidfile
+type, but has only read on lnk_file, so creating /run/udev/control is
+denied:
+
+  avc: denied { create } for pid=1 comm="systemd" name="control"
+  scontext=init_t tcontext=udev_var_run_t tclass=lnk_file
+
+Add a udev_create_delete_pid_symlinks() interface that grants create and
+unlink on udev_var_run_t symlinks only, and use it for init_t.
+---
+ policy/modules/system/init.te |  4 ++++
+ policy/modules/system/udev.if | 19 +++++++++++++++++++
+ 2 files changed, 23 insertions(+)
+
+diff --git a/policy/modules/system/init.te b/policy/modules/system/init.te
+index 709541e..374c65c 100644
+--- a/policy/modules/system/init.te
++++ b/policy/modules/system/init.te
+@@ -975,6 +975,10 @@ optional_policy(`
+ 	udev_relabelto_db(init_t)
+ 	udev_create_kobject_uevent_socket(init_t)
+ 	udev_relabel_pid_sockfile(init_t)
++
++	# systemd-udevd-varlink.socket has Symlinks=/run/udev/control, created
++	# (and removed on stop, RemoveOnStop=yes) by PID 1 in the udev runtime dir
++	udev_create_delete_pid_symlinks(init_t)
+ ')
+ 
+ optional_policy(`
+diff --git a/policy/modules/system/udev.if b/policy/modules/system/udev.if
+index a4dc587..3335a68 100644
+--- a/policy/modules/system/udev.if
++++ b/policy/modules/system/udev.if
+@@ -265,6 +265,25 @@ interface(`udev_relabel_pid_sockfile',`
+ 	allow $1 udev_var_run_t:sock_file relabel_sock_file_perms;
+ ')
+ 
++########################################
++## <summary>
++##	Create and delete udev symbolic links
++##	in the runtime directory.
++## </summary>
++## <param name="domain">
++##	<summary>
++##	Domain allowed access.
++##	</summary>
++## </param>
++#
++interface(`udev_create_delete_pid_symlinks',`
++	gen_require(`
++		type udev_var_run_t;
++	')
++
++	allow $1 udev_var_run_t:lnk_file { create unlink };
++')
++
+ ########################################
+ ## <summary>
+ ##	Create, read, write, and delete
+-- 
+2.43.7
+

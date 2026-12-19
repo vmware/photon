@@ -1,0 +1,39 @@
+From 7ebbc12a52a082f8dadb310a8bde65d75f5e62b1 Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Sat, 19 Dec 2026 01:02:04 +0000
+Subject: [PATCH] systemd: allow systemd_ssh_issue_t to log to the journal
+
+systemd-ssh-issue writes to the journal through the unix datagram socket
+/run/systemd/journal/socket, which is owned by journald (syslogd_t). The
+domain had no syslog client access, so every boot logs:
+
+  avc: denied { sendto } for comm="systemd-ssh-iss"
+  path="/run/systemd/journal/socket" scontext=systemd_ssh_issue_t
+  tcontext=syslogd_t tclass=unix_dgram_socket permissive=1
+
+The domain is declared permissive, so nothing is blocked today, but the
+denial is noise and would break logging once it is made enforcing.
+
+Add logging_send_syslog_msg(systemd_ssh_issue_t), which makes it a
+syslog_client_type.
+---
+ policy/modules/system/systemd.te | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/policy/modules/system/systemd.te b/policy/modules/system/systemd.te
+index 8f932b6..1529970 100644
+--- a/policy/modules/system/systemd.te
++++ b/policy/modules/system/systemd.te
+@@ -1193,6 +1193,9 @@ files_pid_filetrans(systemd_ssh_issue_t, systemd_ssh_issue_var_run_t, dir)
+ kernel_dgram_send(systemd_ssh_issue_t)
+ kernel_read_sysctl(systemd_ssh_issue_t)
+ 
++# log to the journal (sendto on /run/systemd/journal/socket)
++logging_send_syslog_msg(systemd_ssh_issue_t)
++
+ dev_read_sysfs(systemd_ssh_issue_t)
+ dev_read_vsock(systemd_ssh_issue_t);
+ 
+-- 
+2.43.7
+

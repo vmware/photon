@@ -5,7 +5,7 @@
 Summary:        SELinux policy
 Name:           selinux-policy
 Version:        43.6
-Release:        8%{?dist}
+Release:        9%{?dist}
 Group:          System Environment/Libraries
 Url:            https://github.com/SELinuxProject/selinux/wiki
 Vendor:         VMware, Inc.
@@ -76,6 +76,11 @@ Patch45: 0046-systemd-allow-systemd_networkd_t-getattr-on-fixed-disk-devices.pat
 Patch46: 0047-rabbitmq-dontaudit-execmem-probe-by-the-Erlang-JIT.patch
 Patch47: 0048-systemd-allow-timedated-to-query-service-status-and-reload-the-manager.patch
 Patch48: 0049-contrib-build-vmtools-chronyd-and-logrotate-without-the-mta-and-xserver-modules.patch
+Patch49: 0050-init-allow-init_t-to-create-and-delete-udev-runtime-symlinks.patch
+Patch50: 0051-container-fix-docker-containerd-labels-that-differ-after-creation.patch
+Patch51: 0052-init-label-per-unit-credentials-as-init_var_run_t.patch
+Patch52: 0053-systemd-allow-systemd_ssh_issue_t-to-log-to-the-journal.patch
+Patch53: 0054-init-label-run-openvswitch.useropts-as-initrc_var_run_t.patch
 
 BuildRequires: checkpolicy
 BuildRequires: python3-devel
@@ -166,6 +171,12 @@ exit 0
 %{_datadir}/selinux
 
 %changelog
+* Mon Dec 21 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 43.6-9
+- init: allow init_t to create and delete udev runtime symlinks (/run/udev/control)
+- container: fix docker/containerd labels that differ after creation (/run/nri, /run/docker/plugins, resolv.conf, json.log)
+- init: label per-unit credentials (/run/credentials/<unit>/*) as init_var_run_t
+- systemd: allow systemd_ssh_issue_t to log to the journal
+- init: label /run/openvswitch.useropts as initrc_var_run_t
 * Fri Dec 18 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 43.6-8
 - systemd: allow timedated to reload the service manager (patch 0048 extended)
 - Add sssd, vmtools, chronyd, logrotate and ntp modules to modules.conf
