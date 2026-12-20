@@ -3,7 +3,7 @@
 Summary:        The Kerberos newtork authentication system
 Name:           krb5
 Version:        1.20.2
-Release:        18%{?dist}
+Release:        19%{?dist}
 URL:            http://web.mit.edu/kerberos
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -66,21 +66,16 @@ Additional files containing documentation for krb5.
 cd src
 export CPPFLAGS="-D_GNU_SOURCE"
 autoconf
-if [ %{_host} != %{_build} ]; then
-  export krb5_cv_attr_constructor_destructor=yes,yes
-  export ac_cv_func_regcomp=yes
-  export ac_cv_printf_positional=yes
-  export ac_cv_file__etc_environment=no
-  export ac_cv_file__etc_TIMEZONE=no
-fi
 
 %configure \
         --with-system-et \
         --with-system-ss \
         --with-system-verto=no \
+        --without-lmdb \
         --enable-dns-for-realm \
         --enable-pkinit \
         --enable-shared
+
 %make_build
 
 %install
@@ -130,6 +125,8 @@ rm -rf %{buildroot}/*
 %{_datadir}/man/man5/.k5login.5.gz
 
 %changelog
+* Sun Dec 20 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.20.2-19
+- Build without lmdb support
 * Tue Dec 15 2026 Keerthana K <keerthana.kalyanasundaram@broadcom.com> 1.20.2-18
 - Fix CVE-2026-144715, CVE-2026-144716
 * Thu Nov 26 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.20.2-17
