@@ -31,6 +31,9 @@ Signed-off-by: Srish Srinivasan <ssrish@vmware.com>
 [Guru: Ported to 6.12 kernel. renamed TUNNEL_NO_KEY to
  IP_TUNNEL_KEY_BIT in function ipip_tunnel_rcv]
 Signed-off-by: Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com>
+[Shivani: Rebased fou_core.c hunk for 6.12.123, which added
+ skb_unclone() in fou_recv_pull() upstream]
+Signed-off-by: Shivani Agarwal <shivani.agarwal@broadcom.com>
 ---
  include/linux/skbuff.h |  1 +
  net/ipv4/fou_core.c    |  5 +++++
@@ -63,9 +66,9 @@ index 3e30745e2c09..c9ef55eace26 100644
 +	/* Save udp ports for use as key later.
 +	 */
 +	skb->fou_key = (((udph->source) << 16) | udph->dest);
- 	/* Remove 'len' bytes from the packet (UDP header and
- 	 * FOU header if present).
- 	 */
+ 	if (skb_unclone(skb, GFP_ATOMIC))
+ 		return -ENOMEM;
+ 
 diff --git a/net/ipv4/ip_tunnel.c b/net/ipv4/ip_tunnel.c
 index 1d3e04eb82f6..a472d2c8da21 100644
 --- a/net/ipv4/ip_tunnel.c

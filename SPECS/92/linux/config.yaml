@@ -1,25 +1,25 @@
 sources:
-- archive: linux-6.12.122.tar.xz
+- archive: linux-6.12.123.tar.xz
   archive_type: upstream
-  version: 6.12.122
-  name: linux-6.12.122
-  url: https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.122.tar.xz
+  version: 6.12.123
+  name: linux-6.12.123
+  url: https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.123.tar.xz
   repo_url: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
-  commit_id: d55bde4653692400e0cbb40c5400b295da34bf82
+  commit_id: 013075f5de70b3c9e3d12bd3fd15e18faad91552
   skip_list: []
   missing: []
   archive_sha512sum: 
-    a9ea0bef1de80564f491695d913f8642914be614a7dd82326935e95b857efe665ac27f670da46856a27627d239afaa218c2704f0ec722462a97313d485accca5
+    11016f5194581ccec445633f4911e58db626170cc691bae992cb5e8a4b88b425c2627f289bd3ff9744870ba42270df7ed650d08a7cbb9afb4fc81445e7682762
   skip_validation: false
   license_manual_review:
   # sspl/SSPL used as part of a variable name, falsely detected by scanner as a license
   - file_paths:
-    - linux-6.12.122/drivers/pci/controller/pci-mvebu.c
+    - linux-6.12.123/drivers/pci/controller/pci-mvebu.c
     sha256sum: c214d76c403debdf0f6151206eef31dc8e26239ba99b89bed6c83770c7840645
     spdx_exp: GPL-2.0-only
   # CC-BY-SA-2.0 mentioned as license for external resource (Linux device drivers, 3rd edition)
   - file_paths:
-    - linux-6.12.122/Documentation/process/kernel-docs.rst
+    - linux-6.12.123/Documentation/process/kernel-docs.rst
     sha256sum: 1a01c62a4ef537eb61f0fc47d5e7852f067af86203d7eaaf719befb102bb64b8
     spdx_exp: ''
   spdx:
