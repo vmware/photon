@@ -2,7 +2,7 @@
 
 Summary:        A JavaScript runtime built on Chrome's V8 JavaScript engine.
 Name:           nodejs
-Version:        26.15.0
+Version:        26.15.1
 Release:        1%{?dist}
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -109,6 +109,8 @@ done
 %{_docdir}/node/gdbinit
 
 %changelog
+* Sun Dec 20 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 26.15.1-1
+- Upgrade to 26.15.1, fixes CVE-2026-143945
 * Wed Dec 09 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 26.15.0-1
 - Upgrade to 26.15.0 to fix CVE-2026-143941, CVE-2026-143942, CVE-2026-143943, CVE-2026-143948,
 - CVE-2026-143884, CVE-2026-144275, CVE-2026-143937, CVE-2026-143938, CVE-2026-143940,
