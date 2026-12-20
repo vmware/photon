@@ -24,7 +24,7 @@
 
 Summary:        Kernel
 Name:           linux-rt
-Version:        6.1.195
+Version:        6.1.196
 Release:        1%{?dist}
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
@@ -547,6 +547,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_libdir}/libstalld_bpf.so
 
 %changelog
+* Sun Dec 20 2026 Gerrit Photon <svc.photon-ci@broadcom.com> 6.1.196-1
+- Update to version 6.1.196
 * Tue Dec 15 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.195-1
 - Update to version 6.1.195, -rt74
 * Mon Dec 14 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.1.191-6

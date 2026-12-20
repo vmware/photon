@@ -1,24 +1,24 @@
 sources:
-- archive: linux-6.1.195.tar.xz
+- archive: linux-6.1.196.tar.xz
   archive_type: upstream
-  version: 6.1.195
-  name: linux-6.1.195
-  url: https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.1.195.tar.xz
+  version: 6.1.196
+  name: linux-6.1.196
+  url: https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.1.196.tar.xz
   repo_url: https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
-  commit_id: 69b5e7ce35d05db6f1ce2d86e6aa3251eef12e96
+  commit_id: bba45698ca6fbf59c8640ade52f99d6085ef2b71
   skip_list: []
   missing: []
-  archive_sha512sum: '34c88d90ab60b0e558dfd48d195ce9a97e80f6b1c470be25655445ec129b9e351b42b356d0105d27742bfbd0c99f1e9757fbe8f93c3fa05d277d98e8b9cd272b'
+  archive_sha512sum: '1bf424a0fb33508cb701df7b0dc37212cc77579dbccea3fa57c0c4010393aeb5942c50bf66fc51be878db69b216e52e8b2de6907dcf17bb0981ada9016171ef1'
   skip_validation: false
   license_manual_review:
   # sspl/SSPL used as part of a variable name, falsely detected by scanner as a license
   - file_paths:
-    - linux-6.1.195/drivers/pci/controller/pci-mvebu.c
+    - linux-6.1.196/drivers/pci/controller/pci-mvebu.c
     sha256sum: f2ed59ce938e92a0dff71c849860cafb5a5d2a78b34e5c0aa974288d98cccfcc
     spdx_exp: GPL-2.0-only
   # CC-BY-SA-2.0 mentioned as license for external resource (Linux device drivers, 3rd edition)
   - file_paths:
-    - linux-6.1.195/Documentation/process/kernel-docs.rst
+    - linux-6.1.196/Documentation/process/kernel-docs.rst
     sha256sum: 6e641499dcde7927e30dcdea64a6be9f53234d7036f4069ec47bdf5490005166
     spdx_exp: ''
   spdx:

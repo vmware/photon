@@ -49,7 +49,7 @@
 
 Summary:        Kernel
 Name:           linux
-Version:        6.1.195
+Version:        6.1.196
 Release:        1%{?acvp_build:.acvp}%{?kat_build:.kat}%{?dist}
 URL:            http://www.kernel.org/
 Group:          System Environment/Kernel
@@ -994,6 +994,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_datadir}/bash-completion/completions/bpftool
 
 %changelog
+* Sun Dec 20 2026 Gerrit Photon <svc.photon-ci@broadcom.com> 6.1.196-1
+- Update to version 6.1.196
 * Tue Dec 15 2026 Ajay Kaher <ajay.kaher@broadcom.com> 6.1.195-1
 - Update to version 6.1.195
 * Mon Dec 14 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 6.1.191-7

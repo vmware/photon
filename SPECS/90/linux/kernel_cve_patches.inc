@@ -54,9 +54,6 @@ Patch3052: 0001-RDMA-rxe-Fix-the-failure-of-ibv_query_device-and-ibv.patch
 
 # Fix CVE-2024-49988
 
-# Fix CVE-2025-38039
-Patch3058: 0001-net-mlx5e-Avoid-WARN_ON-when-configuring-MQPRIO-with.patch
-
 # Fix CVE-2025-39990
 Patch3061: 0001-bpf-Check-the-helper-function-is-valid-in-get_helper.patch
 
@@ -64,8 +61,6 @@ Patch3061: 0001-bpf-Check-the-helper-function-is-valid-in-get_helper.patch
 Patch3063: 0001-CIFS-New-mount-option-for-cifs.upcall-namespace-reso.patch
 
 Patch3065: 0002-rcu-Fix-racy-re-initialization-of-irq_work-causing-h.patch
-
-Patch3068: 0001-xfrm-xfrm_alloc_spi-shouldn-t-use-0-as-SPI.patch
 
 # Fix CVE-2025-39810
 Patch3070: 0001-bnxt_en-Fix-possible-crash-after-creating-sw-mqprio-.patch
@@ -111,9 +106,6 @@ Patch3133: 0001-igmp-convert-struct-ip_sf_list-to-RCU.patch
 Patch3134: 0001-net-do-not-use-skb_mac_header-in-qdisc_pkt_len_init.patch
 Patch3135: 0002-net-pull-headers-in-qdisc_pkt_len_segs_init.patch
 Patch3136: 0003-net-reject-a-negative-TCP-header-offset-in-qdisc_pkt.patch
-# Fix CVE-2026-74752
-Patch3142: 0001-sctp-validate-cookie-AUTH-state-before-use.patch
-
 %ifarch aarch64
 # Fix CVE-2026-99676
 Patch3145: 0001-refcount-provide-ops-for-cases-when-object-s-memory-.patch

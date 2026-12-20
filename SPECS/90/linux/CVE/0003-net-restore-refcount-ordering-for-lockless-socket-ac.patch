@@ -44,6 +44,11 @@ Signed-off-by: Sasha Levin <sashal@kernel.org>
   place in inet_twsk_hashdance() (which has no smp_wmb() to keep) and
   next to the tsoffset init in tcp_get_cookie_sock() ]
 Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
+[Shivani: Rebased the inet_twsk_purge() hunk for 6.1.196, where stable
+ commit b2ad6f8e9823b changed the netns check from refcount_read() to
+ check_net(). The refcount_inc_not_zero_acquire() change now goes on
+ the line after the check_net() test.]
+Signed-off-by: Shivani Agarwal <shivani.agarwal@broadcom.com>
 ---
  net/core/filter.c               | 2 +-
  net/ipv4/inet_connection_sock.c | 6 +++---
@@ -113,10 +118,10 @@ index d4fc6ad1e2d5..b13f989537a4 100644
  			if (unlikely(hlist_nulls_unhashed_lockless(&sk->sk_nulls_node) ||
  				     !inet_match(net, sk, acookie, ports, dif,
 diff --git a/net/ipv4/inet_timewait_sock.c b/net/ipv4/inet_timewait_sock.c
-index 6356a8a47b34..40c2cf253263 100644
+index aaf4c012d4e3..8c8a9fac948a 100644
 --- a/net/ipv4/inet_timewait_sock.c
 +++ b/net/ipv4/inet_timewait_sock.c
-@@ -164,7 +164,7 @@ void inet_twsk_hashdance(struct inet_timewait_sock *tw, struct sock *sk,
+@@ -166,7 +166,7 @@ void inet_twsk_hashdance(struct inet_timewait_sock *tw, struct sock *sk,
  	 * Also note that after this point, we lost our implicit reference
  	 * so we are not allowed to use tw anymore.
  	 */
@@ -125,15 +130,15 @@ index 6356a8a47b34..40c2cf253263 100644
  }
  EXPORT_SYMBOL_GPL(inet_twsk_hashdance);
  
-@@ -308,7 +308,7 @@ void inet_twsk_purge(struct inet_hashinfo *hashinfo)
- 			if (refcount_read(&sock_net(sk)->ns.count))
+@@ -310,7 +310,7 @@ void inet_twsk_purge(struct inet_hashinfo *hashinfo)
+ 			if (check_net(sock_net(sk)))
  				continue;
  
 -			if (unlikely(!refcount_inc_not_zero(&sk->sk_refcnt)))
 +			if (unlikely(!refcount_inc_not_zero_acquire(&sk->sk_refcnt)))
  				continue;
  
- 			if (refcount_read(&sock_net(sk)->ns.count)) {
+ 			if (unlikely(hlist_nulls_unhashed_lockless(&sk->sk_nulls_node) ||
 diff --git a/net/ipv4/syncookies.c b/net/ipv4/syncookies.c
 index 0b6e0a9569cb..ac5e9c87e08a 100644
 --- a/net/ipv4/syncookies.c

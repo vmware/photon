@@ -28,6 +28,10 @@ use.
 
 Signed-off-by: Keerthana K <keerthanak@vmware.com>
 Signed-off-by: Srish Srinivasan <ssrish@vmware.com>
+[Shivani: Rebased fou_core.c hunk for 6.1.196, which added
+ skb_unclone() at the start of fou_recv_pull() upstream. The fou_key
+ assignment is now placed before the existing skb_unclone() check.]
+Signed-off-by: Shivani Agarwal <shivani.agarwal@broadcom.com>
 ---
  include/linux/skbuff.h |  1 +
  net/ipv4/fou_core.c    |  5 +++++
@@ -60,9 +64,9 @@ index 4ee6c424d..3109102b4 100644
 +	/* Save udp ports for use as key later.
 +	 */
 +	skb->fou_key = (((udph->source) << 16) | udph->dest);
- 	/* Remove 'len' bytes from the packet (UDP header and
- 	 * FOU header if present).
- 	 */
+ 	if (skb_unclone(skb, GFP_ATOMIC))
+ 		return -ENOMEM;
+ 
 diff --git a/net/ipv4/ip_tunnel.c b/net/ipv4/ip_tunnel.c
 index 77b02b3f1..b45819b41 100644
 --- a/net/ipv4/ip_tunnel.c
