@@ -1,19 +1,18 @@
 %global build_if %{photon_subrelease} >= 91
-%define _confdir %{_sysconfdir}
-%define _squiddatadir %{_datadir}/%{name}
-%define upstream_name SQUID
-%define upstream_version 7_4
+
+%define _confdir        %{_sysconfdir}
+%define _squiddatadir   %{_datadir}/%{name}
 
 Summary:        Caching and forwarding HTTP web proxy
 Name:           squid
-Version:        7.4
-Release:        5%{?dist}
+Version:        7.8
+Release:        1%{?dist}
 URL:            http://www.squid-cache.org
 Group:          Networking/Web/Proxy
 Vendor:         VMware, Inc.
 Distribution:   Photon
 
-Source0: https://github.com/squid-cache/squid/archive/refs/tags/%{upstream_name}_%{upstream_version}.tar.gz
+Source0: https://github.com/squid-cache/squid/archive/refs/tags/%{name}-%{version}.tar.xz
 Source1: %{name}.sysconfig
 Source2: %{name}.pam
 Source3: %{name}.service
@@ -74,14 +73,11 @@ lookup program (dnsserver), a program for retrieving FTP data
 (ftpget), and some management and client tools.
 
 %prep
-%autosetup -p1 -n squid-%{upstream_name}_%{upstream_version}
+%autosetup -p1
 cp %{SOURCE7} errors/errorpage.css
 
 %build
 %define _lto_cflags %{nil}
-
-# Generate the configure script
-./bootstrap.sh
 
 sh ./configure --host=%{_host} --build=%{_build} \
       --program-prefix= \
@@ -90,7 +86,7 @@ sh ./configure --host=%{_host} --build=%{_build} \
       --sbindir=%{_sbindir} \
       --includedir=%{_includedir} \
       --libdir=%{_libdir} \
-      --localstatedir=%{_localstatedir} \
+      --localstatedir=%{_var} \
       --sharedstatedir=%{_sharedstatedir} \
       --mandir=%{_mandir} \
       --infodir=%{_infodir} \
@@ -99,8 +95,8 @@ sh ./configure --host=%{_host} --build=%{_build} \
       --libexecdir=%{_libdir}/%{name} \
       --datadir=%{_squiddatadir} \
       --exec-prefix=%{_prefix} \
-      --with-logdir='%{_localstatedir}/log/%{name}' \
-      --with-pidfile='/run/%{name}.pid' \
+      --with-logdir='%{_var}/log/%{name}' \
+      --with-pidfile='%{_rundir}/%{name}.pid' \
       --disable-dependency-tracking \
       --enable-eui \
       --enable-follow-x-forwarded-for \
@@ -133,13 +129,13 @@ sh ./configure --host=%{_host} --build=%{_build} \
       --disable-arch-native \
       --disable-security-cert-validators \
       --disable-strict-error-checking \
-      --with-swapdir=%{_localstatedir}/spool/%{name}
+      --with-swapdir=%{_var}/spool/%{name}
 
 mkdir -p src/icmp/tests \
          tools/squidclient/tests \
          tools/tests
 
-%make_build DEFAULT_SWAP_DIR=%{_localstatedir}/spool/%{name}
+%make_build DEFAULT_SWAP_DIR=%{_var}/spool/%{name}
 
 %install
 %make_install %{?_smp_mflags}
@@ -151,9 +147,9 @@ mkdir -p %{buildroot}%{_sysconfdir}/%{name} \
          %{buildroot}%{_libexecdir}/%{name} \
          %{buildroot}%{_unitdir} \
          %{buildroot}%{_datadir}/%{name} \
-         %{buildroot}/run/%{name}
+         %{buildroot}%{_rundir}/%{name}
 
-rm -rf %{buildroot}%{_datadir}/man/
+rm -r %{buildroot}%{_datadir}/man/
 
 install -m 644 %{SOURCE1} %{buildroot}%{_sysconfdir}/sysconfig/%{name}
 install -m 644 %{SOURCE2} %{buildroot}%{_sysconfdir}/pam.d/
@@ -162,9 +158,9 @@ install -m 755 %{SOURCE4} %{buildroot}%{_libexecdir}/%{name}
 install -m 644 %{SOURCE5} %{buildroot}%{_sysconfdir}/logrotate.d/
 install -p -D -m 0644 %{SOURCE6} %{buildroot}%{_sysusersdir}/%{name}.conf
 
-mkdir -p %{buildroot}%{_localstatedir}/log/%{name} \
-         %{buildroot}%{_localstatedir}/spool/%{name} \
-         %{buildroot}/run/%{name}
+mkdir -p %{buildroot}%{_var}/log/%{name} \
+         %{buildroot}%{_var}/spool/%{name} \
+         %{buildroot}%{_rundir}/%{name}
 
 chmod 644 contrib/url-normalizer.pl contrib/user-agents.pl
 
@@ -172,7 +168,7 @@ chmod 644 contrib/url-normalizer.pl contrib/user-agents.pl
 mkdir -p %{buildroot}%{_tmpfilesdir}
 cat > %{buildroot}%{_tmpfilesdir}/%{name}.conf <<EOF
 # See tmpfiles.d(5) for details
-d /run/%{name} 0755 %{name} %{name} - -
+d %{_rundir}/%{name} 0755 %{name} %{name} - -
 EOF
 
 %pretrans -p <lua>
@@ -217,9 +213,9 @@ rm -rf %{buildroot}
 %attr(755,root,root) %{_libexecdir}/%{name}/cache_swap.sh
 %attr(755,root,root) %dir %{_sysconfdir}/%{name}
 %attr(755,root,root) %dir %{_libdir}/%{name}
-%attr(770,%{name},root) %dir %{_localstatedir}/log/%{name}
-%attr(750,%{name},%{name}) %dir %{_localstatedir}/spool/%{name}
-%attr(755,%{name},%{name}) %dir /run/%{name}
+%attr(770,%{name},root) %dir %{_var}/log/%{name}
+%attr(750,%{name},%{name}) %dir %{_var}/spool/%{name}
+%attr(755,%{name},%{name}) %dir %{_rundir}/%{name}
 %{_tmpfilesdir}/squid.conf
 
 %config(noreplace) %{_sysconfdir}/pam.d/%{name}.pam
@@ -243,6 +239,8 @@ rm -rf %{buildroot}
 %{_libdir}/%{name}/*
 
 %changelog
+* Mon Dec 21 2026 Harinadh Dommaraju <harinadh.dommaraju@broadcom.com> 7.8-1
+- Upgrade to version 7.8, fixes CVE-2026-32748, CVE-2026-33526
 * Wed Jun 03 2026 Harinadh Dommaraju <Harinadh.Dommaraju@broadcom.com> 7.4-5
 - Release version bump as part of libxml2/libxslt
 * Mon May 18 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 7.4-4

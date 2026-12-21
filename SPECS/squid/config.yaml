@@ -1,11 +1,18 @@
 sources:
-- archive: SQUID_7_4.tar.gz
-  archive_sha512sum: ff2388d1f2437e85cebe8d80e6a9b3f914314cf7256de0353ae5029546aa8d2052c41b6a100f691c77b6717dcf1754199052c3d241f7cd61ba57cc09151a4261
-  skip_validation: true
+- archive: squid-7.8.tar.xz
+  archive_sha512sum: 3840b12450f2c90363a7709c2137c112028d47a94ee5ff84dbd496d302d92d054b4310d78f88bb5eff00bd76de96f615a6c9770043859bf9ad68e548ac2d888d
+  archive_type: upstream
+  name: squid-7.8
+  version: 7.8
+  url: https://github.com/squid-cache/squid/releases/download/SQUID_7_8/squid-7.8.tar.xz
+  repo_url: https://github.com/squid-cache/squid
+  commit_id: 16716ff240b3d1fc07dd8cf019528d2c057a1683
+  skip_list: [configure.ac]
+  missing: ['*.8', '*.po', maintenance, release-6.sgml.in, pt, az, merge-cf.data.pre.pl, AsyncCalls.dox, ntlm_test.sh, errpages.pot, ru, generic, Programming-Guide, waiter.c, testAuth.h, COPYRIGHT, autoconf.h.in, fa, test-builds.sh, STUB.h, buildtests, configure, .github, ProtocolType.cc, format-cpp.pl, format-makefile-am.pl, et, CredentialState.cc, sl, source-maintenance.sh, rfc, af, tr, DiskIOBlocking.cc, stub_tools.cc, SPONSORS, AsyncJobs.dox, id, split-cf.data.pre.pl, th, basic_test.sh, stub_libsslutil.cc, hu, release-5.sgml.in, cs, stub_libmem.cc, sv, CMU-SNMP-ReleaseNotes.txt, .editorconfig, run_ntlm_test.sh, boilerplate.h, aclocal.m4, libltdl, cfgaux, trace-entry.pl, MethodType.cc, negotiate_test.sh, Type.cc, stub_libtime.cc, sk, stub_MemBuf.cc, run_negotiate_test.sh, spell-check.sh, compat.dox, uz, SECURITY.md, mksnapshot.sh, ro, uk, Makefile.in, he, htcp-client.pl, es, verify_errorpages.pl, stub_SBuf.cc, RELEASENOTES.html, nl, da, manuals.pot, PerUser.pl, stub_fatal.cc, sr-latn, lv, boiler-mgr.pl, de, zh-hans, mkrelease.sh, SPONSORS.list, update-pot.sh, oc, mk-error-details-po.pl, merge-cf.data.pre.awk, release-4.sgml, trace-kid.pl, sr-cyrl, release-7.sgml.in, pt-br, rredir.cc, hy, md5-test.c, ko, codespell-ignorelist.txt, zh-hant, buildtest.sh, release-3.5.sgml, el, ja, fr, it, Changelog, release-7.html, notes.dox, test_cache_digest.cc, ka, template.sgml, pl, bg, Comm.dox, po4a.cnf, squid.dox, ms, vi, test_negotiate_auth.sh, testAuth.cc, Squid, lt, www, mksnapshot-cron.sh, ar, stub_cbdata.cc, en, ca, es-mx, fi]
   license_manual_review:
   - file_paths:
-    - squid-SQUID_7_4/CREDITS
-    sha256sum: 1e8a8497a64367e231ae4a6d3fb1ff03b9958879f0f2c5e77129c17487a0ece3
+    - squid-SQUID_7_8/CREDITS
+    sha256sum: 38034d5f43c13d38079afe3322b0d711c0c59c840e1a3993c3cc5ebd2ebc153f
     spdx_exp: GPL-2.0-or-later
   spdx:
     package:
