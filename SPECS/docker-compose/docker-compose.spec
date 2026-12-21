@@ -5,8 +5,8 @@
 %define plugins_dir     %{_libexecdir}/docker/cli-plugins
 
 Name:           docker-compose
-Version:        5.5.1
-Release:        2%{?dist}
+Version:        5.8.1
+Release:        1%{?dist}
 Summary:        Multi-container orchestration for Docker
 Group:          Application/File
 Vendor:         VMware, Inc.
@@ -59,6 +59,8 @@ rm -rf %{buildroot}
 %{plugins_dir}/%{name}
 
 %changelog
+* Mon Dec 21 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 5.8.1-1
+- Upgrade to v5.8.1
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 5.5.1-2
 - Bump version as a part of go upgrade
 * Thu Sep 10 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 5.5.1-1

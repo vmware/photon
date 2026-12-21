@@ -1,14 +1,14 @@
 sources:
-- archive: docker-cli-29.8.0.tar.gz
+- archive: docker-cli-29.10.2.tar.gz
   archive_type: upstream
-  version: 29.8.0
-  name: cli-29.8.0
-  url: https://github.com/docker/cli/archive/refs/tags/v29.8.0.tar.gz
+  version: 29.10.2
+  name: cli-29.10.2
+  url: https://github.com/docker/cli/archive/refs/tags/v29.10.2.tar.gz
   repo_url: https://github.com/docker/cli.git
-  commit_id: 88096ef00576baf72a9cb45caa45c0544c40e0a7
+  commit_id: 57d3ebd50e85d419aea23dcbab0d012e0863e930
   skip_list: []
   missing: []
-  archive_sha512sum: 75d475d4198fc87085fa1fd881caf18f2fafe0b8483bf3ba4c19f1057ed03f336e7d2f6eeb0c14697c82c0d1b3bf93dadc96a007b9c499e634dd44a8438e132c
+  archive_sha512sum: 61d80c597574a243e022cbe2215d3d631d9dee1f01f1c7a4c36ab7607f43b4d72ee01285c2e0e99bf60ef66879fe520f3a3dce96a6edc85a314659a6c43c2f47
   skip_validation: false
   spdx:
     package:
@@ -20,16 +20,16 @@ sources:
         AND MIT
       short_summary: Docker CLI
       supplier: 'Organization: Broadcom, Inc.'
-- archive: docker-v29.8.0.tar.gz
+- archive: docker-v29.10.2.tar.gz
   archive_type: upstream
-  version: 29.8.0
-  name: moby-docker-v29.8.0
-  url: https://github.com/moby/moby/archive/refs/tags/docker-v29.8.0.tar.gz
+  version: 29.10.2
+  name: moby-docker-v29.10.2
+  url: https://github.com/moby/moby/archive/refs/tags/docker-v29.10.2.tar.gz
   repo_url: https://github.com/moby/moby.git
-  commit_id: 3ce5872b7950c63ba2ffbc5123101019ff3e6682
+  commit_id: d47b4722349508a1cdad9fe684a649feedec33de
   skip_list: []
   missing: []
-  archive_sha512sum: 2e2b6079d69b6e1cf4e2c6c1609cab64aceed402c966c31efdef42b8b7f2a5a7e7c39c06b2eeb191b00f4bb5b4eb83eb1c5ec82ddde020009f3c0a39c1739244
+  archive_sha512sum: 48dbf2cb759d19711ac471ad00498f922a64863d15a49208ab6b553fba76838bea1fbf840119cc1cbe5961c6de9791340772ef27b0f10437b134a006fb8f3b4d
   skip_validation: false
   spdx:
     package:

@@ -5,16 +5,16 @@
 %define __os_install_post %{nil}
 
 # Must be in sync with package version
-%define DOCKER_ENGINE_GITCOMMIT 3ce5872
-%define DOCKER_CLI_GITCOMMIT 88096ef
+%define DOCKER_ENGINE_GITCOMMIT d47b472
+%define DOCKER_CLI_GITCOMMIT 57d3ebd
 
 %define gopath_comp_engine github.com/docker/docker
 %define gopath_comp_cli github.com/docker/cli
 
 Summary:        Docker
 Name:           docker
-Version:        29.8.0
-Release:        2%{?dist}
+Version:        29.10.2
+Release:        1%{?dist}
 URL:            http://docs.docker.com
 Group:          Applications/File
 Vendor:         VMware, Inc.
@@ -38,7 +38,7 @@ BuildRequires:  libseccomp-devel
 BuildRequires:  libltdl-devel
 BuildRequires:  libgcc-devel
 BuildRequires:  glibc-devel
-BuildRequires:  go >= 1.23
+BuildRequires:  go >= 1.26.8
 BuildRequires:  go-md2man
 BuildRequires:  cmake
 BuildRequires:  sed
@@ -291,6 +291,13 @@ rm -rf %{buildroot}/*
 %{_bindir}/dockerd-rootless-setuptool.sh
 
 %changelog
+* Mon Dec 21 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 29.10.2-1
+- Upgrade to v29.10.2, fixes CVE-2026-92543, CVE-2026-92542, CVE-2026-93315, CVE-2026-93316,
+- CVE-2026-93317, CVE-2026-93318, CVE-2026-93319, CVE-2026-93320, CVE-2026-93321, CVE-2026-93322,
+- CVE-2026-93323, CVE-2026-93326, CVE-2026-116587, CVE-2026-116591, CVE-2026-115538,
+- CVE-2026-115539, CVE-2026-135844, CVE-2026-135124, CVE-2026-115540, CVE-2026-97044,
+- CVE-2026-97047, CVE-2026-147367, CVE-2026-147368, CVE-2026-147362, CVE-2026-147363,
+- CVE-2026-147364, CVE-2026-147365, CVE-2026-147366, CVE-2026-147369, CVE-2026-148832
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 29.8.0-2
 - Bump version as a part of go upgrade
 * Thu Sep 10 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 29.8.0-1

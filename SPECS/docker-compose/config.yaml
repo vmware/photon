@@ -1,12 +1,12 @@
 sources:
-- archive: docker-compose-5.5.1.tar.gz
+- archive: docker-compose-5.8.1.tar.gz
   archive_type: upstream
-  archive_sha512sum: 477025f5a18c7d281a774007f01065128e90ab5cae7340daf98913dd1f44854882db5d9f808ef425c15e861e96be9bbb8a4516af3c39d3aa82eb04b284f6bfe3
-  version: 5.5.1
-  name: compose-5.5.1
-  url: https://github.com/docker/compose/archive/refs/tags/v5.5.1.tar.gz
+  archive_sha512sum: 179a28936b33b44cf1423449124322b1ad7c6aa8a8a31c579ce3f9beaf8014918778732f4dffea4b7a3c84ac50b421d5f958ef76a0595cc5b15b62df229ee2bb
+  version: 5.8.1
+  name: compose-5.8.1
+  url: https://github.com/docker/compose/archive/refs/tags/v5.8.1.tar.gz
   repo_url: https://github.com/docker/compose
-  commit_id: 5f94fb0aa42a2cd1248c6e6c7fafb87546b9c8de
+  commit_id: 60046ef6022f64924562cb01806aaee0353ea5a1
   skip_list: []
   missing: []
   skip_validation: false
