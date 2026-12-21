@@ -1,6 +1,6 @@
 sources:
-- archive: vmware-photon-5.0-stig-ansible-hardening-3r4.tar.gz
-  archive_sha512sum: fdf14d22b17ee7bc8bf7d73dd8c23d19df1c4d353828139e840f341a58f206a44a1edf388242c48acd3328f9728b10e6b7dab4ea527b445c5123d5629a8f27d3
+- archive: vmware-photon-5.0-stig-ansible-hardening-3r6.tar.gz
+  archive_sha512sum: d074f087fbaae64b6855e0b3dd5d91abb2f88976a27c015e963a89554073a4ba2d28c7e666beafcd6f62d58ab633dff255b2ae36e7c0e319ab4625150acdae47
   skip_validation: true
   spdx:
     package:

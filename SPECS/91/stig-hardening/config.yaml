@@ -1,0 +1,12 @@
+sources:
+- archive: vmware-photon-5.0-stig-ansible-hardening-3r4.tar.gz
+  archive_sha512sum: fdf14d22b17ee7bc8bf7d73dd8c23d19df1c4d353828139e840f341a58f206a44a1edf388242c48acd3328f9728b10e6b7dab4ea527b445c5123d5629a8f27d3
+  skip_validation: true
+  spdx:
+    package:
+      detailed_description: 'VMware Photon OS 5.0 STIG Readiness Guide Ansible Playbook'
+      home_page: https://github-vcf.devops.broadcom.net/vcf/vmware-photon-5.0-stig-ansible-hardening
+      license_concluded: Apache-2.0
+      license_declared: Apache-2.0
+      short_summary: VMware Photon OS 5.0 STIG Readiness Guide Ansible Playbook
+      supplier: 'Organization: Broadcom, Inc.'
