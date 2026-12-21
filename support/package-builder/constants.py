@@ -72,7 +72,7 @@ class constants(object):
     resume_build = False
     buildDbgInfoRpmList = []
     extraPackagesList = []
-    releasePkgPreqPath = ""
+    pkgPreqPath = ""
     CopyToSandboxDict = {}
     SandboxEnv = {}
     adjustGCCSpecScript = None
@@ -101,15 +101,14 @@ class constants(object):
     # and stage2 published rpms will/might be used after stage2 only local
     # RPMS will be used
     listToolChainRPMsToInstall = []
-    listOptionalToolChainRPMsToInstall = []
 
     @staticmethod
     def addSpecPath(specPath):
         constants.specPaths.append(specPath)
 
     @staticmethod
-    def setReleasePkgPreqPath(releasePkgPreqPath):
-        constants.releasePkgPreqPath = releasePkgPreqPath
+    def setPkgPreqPath(pkgPreqPath):
+        constants.pkgPreqPath = pkgPreqPath
 
     @staticmethod
     def setSpecPaths(specPaths):
@@ -269,23 +268,45 @@ class constants(object):
         if constants.acvpBuild:
             constants.addMacro("acvp_build", "1")
 
-        if constants.releasePkgPreqPath:
-            with open(constants.releasePkgPreqPath, "r") as file:
-                pkgPreq = json.load(file)
+        pkgPreqPath = constants.pkgPreqPath
+        subrelease = int(constants.subreleaseVersion)
 
-            constants.listCoreToolChainPackages.extend(
-                pkgPreq["listCoreToolChainPackages"]
-            )
-            constants.listToolChainPackages.extend(pkgPreq["listToolChainPackages"])
-            # Mandate coreutils-selinux in toolchain
-            constants.listToolChainPackages.append("coreutils-selinux")
-            constants.listToolChainRPMsToInstall.extend(
-                pkgPreq["listToolChainRPMsToInstall"]
-            )
-            constants.listOptionalToolChainRPMsToInstall.extend(
-                pkgPreq.get("listOptionalToolChainRPMsToInstall", [])
-            )
-            constants.providedByUserOverride = pkgPreq["providedBy"]
+        with open(pkgPreqPath, "r", encoding="utf-8") as file:
+            pkgPreq = json.load(file)
+
+        source = pkgPreq.get("defaults", pkgPreq)
+
+        constants.listCoreToolChainPackages.extend(
+            source.get("listCoreToolChainPackages", [])
+        )
+        constants.listToolChainPackages.extend(
+            source.get("listToolChainPackages", [])
+        )
+        # Mandate coreutils-selinux in toolchain
+        constants.listToolChainPackages.append("coreutils-selinux")
+        constants.listToolChainRPMsToInstall.extend(
+            source.get("listToolChainRPMsToInstall", [])
+        )
+
+        for rule in pkgPreq.get("rules", []):
+            minSr = rule.get("minSubrelease")
+            maxSr = rule.get("maxSubrelease")
+            if minSr and subrelease < minSr:
+                continue
+            if maxSr and subrelease > maxSr:
+                continue
+
+            field = rule["field"]
+            pkgs = rule.get("packages")
+            target = getattr(constants, field, None)
+            if isinstance(target, list):
+                for pkg in pkgs:
+                    if pkg not in target:
+                        target.append(pkg)
+
+        providedBy = source.get("providedBy")
+        if isinstance(providedBy, dict):
+            constants.providedByUserOverride = providedBy.copy()
 
         from signing import addSigningMacros
 

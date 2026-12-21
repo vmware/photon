@@ -204,23 +204,6 @@ class Build_Config:
         Build_Config.generatedDataPath = generatedDataDir
 
     @staticmethod
-    def setReleaseDataDir(releaseDataDir):
-        # Check if the directory exists
-        if not os.path.isdir(releaseDataDir):
-            raise FileNotFoundError(f"The directory '{releaseDataDir}' does not exist.")
-
-        # Define the required JSON file
-        json_path = os.path.join(releaseDataDir, "builder-pkg-preq.json")
-
-        # Check if 'builder-pkg-preq.json' file exists
-        if not os.path.isfile(json_path):
-            raise FileNotFoundError(
-                f"The file 'builder-pkg-preq.json' is missing in the directory '{releaseDataDir}'."
-            )
-
-        Build_Config.releaseDataPath = releaseDataDir
-
-    @staticmethod
     def setCommonDir(commonDir):
         Build_Config.commonDir = commonDir
 
@@ -1612,9 +1595,6 @@ def initialize_constants():
     Build_Config.setGeneratedDataDir(
         os.path.join(Build_Config.stagePath, "common/data")
     )
-    Build_Config.setReleaseDataDir(
-        os.path.join(configdict["release-branch-path"], "data")
-    )
     constants.setTopDirPath("/usr/src/photon")
     Build_Config.setCommonDir(os.path.join(photonDir, "common"))
     Build_Config.setDataDir(os.path.join(photonDir, "common/data"))
@@ -1622,8 +1602,8 @@ def initialize_constants():
         configdict["release-branch-path"], Build_Config.dataDir
     )
 
-    constants.setReleasePkgPreqPath(
-        os.path.join(Build_Config.releaseDataPath, "builder-pkg-preq.json")
+    constants.setPkgPreqPath(
+        os.path.join(Build_Config.dataDir, "builder-pkg-preq.json")
     )
     constants.setPackageWeightsPath(
         os.path.join(Build_Config.dataDir, "packageWeights.json")
