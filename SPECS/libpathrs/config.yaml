@@ -1,0 +1,34 @@
+sources:
+- archive: libpathrs-0.2.7.tar.gz
+  archive_sha512sum: e0cd02fa43e75a918c4c9d022c3c5cc076ef944a46f069335d40ee7959737de798d0d65a2c0495d37fdfc276860e75f72a1d88e83b8324d89e19fb57e2483c5e
+  archive_type: upstream
+  name: libpathrs-0.2.7
+  version: 0.2.7
+  url: https://github.com/cyphar/libpathrs/archive/refs/tags/v0.2.7.tar.gz
+  repo_url: https://github.com/cyphar/libpathrs
+  commit_id: 4d604dac62a7f371d3c14b1178cca7ff132517c8
+  skip_list: []
+  missing: []
+  skip_validation: false
+  spdx:
+    package:
+      detailed_description: 'libpathrs is a library for safe path resolution on Linux.
+        It provides a C-friendly API that makes it possible to resolve paths inside
+        a root directory without being vulnerable to symlink or rename races. '
+      home_page: https://github.com/cyphar/libpathrs
+      license_concluded: MPL-2.0 OR LGPL-3.0-or-later
+      license_declared: MPL-2.0 OR LGPL-3.0-or-later
+      short_summary: C-friendly API to make path resolution safer on Linux
+      supplier: 'Organization: Broadcom, Inc.'
+- archive: libpathrs-registry-0.2.7-1.ph5.tar.gz
+  archive_sha512sum: d32d8bd9475bcac27eea954b6d017f8e3227b6da621e65f2de3bb017f5d9e08ac6f4658d0766f4e7f4309b43ecaf6049430d261079ebc3505fa14265ba473239
+  skip_validation: true
+  spdx:
+    package:
+      detailed_description: Contains vendor rust file sources which were needed to
+        do offline build
+      home_page: https://github.com/vmware/photon
+      license_concluded: MPL-2.0 OR LGPL-3.0-or-later
+      license_declared: MPL-2.0 OR LGPL-3.0-or-later
+      short_summary: Contains vendor rust file sources
+      supplier: 'Organization: Broadcom, Inc.'

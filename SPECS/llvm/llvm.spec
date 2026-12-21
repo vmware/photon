@@ -7,7 +7,7 @@
 Summary:        A collection of modular and reusable compiler and toolchain technologies.
 Name:           llvm
 Version:        22.1.0
-Release:        5%{?dist}
+Release:        6%{?dist}
 URL:            https://llvm.org
 Group:          Development/Tools
 Vendor:         VMware, Inc.
@@ -120,6 +120,22 @@ Requires:       spirv-tools
 The libclc-spirv package contains only the spirv*-mesa3d-.spv files,
 which are needed for Mesa OpenCL support with RustiCL.
 
+%package -n     lld
+Summary:        The LLVM linker
+Requires:       libllvm = %{version}-%{release}
+
+%description -n lld
+LLD is a linker from the LLVM project. It is a drop-in replacement for system
+linkers (ld.lld for ELF) and runs much faster than them.
+
+%package -n     lld-devel
+Summary:        Development headers for lld
+Requires:       lld = %{version}-%{release}
+
+%description -n lld-devel
+The lld-devel package contains header files and CMake files for developing
+applications that use lld.
+
 %package -n     lldb
 Summary:        A next generation, high-performance debugger.
 Requires:       liblldb = %{version}-%{release}
@@ -191,7 +207,7 @@ cd llvm
 %cmake -G Ninja \
   -DCMAKE_INSTALL_PREFIX=%{_usr} \
   -DCMAKE_BUILD_TYPE=Release \
-  "-DLLVM_ENABLE_PROJECTS=clang;lldb" \
+  "-DLLVM_ENABLE_PROJECTS=clang;lld;lldb" \
   "-DLLVM_ENABLE_RUNTIMES=libclc" \
   "-DLLVM_EXTERNAL_PROJECTS=SPIRV-LLVM-Translator" \
   "-DLLVM_EXTERNAL_SPIRV_LLVM_TRANSLATOR_SOURCE_DIR=%{_builddir}/%{name}-project-%{version}.src/SPIRV-LLVM-Translator-%{version}" \
@@ -236,9 +252,10 @@ mkdir -p %{buildroot}%{_includedir}/clc
 cp -a %{_builddir}/%{name}-project-%{version}.src/libclc/clc/include/clc/* %{buildroot}%{_includedir}/clc/
 
 find %{buildroot}%{_libdir} -name '*.a' -delete
-# Patch LLVM and Clang CMake manifests to not crash when finding missing .a files
+# Patch LLVM, Clang and LLD CMake manifests to not crash when finding missing .a files
 sed -i 's/FATAL_ERROR "The imported target/WARNING "The imported target/g' %{buildroot}%{_libdir}/cmake/llvm/LLVMExports.cmake
 sed -i 's/FATAL_ERROR "The imported target/WARNING "The imported target/g' %{buildroot}%{_libdir}/cmake/clang/ClangTargets.cmake
+sed -i 's/FATAL_ERROR "The imported target/WARNING "The imported target/g' %{buildroot}%{_libdir}/cmake/lld/LLDTargets.cmake
 
 %if 0%{?with_check}
 %check
@@ -346,6 +363,19 @@ rm -rf %{buildroot}/*
 %{_includedir}/clc/*
 %{_datadir}/pkgconfig/libclc.pc
 
+%files -n lld
+%defattr(-,root,root)
+%{_bindir}/lld
+%{_bindir}/lld-link
+%{_bindir}/ld.lld
+%{_bindir}/ld64.lld
+%{_bindir}/wasm-ld
+
+%files -n lld-devel
+%defattr(-,root,root)
+%{_includedir}/lld
+%{_libdir}/cmake/lld/*
+
 %files -n lldb
 %defattr(-,root,root)
 %{_bindir}/lldb
@@ -381,6 +411,8 @@ rm -rf %{buildroot}/*
 %{_libdir}/pkgconfig/LLVMSPIRVLib.pc
 
 %changelog
+* Mon Dec 21 2026 Mukul Sikka <mukul.sikka@broadcom.com> 22.1.0-6
+- Build and package lld and lld-devel, required to build libpathrs
 * Tue Oct 13 2026 Oliver Kurth <oliver.kurth@broadcom.com> 22.1.0-5
 - Do not package libLLVMSPIRVLib in libllvm and llvm-devel, and llvm-spirv
   in llvm, they are owned by spirv-llvm-translator(-devel,-tools)
