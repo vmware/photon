@@ -1,6 +1,6 @@
 Summary:        The Apache HTTP Server
 Name:           httpd
-Version:        2.4.71
+Version:        2.4.72
 Release:        1%{?dist}
 License:        Apache License 2.0
 URL:            http://httpd.apache.org
@@ -9,7 +9,7 @@ Vendor:         VMware, Inc.
 Distribution:   Photon
 
 Source0: https://archive.apache.org/dist/%{name}/%{name}-%{version}.tar.bz2
-%define sha512 %{name}=b0eca2692e7672226e9b80e21ad64d7eda48bd5f3a1b774e3719baaa8a38e618e0ba5a9ea4fd077db306699d6b77d4b122a1f5fdc330a105d29ce6fc96ed167e
+%define sha512 %{name}=c5f9e8b7e6c3c7ea79125ded7c6b45398fa55193d417266be71dbf5309622a6198e3412e4d83c3a2a72b474bf4e16b4e29fa7e9753406bde845873a45f0502a7
 
 # Patch0 is taken from:
 # https://www.linuxfromscratch.org/patches/blfs/svn
@@ -201,6 +201,8 @@ fi
 %{_bindir}/dbmmanage
 
 %changelog
+* Tue Dec 22 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.4.72-1
+- Upgrade to v2.4.72, contains security fixes
 * Fri Nov 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.4.71-1
 - Upgrade to v2.4.71, contains security fixes
 * Tue Oct 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.4.69-1
