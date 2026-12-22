@@ -3,12 +3,12 @@
 %define debug_package %{nil}
 %define __os_install_post %{nil}
 %define gopath_comp github.com/%{name}/%{name}
-%define CONTAINERD_GITCOMMIT ee2735368117d2eb259779949d5e75cdafec9761
+%define CONTAINERD_GITCOMMIT 016b29729935b9c36a2c20a88ec3a648f8550e2f
 
 Summary:        Containerd
 Name:           containerd
-Version:        2.3.6
-Release:        3%{?dist}
+Version:        2.3.8
+Release:        1%{?dist}
 URL:            https://containerd.io/docs
 Group:          Applications/File
 Vendor:         VMware, Inc.
@@ -140,6 +140,8 @@ make %{?_smp_mflags} integration
 %{_mandir}/man8/*
 
 %changelog
+* Tue Dec 22 2026 Mukul Sikka <mukul.sikka@broadcom.com> 2.3.8-1
+- Upgrade to v2.3.8
 * Wed Nov 04 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.3.6-3
 - extend release to 91
 * Tue Oct 20 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 2.3.6-2

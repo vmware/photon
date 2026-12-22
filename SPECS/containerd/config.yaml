@@ -1,14 +1,14 @@
 sources:
-- archive: containerd-2.3.6.tar.gz
+- archive: containerd-2.3.8.tar.gz
   archive_type: upstream
-  version: 2.3.6
-  name: containerd-2.3.6
-  url: https://github.com/containerd/containerd/archive/refs/tags/v2.3.6.tar.gz
+  version: 2.3.8
+  name: containerd-2.3.8
+  url: https://github.com/containerd/containerd/archive/refs/tags/v2.3.8.tar.gz
   repo_url: https://github.com/containerd/containerd.git
-  commit_id: ee2735368117d2eb259779949d5e75cdafec9761
+  commit_id: 016b29729935b9c36a2c20a88ec3a648f8550e2f
   skip_list: []
   missing: []
-  archive_sha512sum: 47e13e5442fbf25f37faca76882aad58a927ff2fc0cdb5cd41b1ab75204a5e02269220709da5b1c0a4dd588d5a8b61132219c83eabd3bd7a4a64e6ff7f22ac72
+  archive_sha512sum: 5303fffe7bb381c82459eb713a6ebd0563c91cabf7a65857c534ab86909ea707eea29dcf172ca319e2c2d041212f5ad70273e1024fc4f55949c4eb6505f8a6cc
   skip_validation: false
   spdx:
     package:
