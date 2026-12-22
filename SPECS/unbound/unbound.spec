@@ -1,6 +1,6 @@
 Summary:        unbound dns server
 Name:           unbound
-Version:        1.25.1
+Version:        1.26.3
 Release:        1%{?dist}
 Group:          System/Servers
 Vendor:         VMware, Inc.
@@ -9,7 +9,7 @@ Distribution:   Photon
 URL:            http://www.unbound.net
 
 Source0: https://github.com/NLnetLabs/unbound/archive/refs/tags/%{name}-%{version}.tar.gz
-%define sha512 %{name}=e7104a70cd734a5e445890224b19510eac068b46c02fb65a7db911ad2f66db512b8aeae1dd44b505dc1288a315fd39dd54ca9decb78713bf6eb59fc6350ab804
+%define sha512 %{name}=7e3005e46cdfc936cff1f852c2b968225108b51f0317846264cf224372e96768f5a2bc74b342912d08046e6208b44acf570878881b06f6b6c2ffa9edee5e5f62
 
 Source1: %{name}.service
 
@@ -92,6 +92,8 @@ rm -rf %{buildroot}/*
 %{_mandir}/*
 
 %changelog
+* Tue Dec 22 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.26.3-1
+- Upgrade to v1.26.3
 * Tue Jun 02 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.25.1-1
 - Upgrade to v1.25.1
 * Fri Nov 07 2025 Mukul Sikka <mukul.sikka@broadcom.com> 1.24.1-1
