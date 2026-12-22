@@ -2,8 +2,8 @@
 
 Summary:        unbound dns server
 Name:           unbound
-Version:        1.25.1
-Release:        1.0.1%{?dist}
+Version:        1.26.3
+Release:        0.0.1%{?dist}
 Group:          System/Servers
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -97,6 +97,8 @@ rm -rf %{buildroot}/*
 %{_mandir}/*
 
 %changelog
+* Tue Dec 22 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.26.3-0.0.1
+- Upgrade to v1.26.3, contains security fixes
 * Sat Aug 15 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.25.1-1.0.1
 - Restrict to build for subrelease 90 and below
 * Tue Jun 02 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.25.1-1

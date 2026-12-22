@@ -1,12 +1,12 @@
 sources:
-- archive: unbound-1.26.1.tar.gz
-  archive_sha512sum: f0ed03059b265d87d5d8cfc7f552f7d335c266056b5a0dd92597a326c2164193206d7dc38aa2be91b9fde5178a468dbbdad1a0e347c146618c0c8817ae1641e1
+- archive: unbound-1.26.3.tar.gz
+  archive_sha512sum: 7e3005e46cdfc936cff1f852c2b968225108b51f0317846264cf224372e96768f5a2bc74b342912d08046e6208b44acf570878881b06f6b6c2ffa9edee5e5f62
   archive_type: upstream
-  name: unbound-release-1.26.1
-  version: 1.26.1
-  url: https://github.com/NLnetLabs/unbound/archive/refs/tags/release-1.26.1.tar.gz
+  name: unbound-release-1.26.3
+  version: 1.26.3
+  url: https://github.com/NLnetLabs/unbound/archive/refs/tags/release-1.26.3.tar.gz
   repo_url: https://github.com/NLnetLabs/unbound
-  commit_id: 13b6717f1716810523ffb60f971a6c9c5e8ce127
+  commit_id: 23ce5c3b5d2e28160abe81a5cb9cc2741ca4f5f6
   skip_list: []
   missing: []
   spdx:
