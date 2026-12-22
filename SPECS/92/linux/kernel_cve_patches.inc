@@ -66,3 +66,6 @@ Patch3145: 0002-iommu-vt-d-Fix-oops-due-to-out-of-scope-access.patch
 # BEGIN CVE-2026-98747
 Patch3146: 0001-serial-core-fix-NULL-pointer-dereference-in-serial_c.patch
 # END CVE-2026-98747
+# BEGIN CVE-2026-98800
+Patch3147: 0001-bpf-Wait-for-an-RCU-tasks-grace-period-before-freein.patch
+# END CVE-2026-98800
