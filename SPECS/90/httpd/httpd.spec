@@ -2,7 +2,7 @@
 
 Summary:        The Apache HTTP Server
 Name:           httpd
-Version:        2.4.71
+Version:        2.4.72
 Release:        0.0.1%{?dist}
 URL:            http://httpd.apache.org
 Group:          Applications/System
@@ -193,6 +193,8 @@ fi
 %{_bindir}/dbmmanage
 
 %changelog
+* Tue Dec 22 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.4.72-0.0.1
+- Upgrade to v2.4.72, contains security fixes
 * Fri Nov 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.4.71-0.0.1
 - Upgrade to v2.4.71, contains security fixes
 * Tue Oct 27 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.4.69-0.0.1
