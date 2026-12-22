@@ -1,0 +1,55 @@
+Description: s3/smbd: If we fail to close file_handle ensure we should
+ reset the fd
+Author: Noel Power <noel.power@suse.com>
+Bug: https://bugzilla.samba.org/show_bug.cgi?id=15527
+Bug-Ubuntu: https://bugs.launchpad.net/ubuntu/+source/samba/+bug/2166678
+Origin: upstream, https://github.com/samba-team/samba/commit/0ac741b5705b7e0801a7ec5355d0f9be21e024c6
+Last-Update: 2026-09-24
+
+if fsp_flags.fstat_before_close == true then close_file_smb will call
+vfs_stat which can fail. If it does fail then the fd associated
+with the file handle will still be set (and we will hit an assert
+is the file handle destructor) when calling file_free.
+We need to set fd to -1 to avoid that. To achieve that we capture and
+return the vfs_stat_fsp failure status while still processing the rest
+of the fd_close logic.
+
+diff --git a/source3/smbd/open.c b/source3/smbd/open.c
+index 0862c956c45..e5309a7be98 100644
+--- a/source3/smbd/open.c
++++ b/source3/smbd/open.c
+@@ -942,7 +942,7 @@ NTSTATUS fd_openat(const struct files_struct *dirfsp,
+
+ NTSTATUS fd_close(files_struct *fsp)
+ {
+-	NTSTATUS status;
++	NTSTATUS stat_status = NT_STATUS_OK;
+ 	int ret;
+
+ 	if (fsp == fsp->conn->cwd_fsp) {
+@@ -950,10 +950,12 @@ NTSTATUS fd_close(files_struct *fsp)
+ 	}
+
+ 	if (fsp->fsp_flags.fstat_before_close) {
+-		status = vfs_stat_fsp(fsp);
+-		if (!NT_STATUS_IS_OK(status)) {
+-			return status;
+-		}
++		/*
++		 * capture status, if failure
++		 * continue close processing
++		 * and return status
++		 */
++		stat_status = vfs_stat_fsp(fsp);
+ 	}
+
+ 	if (fsp->dptr) {
+@@ -975,7 +977,7 @@ NTSTATUS fd_close(files_struct *fsp)
+ 	if (ret == -1) {
+ 		return map_nt_error_from_unix(errno);
+ 	}
+-	return NT_STATUS_OK;
++	return stat_status;
+ }
+
+ /****************************************************************************

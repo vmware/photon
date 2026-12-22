@@ -1,0 +1,44 @@
+Description: s4:auth: fix use after free in authsam_logon_success_accounting()
+ Since the CVE-2021-20251 fix ("auth4: Reread the user record if a bad
+ password is noticed", 7b8e32efc336) msg can be the re-read message,
+ which is allocated on mem_ctx. If committing the transaction failed, the
+ error message used msg->dn after mem_ctx was already freed. Free mem_ctx
+ only after the last use of msg.
+Author: Stefan Metzmacher <metze@samba.org>
+Origin: upstream, https://gitlab.com/samba-team/samba/-/commit/9f2cc650abfab7f77a425f408c82d5041953638e
+Bug: https://bugzilla.samba.org/show_bug.cgi?id=16323
+Backport-Of: upstream v4-24 9f2cc650abfa (master a1aa7b11382b)
+Last-Update: 2026-12-02
+---
+--- a/source4/auth/sam.c
++++ b/source4/auth/sam.c
+@@ -1837,22 +1837,27 @@
+ 	 * transaction case
+ 	 */
+ exit:
+-	TALLOC_FREE(mem_ctx);
+-
+ 	if (txn_active == false) {
++		TALLOC_FREE(mem_ctx);
+ 		return status;
+ 	}
+ 
+ 	ret = ldb_transaction_commit(sam_ctx);
+ 	if (ret != LDB_SUCCESS) {
++		/*
++		 * msg might be the re-read message,
++		 * which is allocated on mem_ctx.
++		 */
+ 		DBG_ERR("Error (%d) %s, committing transaction,"
+ 			" while updating successful logon accounting"
+ 			" for (%s)\n",
+ 			ret,
+ 			ldb_errstring(sam_ctx),
+ 			ldb_dn_get_linearized(msg->dn));
++		TALLOC_FREE(mem_ctx);
+ 		return NT_STATUS_INTERNAL_ERROR;
+ 	}
++	TALLOC_FREE(mem_ctx);
+ 	return status;
+ 
+ error:

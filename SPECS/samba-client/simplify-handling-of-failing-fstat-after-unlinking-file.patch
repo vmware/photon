@@ -1,0 +1,51 @@
+Description: smbd: simplify handling of failing fstat() after
+ unlinking file
+Author: Ralph Boehme <slow@samba.org>
+Bug: https://bugzilla.samba.org/show_bug.cgi?id=15527
+Bug-Ubuntu: https://bugs.launchpad.net/ubuntu/+source/samba/+bug/2166678
+Origin: upstream, https://github.com/samba-team/samba/commit/3634df5d59e9f47345932a00098aead7efe55009
+Last-Update: 2026-09-24
+
+close_remove_share_mode() already called vfs_stat_fsp(), so we can skip the
+fstat() triggered in fd_close() by fsp->fsp_flags.fstat_before_close being true.
+
+This avoids getting an EACCESS error when doing an fstat() on the removed file
+which seems to happen with some FUSE filesystems.
+
+diff --git a/source3/smbd/close.c b/source3/smbd/close.c
+index b42f4d2db71..04e39774950 100644
+--- a/source3/smbd/close.c
++++ b/source3/smbd/close.c
+@@ -603,6 +603,7 @@ static NTSTATUS close_remove_share_mode(files_struct *fsp,
+  	 */
+
+ 	fsp->fsp_flags.delete_on_close = false;
++	fsp->fsp_flags.fstat_before_close = false;
+ 	lck_state.reset_delete_on_close = true;
+
+  done:
+diff --git a/source3/smbd/open.c b/source3/smbd/open.c
+index 3e7a8f45ebd..0862c956c45 100644
+--- a/source3/smbd/open.c
++++ b/source3/smbd/open.c
+@@ -952,20 +952,7 @@ NTSTATUS fd_close(files_struct *fsp)
+ 	if (fsp->fsp_flags.fstat_before_close) {
+ 		status = vfs_stat_fsp(fsp);
+ 		if (!NT_STATUS_IS_OK(status)) {
+-			/*
+-			 * If this is a stream and delete-on-close was set, the
+-			 * backing object (an xattr from streams_xattr) might
+-			 * already be deleted so fstat() fails with
+-			 * NT_STATUS_NOT_FOUND. So if fsp refers to a stream we
+-			 * ignore the error and only bail for normal files where
+-			 * an fstat() should still work. NB. We cannot use
+-			 * fsp_is_alternate_stream(fsp) for this as the base_fsp
+-			 * has already been closed at this point and so the value
+-			 * fsp_is_alternate_stream() checks for is already NULL.
+-			 */
+-			if (fsp->fsp_name->stream_name == NULL) {
+-				return status;
+-			}
++			return status;
+ 		}
+ 	}

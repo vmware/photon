@@ -4,7 +4,7 @@
 Summary:        Samba Client Programs
 Name:           samba-client
 Version:        4.19.3
-Release:        8%{?dist}
+Release:        9%{?dist}
 License:        GPLv3+ and LGPLv3+
 Group:          Productivity/Networking
 Vendor:         VMware, Inc.
@@ -463,6 +463,8 @@ rm -rf %{buildroot}/*
 %{_libdir}/pkgconfig/wbclient.pc
 
 %changelog
+* Tue Dec 22 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.19.3-9
+- Security fixes
 * Tue Oct 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.19.3-8
 - Security fixes
 * Fri Jun 19 2026 Ankit Jain <ankit-aj.jain@broadcom.com> 4.19.3-7

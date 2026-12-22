@@ -1,0 +1,59 @@
+From c881e6295eb1643107821d4d57cfe98a978dc579 Mon Sep 17 00:00:00 2001
+From: Tristan Madani <tristan@talencesecurity.com>
+Date: Fri, 11 Sep 2026 19:22:57 +0200
+Subject: [PATCH 13/51] s3:nmbd: validate numnames against rdlength in node
+ status parsing
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+When parsing NetBIOS node status responses, the numnames field is read
+from the response packet and used to iterate over 18-byte name entries.
+However numnames is not validated against the actual rdlength. A crafted
+response with numnames=255 reads 4,591 bytes while rdata is only 576
+bytes, causing a 4,015-byte heap out-of-bounds read.
+
+Cap numnames to the entries that fit within rdlength. Both instances in
+domain_master_node_status_success() and
+get_domain_master_name_node_status_success() are fixed.
+
+BUG: https://bugzilla.samba.org/show_bug.cgi?id=16162
+
+Signed-off-by: Tristan Madani <tristan@talencesecurity.com>
+Reviewed-by: Volker Lendecke <vl@samba.org>
+Reviewed-by: Matthias Wallnöfer <mdw@samba.org>
+
+Autobuild-User(master): Anoop C S <anoopcs@samba.org>
+Autobuild-Date(master): Sun Dec  6 05:51:05 UTC 2026 on atb-devel-224
+
+(cherry picked from commit d42ccb128e79ff2c3d9545fab5fe38032d4310b0)
+---
+ source3/nmbd/nmbd_browsesync.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/source3/nmbd/nmbd_browsesync.c b/source3/nmbd/nmbd_browsesync.c
+index 68b8b958d716..b6e340d53c1e 100644
+--- a/source3/nmbd/nmbd_browsesync.c
++++ b/source3/nmbd/nmbd_browsesync.c
+@@ -198,6 +198,8 @@ static void domain_master_node_status_success(struct subnet_record *subrec,
+ 	if (answers->rdlength > 0) {
+ 		char *p = answers->rdata;
+ 		int numnames = CVAL(p, 0);
++		int max_names = (answers->rdlength - 1) / 18;
++		numnames = MIN(numnames, max_names);
+ 
+ 		p += 1;
+ 
+@@ -420,6 +422,8 @@ static void get_domain_master_name_node_status_success(struct subnet_record *sub
+ 	if (answers->rdlength > 0) {
+ 		char *p = answers->rdata;
+ 		int numnames = CVAL(p, 0);
++		int max_names = (answers->rdlength - 1) / 18;
++		numnames = MIN(numnames, max_names);
+ 
+ 		p += 1;
+ 
+-- 
+2.53.0
+
+
