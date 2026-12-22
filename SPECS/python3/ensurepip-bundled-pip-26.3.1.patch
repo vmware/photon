@@ -1,0 +1,22 @@
+From: Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com>
+Subject: [PATCH] ensurepip: bump bundled pip version to 26.3.1
+
+The pip wheel bundled in Lib/ensurepip/_bundled is replaced by the Photon
+pip-wheel tarball built from pip 26.3.1.
+
+Signed-off-by: Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com>
+---
+ Lib/ensurepip/__init__.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+--- a/Lib/ensurepip/__init__.py
++++ b/Lib/ensurepip/__init__.py
+@@ -10,7 +10,7 @@
+ 
+ 
+ __all__ = ["version", "bootstrap"]
+-_PIP_VERSION = "26.2.2"
++_PIP_VERSION = "26.3.1"
+ 
+ # Directory of system wheel packages. Some Linux distribution packaging
+ # policies recommend against bundling dependencies. For example, Fedora

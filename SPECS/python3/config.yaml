@@ -39,8 +39,8 @@ sources:
         AND MS-RL
       short_summary: A high-level scripting language
       supplier: 'Organization: Broadcom, Inc.'
-- archive: pip-wheel.ph5-1.0-6.tar.xz
-  archive_sha512sum: a95dabbf2cde9ffebc590985da0a6c21624041ada514b26cc271dbe68654d38cfde55b4f5f8199a25ff1b832a579a3587be3b9b6eeafad6b83f8a0efe4d68313
+- archive: pip-wheel.ph5-1.0-8.tar.xz
+  archive_sha512sum: 1fb71c4057da5bc47421b97158a0559302c9a334b36b746e16ae4a895739785dec4256a26e739a0c22c925b59a3b4299bc85e520820cd46b00a6583dd9d19cb0
   skip_validation: true
   spdx:
     package:

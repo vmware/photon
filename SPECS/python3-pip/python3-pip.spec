@@ -8,7 +8,7 @@ Summary:        The PyPA recommended tool for installing Python packages.
 Name:           python3-pip
 # if you make any security fix in this package, package the whl files
 # python3.spec without miss
-Version:        26.2.2
+Version:        26.3.1
 Release:        1%{?dist}
 Group:          Development/Languages/Python
 Vendor:         VMware, Inc.
@@ -86,6 +86,9 @@ rm -rf %{buildroot}
 %{python_wheel_dir}/%{python_wheel_name}
 
 %changelog
+* Tue Dec 22 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 26.3.1-1
+- Upgrade to 26.3.1, vendored urllib3 2.8.0 and msgpack 1.2.4
+- Fixes CVE-2026-97687, CVE-2026-97689 (vendored urllib3), CVE-2026-114613 (vendored msgpack)
 * Thu Oct 29 2026 Prashant Singh Chauhan <prashant.singh-chauhan@broadcom.com> 26.2.2-1
 - Upgrade to 26.2.2
 * Mon Aug 17 2026 Prashant Singh Chauhan <prashant.singh-chauhan@broadcom.com> 26.2.1-1

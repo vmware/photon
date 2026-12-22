@@ -1,18 +1,18 @@
 sources:
-- archive: pip-26.2.2.tar.gz
+- archive: pip-26.3.1.tar.gz
   archive_type: upstream
-  archive_sha512sum: b24050ef68595b4b1566614bb37908102b3ebaea5fefb33cbb30fde273c210750895a053ff58294f32450a6d09e4c92e555895362ced742a63cfea5720f2ea08
+  archive_sha512sum: a7d08f9c7cf23babc20bf8c0d8c03ddadeaba96e4eb29809989ac44444274e5b3c8b42f0c6e4fba1600675ec457261ebb714259febfec3a3e5437cb8cc5b307c
   skip_validation: false
-  name: pip-26.2.2
-  version: 26.2.2
+  name: pip-26.3.1
+  version: 26.3.1
   repo_url: https://github.com/pypa/pip.git
-  url: https://github.com/pypa/pip/archive/refs/tags/26.2.2.tar.gz
-  commit_id: b3b696fe2122f2339d782517559bfade2cb6b879
+  url: https://github.com/pypa/pip/archive/refs/tags/26.3.1.tar.gz
+  commit_id: b95c41a579e8dd1cbe06fd2ecd290599acd77d08
   skip_list: []
   missing: []
   license_manual_review:
   - file_paths:
-    - pip-26.2.2/tests/data/pypi_packages/trove_classifiers-2025.12.1.14.tar.gz-extract/trove_classifiers-2025.12.1.14/src/trove_classifiers/__init__.py
+    - pip-26.3.1/tests/data/pypi_packages/trove_classifiers-2025.12.1.14.tar.gz-extract/trove_classifiers-2025.12.1.14/src/trove_classifiers/__init__.py
     sha256sum: 35ddc94dbfd21e1fea402e97549e41260bb5859413884b57e1c73d1fbecf8468
     spdx_exp: ''
   spdx:

@@ -6,7 +6,7 @@
 Summary:        A high-level scripting language
 Name:           python3
 Version:        3.14.10
-Release:        5%{?dist}
+Release:        6%{?dist}
 URL:            http://www.python.org
 Group:          System Environment/Programming
 Vendor:         VMware, Inc.
@@ -18,7 +18,7 @@ Source1: macros.python
 
 # check readme inside the tarball for instructions on
 # how to create this tarball
-Source2: pip-wheel.ph5-1.0-6.tar.xz
+Source2: pip-wheel.ph5-1.0-8.tar.xz
 
 Source3: license.txt
 %include %{SOURCE3}
@@ -36,6 +36,7 @@ Patch3: CVE-2026-103995.patch
 Patch4: CVE-2026-116566.patch
 Patch5: CVE-2026-19552.patch
 Patch6: CVE-2026-115791.patch
+Patch7: ensurepip-bundled-pip-26.3.1.patch
 
 BuildRequires: pkg-config >= 0.28
 BuildRequires: bzip2-devel
@@ -322,6 +323,10 @@ rm -rf %{buildroot}/*
 %{_rpmconfigdir}/python_ghost_pyc.sh
 
 %changelog
+* Tue Dec 22 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 3.14.10-6
+- Update pip-wheel to 1.0-8 (pip 26.3.1) with vendored urllib3 2.8.0 and msgpack 1.2.4
+- Add ensurepip-bundled-pip-26.3.1.patch to match the bundled pip version
+- Fixes CVE-2026-97687, CVE-2026-97689, CVE-2026-114613 in the bundled ensurepip wheel
 * Wed Dec 16 2026 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 3.14.10-5
 - Fix CVE-2026-115791
 * Wed Dec 16 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 3.14.10-4
