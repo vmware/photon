@@ -2,7 +2,7 @@
 
 Summary:        Apache Tomcat Native
 Name:           apache-tomcat-native
-Version:        1.3.8
+Version:        1.3.10
 Release:        1%{?dist}
 License:        Apache 2.0
 URL:            https://tomcat.apache.org/native-doc
@@ -12,7 +12,7 @@ Distribution:   Photon
 BuildArch:      x86_64
 
 Source0: https://archive.apache.org/dist/tomcat/tomcat-connectors/native/%{version}/source/%{srcname}-%{version}-src.tar.gz
-%define sha512 %{srcname}=a12b97979037720465300cbc05777ff6ee2ec1dc59ff698864d7068800bf0c2d2606a4e0e29a4d7b16f92c9130604a13e0cc27929a224c9ff77e532ac98a4695
+%define sha512 %{srcname}=60528c61cbfbb9b839d3a2d16ce223d3e4c59ce344a300ac243b102c33faccd93c0a663a97f7d3acd4bcf10c6352c7f7351fe6a3ccb920bf62f98316d0d7499a
 
 BuildRequires:  openjdk8
 BuildRequires:  openssl-devel
@@ -54,11 +54,12 @@ rm -rf %{buildroot}/*
 %files
 %defattr(-,root,root,-)
 %{_libdir}/libtcnative-1.so
-%{_libdir}/libtcnative-1.so.0
-%{_libdir}/libtcnative-1.so.0.3.8
+%{_libdir}/libtcnative-1.so.*
 %exclude %{_libdir}/libtcnative-1.a
 
 %changelog
+* Wed Dec 23 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.3.10-1
+- Upgrade to v1.3.10
 * Wed Aug 12 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 1.3.8-1
 - Upgrade to 1.3.8, drop openssl_1_1_1_compatibility.patch (no longer needed; upstream now supports OpenSSL >= 1.1.1 natively)
 * Sat Aug 23 2025 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.2.24-7
