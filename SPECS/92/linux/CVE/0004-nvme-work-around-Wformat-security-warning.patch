@@ -1,0 +1,131 @@
+From 45d16ffbc9b657bb92669e49d403f5dc148862cc Mon Sep 17 00:00:00 2001
+From: Arnd Bergmann <arnd@arndb.de>
+Date: Wed, 16 Sep 2026 13:44:51 +0200
+Subject: [PATCH] nvme: work around -Wformat-security warning
+
+[ Upstream commit 6b8a5367e9e73a17561b8ce584ae77a43f712007 ]
+
+Passing a string variable into dev_set_name() causes a warning
+when building with -Wformat-security enabled:
+
+drivers/nvme/host/core.c: In function 'nvme_cdev_add':
+drivers/nvme/host/core.c:3911:9: error: format not a string literal and no format arguments [-Werror=format-security]
+ 3911 |         ret = dev_set_name(cdev_device, name);
+
+Remove the temporary strings and let dev_set_name() do the
+same thing internally.
+
+Fixes: 26acdaa357cd ("nvme: fix crash and memory leak during invalid cdev teardown")
+Reviewed-by: Nilay Shroff <nilay@linux.ibm.com>
+Reviewed-by: John Garry <john.garry@linux.dev>
+Reviewed-by: Damien Le Moal <dlemoal@kernel.org>
+Signed-off-by: Arnd Bergmann <arnd@arndb.de>
+Signed-off-by: Keith Busch <kbusch@kernel.org>
+[Ankit: Backported for v6.12.123, converted the nvme_cdev_add() calls
+in the v6.12 int-returning if/else form of nvme_add_ns_cdev() and
+nvme_add_ns_head_cdev().]
+Signed-off-by: Ankit Jain <ankit-aj.jain@broadcom.com>
+---
+ drivers/nvme/host/core.c      | 20 +++++++++-----------
+ drivers/nvme/host/multipath.c | 11 +++++------
+ drivers/nvme/host/nvme.h      |  6 +++---
+ 3 files changed, 17 insertions(+), 20 deletions(-)
+
+diff --git a/drivers/nvme/host/core.c b/drivers/nvme/host/core.c
+index 5ad4808..95e4028 100644
+--- a/drivers/nvme/host/core.c
++++ b/drivers/nvme/host/core.c
+@@ -3658,9 +3658,9 @@ void nvme_cdev_del(struct cdev *cdev, struct device *cdev_device)
+ 	put_device(cdev_device);
+ }
+ 
+-int nvme_cdev_add(const char *name, struct cdev *cdev,
+-		struct device *cdev_device,
+-		const struct file_operations *fops, struct module *owner)
++int nvme_cdev_add(struct cdev *cdev, struct device *cdev_device,
++		const struct file_operations *fops, struct module *owner,
++		int ctrl, int head)
+ {
+ 	int minor, ret;
+ 
+@@ -3668,7 +3668,7 @@ int nvme_cdev_add(const char *name, struct cdev *cdev,
+ 	if (minor < 0)
+ 		return minor;
+ 
+-	ret = dev_set_name(cdev_device, name);
++	ret = dev_set_name(cdev_device, "ng%dn%d", ctrl, head);
+ 	if (ret) {
+ 		ida_free(&nvme_ns_chr_minor_ida, minor);
+ 		return ret;
+@@ -3710,18 +3710,16 @@ static const struct file_operations nvme_ns_chr_fops = {
+ static int nvme_add_ns_cdev(struct nvme_ns *ns)
+ {
+ 	int ret;
+-	char name[32];
+ 
+ 	ns->cdev_device.parent = ns->ctrl->device;
+-	snprintf(name, sizeof(name), "ng%dn%d", ns->ctrl->instance,
+-		 ns->head->instance);
+ 
+ 	nvme_get_ns(ns); /* Undone in nvme_cdev_rel() */
+-	ret = nvme_cdev_add(name, &ns->cdev, &ns->cdev_device,
+-			    &nvme_ns_chr_fops, ns->ctrl->ops->module);
++	ret = nvme_cdev_add(&ns->cdev, &ns->cdev_device,
++			    &nvme_ns_chr_fops, ns->ctrl->ops->module,
++			    ns->ctrl->instance, ns->head->instance);
+ 	if (ret) {
+-		dev_err(ns->ctrl->device, "Unable to create the %s device\n",
+-			name);
++		dev_err(ns->ctrl->device, "Unable to create the ng%dn%d device\n",
++			ns->ctrl->instance, ns->head->instance);
+ 		nvme_put_ns(ns);
+ 	} else {
+ 		set_bit(NVME_NS_CDEV_LIVE, &ns->flags);
+diff --git a/drivers/nvme/host/multipath.c b/drivers/nvme/host/multipath.c
+index 3f5df51..8b500ee 100644
+--- a/drivers/nvme/host/multipath.c
++++ b/drivers/nvme/host/multipath.c
+@@ -562,18 +562,17 @@ static const struct file_operations nvme_ns_head_chr_fops = {
+ static int nvme_add_ns_head_cdev(struct nvme_ns_head *head)
+ {
+ 	int ret;
+-	char name[32];
+ 
+ 	head->cdev_device.parent = &head->subsys->dev;
+-	snprintf(name, sizeof(name), "ng%dn%d", head->subsys->instance,
+-		 head->instance);
+ 
+ 	nvme_get_ns_head(head); /* Undone in nvme_cdev_rel() */
+-	ret = nvme_cdev_add(name, &head->cdev, &head->cdev_device,
+-			    &nvme_ns_head_chr_fops, THIS_MODULE);
++	ret = nvme_cdev_add(&head->cdev, &head->cdev_device,
++			    &nvme_ns_head_chr_fops, THIS_MODULE,
++			    head->subsys->instance, head->instance);
+ 	if (ret) {
+ 		dev_err(disk_to_dev(head->disk),
+-			"Unable to create the %s device\n", name);
++			"Unable to create the ng%dn%d device\n",
++			head->subsys->instance, head->instance);
+ 		nvme_put_ns_head(head);
+ 	} else {
+ 		set_bit(NVME_NSHEAD_CDEV_LIVE, &head->flags);
+diff --git a/drivers/nvme/host/nvme.h b/drivers/nvme/host/nvme.h
+index 2c6874f..a34d2d5 100644
+--- a/drivers/nvme/host/nvme.h
++++ b/drivers/nvme/host/nvme.h
+@@ -921,9 +921,9 @@ int nvme_get_log(struct nvme_ctrl *ctrl, u32 nsid, u8 log_page, u8 lsp, u8 csi,
+ void nvme_get_ns_head(struct nvme_ns_head *head);
+ bool nvme_tryget_ns_head(struct nvme_ns_head *head);
+ void nvme_put_ns_head(struct nvme_ns_head *head);
+-int nvme_cdev_add(const char *name, struct cdev *cdev,
+-		struct device *cdev_device,
+-		const struct file_operations *fops, struct module *owner);
++int nvme_cdev_add(struct cdev *cdev, struct device *cdev_device,
++		const struct file_operations *fops, struct module *owner,
++		int ctrl, int head);
+ void nvme_cdev_del(struct cdev *cdev, struct device *cdev_device);
+ int nvme_ioctl(struct block_device *bdev, blk_mode_t mode,
+ 		unsigned int cmd, unsigned long arg);
+--
+2.53.0
+

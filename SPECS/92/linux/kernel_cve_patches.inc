@@ -72,3 +72,10 @@ Patch3147: 0001-bpf-Wait-for-an-RCU-tasks-grace-period-before-freein.patch
 # BEGIN CVE-2026-98341
 Patch3148: 0001-wifi-cfg80211-don-t-free-driver-owned-scan-requests.patch
 # END CVE-2026-98341
+# BEGIN CVE-2026-98815
+Patch3149: 0001-nvme-fix-crash-and-memory-leak-during-invalid-cdev-t.patch
+Patch3150: 0002-nvme-add-nvme-get-ns-head.patch
+Patch3151: 0003-nvme-fix-cdev-lifetime.patch
+Patch3152: 0004-nvme-work-around-Wformat-security-warning.patch
+Patch3153: 0005-nvme-Do-not-drop-the-cdev-reference-twice-when-cdev.patch
+# END CVE-2026-98815

@@ -1,0 +1,127 @@
+From 45d0c2d7d338ae1606984ed92d254ca0efcef921 Mon Sep 17 00:00:00 2001
+From: Yuqiang Sun <izaiahsun@gmail.com>
+Date: Mon, 2 Nov 2026 17:50:15 +0800
+Subject: [PATCH] nvme: Do not drop the cdev reference twice when
+ cdev_device_add() fails
+
+[ Upstream commit 7dfe79db5615df8d37ae7de6d3ec099b71bf3e03 ]
+
+Since commit 9952f3882ecb ("nvme: fix cdev lifetime"),
+nvme_add_ns_cdev() and nvme_add_ns_head_cdev() take a reference to the
+namespace (or namespace head) before calling nvme_cdev_add(), to be
+dropped by the char device's release, nvme_cdev_rel(), and drop it
+themselves when nvme_cdev_add() fails. But when cdev_device_add()
+fails, nvme_cdev_add() has already put the device, and nvme_cdev_rel()
+has already dropped that reference: the caller drops it a second time.
+
+With one allocation failure injected into cdev_device_add() for a
+namespace on an NVMe over loop controller, deleting the controller
+gives, with native multipath:
+
+  BUG: KASAN: slab-use-after-free in nvme_put_ns_head+0x21/0x140
+  Write of size 4 at addr ff1100000a4ea078 by task init/1
+   nvme_put_ns_head
+   nvme_put_ns
+   nvme_remove_namespaces
+   nvme_do_delete_ctrl
+   nvme_delete_ctrl_sync
+   nvme_sysfs_delete
+  Freed by task 1:
+   kfree
+   nvme_ns_remove
+   nvme_remove_namespaces
+  refcount_t: underflow; use-after-free.
+
+Take the reference in nvme_cdev_add() instead, right before
+cdev_device_add(), and let the callers neither take nor drop it. Add
+nvme_is_ns_cdev() for the check that nvme_cdev_rel() and nvme_cdev_add()
+now share.
+
+Fixes: 9952f3882ecb ("nvme: fix cdev lifetime")
+Reviewed-by: John Garry <john.garry@linux.dev>
+Signed-off-by: Yuqiang Sun <izaiahsun@gmail.com>
+Signed-off-by: Keith Busch <kbusch@kernel.org>
+[Ankit: Backported for v6.12.123, removed the caller-side get/put from
+the v6.12 if/else form of nvme_add_ns_cdev() and
+nvme_add_ns_head_cdev().]
+Signed-off-by: Ankit Jain <ankit-aj.jain@broadcom.com>
+---
+ drivers/nvme/host/core.c      | 18 +++++++++++++++---
+ drivers/nvme/host/multipath.c |  2 --
+ 2 files changed, 15 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/nvme/host/core.c b/drivers/nvme/host/core.c
+index 95e4028..9541eaf 100644
+--- a/drivers/nvme/host/core.c
++++ b/drivers/nvme/host/core.c
+@@ -3642,10 +3642,16 @@ static int nvme_subsys_check_duplicate_ids(struct nvme_subsystem *subsys,
+ 	return 0;
+ }
+ 
++/* The char device of a namespace rather than of a namespace head */
++static bool nvme_is_ns_cdev(struct device *dev)
++{
++	return dev->parent->class == &nvme_class;
++}
++
+ static void nvme_cdev_rel(struct device *dev)
+ {
+ 	ida_free(&nvme_ns_chr_minor_ida, MINOR(dev->devt));
+-	if (dev->parent->class == &nvme_class)
++	if (nvme_is_ns_cdev(dev))
+ 		nvme_put_ns(container_of(dev, struct nvme_ns, cdev_device));
+ 	else
+ 		nvme_put_ns_head(container_of(dev, struct nvme_ns_head,
+@@ -3679,6 +3685,14 @@ int nvme_cdev_add(struct cdev *cdev, struct device *cdev_device,
+ 	device_initialize(cdev_device);
+ 	cdev_init(cdev, fops);
+ 	cdev->owner = owner;
++	/* Undone in nvme_cdev_rel() */
++	if (nvme_is_ns_cdev(cdev_device))
++		nvme_get_ns(container_of(cdev_device, struct nvme_ns,
++					 cdev_device));
++	else
++		nvme_get_ns_head(container_of(cdev_device,
++					      struct nvme_ns_head,
++					      cdev_device));
+ 	ret = cdev_device_add(cdev, cdev_device);
+ 	if (ret)
+ 		put_device(cdev_device);
+@@ -3713,14 +3727,12 @@ static int nvme_add_ns_cdev(struct nvme_ns *ns)
+ 
+ 	ns->cdev_device.parent = ns->ctrl->device;
+ 
+-	nvme_get_ns(ns); /* Undone in nvme_cdev_rel() */
+ 	ret = nvme_cdev_add(&ns->cdev, &ns->cdev_device,
+ 			    &nvme_ns_chr_fops, ns->ctrl->ops->module,
+ 			    ns->ctrl->instance, ns->head->instance);
+ 	if (ret) {
+ 		dev_err(ns->ctrl->device, "Unable to create the ng%dn%d device\n",
+ 			ns->ctrl->instance, ns->head->instance);
+-		nvme_put_ns(ns);
+ 	} else {
+ 		set_bit(NVME_NS_CDEV_LIVE, &ns->flags);
+ 	}
+diff --git a/drivers/nvme/host/multipath.c b/drivers/nvme/host/multipath.c
+index 8b500ee..f704f7e 100644
+--- a/drivers/nvme/host/multipath.c
++++ b/drivers/nvme/host/multipath.c
+@@ -565,7 +565,6 @@ static int nvme_add_ns_head_cdev(struct nvme_ns_head *head)
+ 
+ 	head->cdev_device.parent = &head->subsys->dev;
+ 
+-	nvme_get_ns_head(head); /* Undone in nvme_cdev_rel() */
+ 	ret = nvme_cdev_add(&head->cdev, &head->cdev_device,
+ 			    &nvme_ns_head_chr_fops, THIS_MODULE,
+ 			    head->subsys->instance, head->instance);
+@@ -573,7 +572,6 @@ static int nvme_add_ns_head_cdev(struct nvme_ns_head *head)
+ 		dev_err(disk_to_dev(head->disk),
+ 			"Unable to create the ng%dn%d device\n",
+ 			head->subsys->instance, head->instance);
+-		nvme_put_ns_head(head);
+ 	} else {
+ 		set_bit(NVME_NSHEAD_CDEV_LIVE, &head->flags);
+ 	}
+--
+2.53.0
+
