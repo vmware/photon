@@ -14,7 +14,7 @@
 Summary:        Kernel
 Name:           linux-esx
 Version:        5.10.276
-Release:        1%{?kat_build:.kat}%{?dist}
+Release:        2%{?kat_build:.kat}%{?dist}
 License:        GPLv2
 URL:            http://www.kernel.org
 Group:          System Environment/Kernel
@@ -579,6 +579,8 @@ ln -sf linux-%{uname_r}.cfg /boot/photon.cfg
 %{_usrsrc}/linux-headers-%{uname_r}
 
 %changelog
+* Thu Dec 31 2026 Ajay Kaher <ajay.kaher@broadcom.com> 5.10.276-2
+- Fixes CVE-2026-145930
 * Fri Dec 11 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 5.10.276-1
 - Update to version 5.10.276
 * Thu Dec 10 2026 Shivani Agarwal <shivani.agarwal@broadcom.com> 5.10.275-6

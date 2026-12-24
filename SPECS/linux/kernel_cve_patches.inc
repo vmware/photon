@@ -460,3 +460,6 @@ Patch3217: 0001-nfsd-fix-stale-s2s_cp_stateids-IDR-entry-for-async-C.patch
 # BEGIN CVE-2026-74310
 Patch3218: 0001-vhost-net-complete-zerocopy-ubufs-only-once.patch
 # END CVE-2026-74310
+# BEGIN CVE-2026-145930
+Patch3219: 0001-tls-set-the-copy-cursor-before-cloning-plaintext.patch
+# END CVE-2026-145930
