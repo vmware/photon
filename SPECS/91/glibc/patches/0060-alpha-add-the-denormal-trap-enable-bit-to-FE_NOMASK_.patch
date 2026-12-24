@@ -1,0 +1,36 @@
+From f0243559655cd0d2cfd8a59ff50f926f3f1e8d86 Mon Sep 17 00:00:00 2001
+From: Matt Turner <mattst88@gmail.com>
+Date: Mon, 3 Aug 2026 19:55:06 -0400
+Subject: [PATCH] alpha: add the denormal trap enable bit to FE_NOMASK_ENV
+
+FE_NOMASK_ENV is the floating-point environment in which no exception is
+masked, so it must enable every exception that FE_ALL_EXCEPT covers.  On
+Alpha that includes the GNU extension FE_DENORMAL, whose SWCR trap enable
+bit is IEEE_TRAP_ENABLE_DNO (bit 6).
+
+The constant only set bits 1 through 5 (INV, DZE, OVF, UNF and INE), so
+after fesetenv (FE_NOMASK_ENV) a subsequent fegetexcept () returned
+0x3e0000 rather than FE_ALL_EXCEPT (0x7e0000), and denormal exceptions
+stayed masked.  Set bit 6 as well.
+
+Fixes math/test-fenv-return on alpha.
+
+Reviewed-by: Adhemerval Zanella  <adhemerval.zanella@linaro.org>
+(cherry picked from commit 8e41f6008df3b5d56df199e8b4d19891666857a4)
+---
+ sysdeps/alpha/fpu/bits/fenv.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/sysdeps/alpha/fpu/bits/fenv.h b/sysdeps/alpha/fpu/bits/fenv.h
+index b1135f1f0a6d2c87de09cdccf90a94f6b72c2596..530f298914acae28b31a09bf2b7b53ebd6ea3599 100644
+--- a/sysdeps/alpha/fpu/bits/fenv.h
++++ b/sysdeps/alpha/fpu/bits/fenv.h
+@@ -121,7 +121,7 @@ typedef unsigned long int fenv_t;
+ 
+ #ifdef __USE_GNU
+ /* Floating-point environment where none of the exceptions are masked.  */
+-# define FE_NOMASK_ENV	((const fenv_t *) 0x880000000000003eUL)
++# define FE_NOMASK_ENV	((const fenv_t *) 0x880000000000007eUL)
+ 
+ /* Floating-point environment with (processor-dependent) non-IEEE floating
+    point.  In this case, mapping denormals to zero.  */

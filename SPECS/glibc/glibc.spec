@@ -1,4 +1,4 @@
-%global build_if %{photon_subrelease} >= 91
+%global build_if %{photon_subrelease} >= 92
 %global security_hardening nonow
 %define glibc_target_cpu %{_build}
 %global __brp_elfperms  /bin/true
@@ -6,7 +6,7 @@
 Summary:        Main C library
 Name:           glibc
 Version:        2.43
-Release:        8%{?dist}
+Release:        9%{?dist}
 URL:            http://www.gnu.org/software/libc
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -36,6 +36,7 @@ Requires:       filesystem
 Requires:       %{name}-libs = %{version}-%{release}
 
 Conflicts:      %{name}-i18n < 2.36-4
+Conflicts:      %{name}-tools < 2.43-9
 
 %define ExtraBuildRequires bison, python3
 
@@ -89,6 +90,7 @@ These is gconv modules for iconv() and iconv tools.
 Summary:    tools for glibc
 Group:      Applications/System
 Requires:   %{name} = %{version}-%{release}
+Requires:   libselinux
 
 %description tools
 Extra tools for glibc.
@@ -97,6 +99,7 @@ Extra tools for glibc.
 Summary:    Name Service Cache Daemon
 Group:      Applications/System
 Requires:   %{name} = %{version}-%{release}
+Requires:   libselinux
 
 %description nscd
 Name Service Cache Daemon
@@ -158,12 +161,13 @@ cd %{_builddir}/%{name}-build
         --enable-kernel=3.2 \
         --enable-bind-now \
         --enable-stack-protector=strong \
+        --enable-selinux \
         --disable-silent-rules \
         --disable-crypt \
         libc_cv_slibdir=%{_libdir}
 
 # Sometimes we have false "out of memory" make error
-# just rerun/continue make to workaroung it.
+# just rerun/continue make to workaround it.
 %make_build || %make_build || %make_build
 
 %install
@@ -290,7 +294,6 @@ fi
 %{_bindir}/ldd
 %{_bindir}/locale
 %{_bindir}/localedef
-%{_bindir}/makedb
 %{_bindir}/tzselect
 %{_bindir}/zdump
 %{_libexecdir}/*
@@ -319,6 +322,7 @@ fi
 
 %files tools
 %defattr(-,root,root)
+%{_bindir}/makedb
 %{_bindir}/mtrace
 %{_bindir}/pcprofiledump
 %{_bindir}/pldd
@@ -359,6 +363,10 @@ fi
 %defattr(-,root,root)
 
 %changelog
+* Tue Dec 22 2026 michellew-vmware <michelle.wang@broadcom.com> 2.43-9
+- Split glibc into 91 and 92+ for selinux enable in 92
+- Explicitly require libselinux in glibc-tools and glibc-nscd
+- Move makedb to glibc-tools so that glibc doesn't require libselinux
 * Thu Nov 26 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.43-8
 - Sync branch, fix CVEs
 * Mon Aug 17 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 2.43-7

@@ -1,0 +1,262 @@
+From 3d9dc91252c8152dcccf073950ddb00203f0a04d Mon Sep 17 00:00:00 2001
+From: Alexey Makhalov <alexey.makhalov@broadcom.com>
+Date: Thu, 4 Jun 2026 02:30:50 +0000
+Subject: [PATCH] malloc arena fix
+
+This patch assumes TCACHE is disabled in glibc
+
+Signed-off-by: Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com>
+---
+ elf/dl-tunables.list |  5 ++++
+ malloc/arena.c       | 62 ++++++++++++++++++++++++++++++++++++++++++++
+ malloc/malloc.c      | 38 +++++++++++++++++++++++++++
+ malloc/malloc.h      |  1 +
+ 4 files changed, 106 insertions(+)
+
+diff --git a/elf/dl-tunables.list b/elf/dl-tunables.list
+index 5bc5f037..a4ebfd48 100644
+--- a/elf/dl-tunables.list
++++ b/elf/dl-tunables.list
+@@ -65,6 +65,11 @@ glibc {
+       env_alias: MALLOC_ARENA_TEST
+       minval: 1
+     }
++    arena_stickiness {
++      type: SIZE_T
++      env_alias: MALLOC_ARENA_STICKINESS
++      security_level: SXID_IGNORE
++    }
+     tcache_max {
+       type: SIZE_T
+     }
+diff --git a/malloc/arena.c b/malloc/arena.c
+index 5bfcd7f9..2e91e7a0 100644
+--- a/malloc/arena.c
++++ b/malloc/arena.c
+@@ -78,6 +78,12 @@ typedef struct _heap_info
+   char pad[-3 * SIZE_SZ & MALLOC_ALIGN_MASK];
+ } heap_info;
+ 
++typedef struct _arena_tracker
++{
++  mstate arena; /* Arena most recently tracked for growth. */
++  size_t growth; /* Current size in bytes. */
++} arena_tracker;
++
+ /* Get a compile-time error if the heap_info padding is not correct
+    to make alignment work as expected in sYSMALLOc.  */
+ extern int sanity_check_heap_info_alignment[(sizeof (heap_info)
+@@ -88,6 +94,8 @@ extern int sanity_check_heap_info_alignment[(sizeof (heap_info)
+ 
+ static __thread mstate thread_arena attribute_tls_model_ie;
+ 
++static __thread arena_tracker thread_arena_tracker attribute_tls_model_ie;
++
+ /* Arena free list.  free_list_lock synchronizes access to the
+    free_list variable below, and the next_free and attached_threads
+    members of struct malloc_state objects.  No other locks must be
+@@ -235,6 +243,7 @@ TUNABLE_CALLBACK_FNDECL (set_perturb_byte, int32_t)
+ TUNABLE_CALLBACK_FNDECL (set_trim_threshold, size_t)
+ TUNABLE_CALLBACK_FNDECL (set_arena_max, size_t)
+ TUNABLE_CALLBACK_FNDECL (set_arena_test, size_t)
++TUNABLE_CALLBACK_FNDECL (set_arena_stickiness, size_t)
+ #if USE_TCACHE
+ TUNABLE_CALLBACK_FNDECL (set_tcache_max, size_t)
+ TUNABLE_CALLBACK_FNDECL (set_tcache_count, size_t)
+@@ -287,6 +296,7 @@ __ptmalloc_init (void)
+   TUNABLE_GET (mmap_max, int32_t, TUNABLE_CALLBACK (set_mmaps_max));
+   TUNABLE_GET (arena_max, size_t, TUNABLE_CALLBACK (set_arena_max));
+   TUNABLE_GET (arena_test, size_t, TUNABLE_CALLBACK (set_arena_test));
++  TUNABLE_GET (arena_stickiness, size_t, TUNABLE_CALLBACK (set_arena_stickiness));
+ # if USE_TCACHE
+   TUNABLE_GET (tcache_max, size_t, TUNABLE_CALLBACK (set_tcache_max));
+   TUNABLE_GET (tcache_count, size_t, TUNABLE_CALLBACK (set_tcache_count));
+@@ -877,6 +887,58 @@ arena_get_retry (mstate ar_ptr, size_t bytes)
+ }
+ #endif
+ 
++static void
++arena_stickiness_track_alloc (void *victim)
++{
++  if (!victim || chunk_is_mmapped (mem2chunk (victim)))
++    return;
++
++  if (thread_arena_tracker.arena != arena_for_chunk (mem2chunk (victim))) {
++    thread_arena_tracker.growth = 0;
++    thread_arena_tracker.arena = arena_for_chunk (mem2chunk (victim));
++  } else {
++    thread_arena_tracker.growth += chunksize (mem2chunk (victim));
++    if (thread_arena_tracker.growth >= mp_.arena_stickiness) {
++      /* Swtich thread to the next arena */
++      mstate replaced_arena = thread_arena;
++      mstate next_to_use = replaced_arena->next;
++
++      __libc_lock_lock (free_list_lock);
++      detach_arena (replaced_arena);
++#if 0
++      /* If this was the last attached thread for this arena, put the
++	 arena on the free list.  */
++      if (replaced_arena->attached_threads == 0)
++	{
++	  replaced_arena->next_free = free_list;
++	  free_list = replaced_arena;
++	}
++#endif
++      if (next_to_use->attached_threads == 0)
++        remove_from_free_list (next_to_use);
++      ++next_to_use->attached_threads;
++
++      __libc_lock_unlock (free_list_lock);
++      thread_arena = next_to_use;
++    }
++  }
++}
++
++/* chunk must be valid and not mmaped.  */
++static void
++arena_stickiness_track_free (mchunkptr chunk)
++{
++  if (thread_arena_tracker.arena == arena_for_chunk (chunk)) {
++    size_t size = chunksize (chunk);
++
++    /* Underflow protection to prevent rolling over to SIZE_MAX */
++    if (thread_arena_tracker.growth >= size)
++        thread_arena_tracker.growth -= size;
++    else
++        thread_arena_tracker.growth = 0;
++    }
++}
++
+ void
+ __malloc_arena_thread_freeres (void)
+ {
+diff --git a/malloc/malloc.c b/malloc/malloc.c
+index a49e2119..87350c7b 100644
+--- a/malloc/malloc.c
++++ b/malloc/malloc.c
+@@ -1766,6 +1766,7 @@ struct malloc_par
+   INTERNAL_SIZE_T mmap_threshold;
+   INTERNAL_SIZE_T arena_test;
+   INTERNAL_SIZE_T arena_max;
++  INTERNAL_SIZE_T arena_stickiness;
+ 
+   /* Transparent Large Page support.  */
+   enum malloc_thp_mode_t thp_mode;
+@@ -1826,6 +1827,7 @@ static struct malloc_par mp_ =
+   .trim_threshold = DEFAULT_TRIM_THRESHOLD,
+ #define NARENAS_FROM_NCORES(n) ((n) * (sizeof (long) == 4 ? 2 : 8))
+   .arena_test = NARENAS_FROM_NCORES (1),
++  .arena_stickiness = 0,
+   .thp_mode = malloc_thp_mode_not_supported
+ #if USE_TCACHE
+   ,
+@@ -3271,6 +3273,8 @@ __libc_malloc2 (size_t bytes)
+       victim = tag_new_usable (_int_malloc (&main_arena, bytes));
+       assert (!victim || chunk_is_mmapped (mem2chunk (victim)) ||
+ 	      &main_arena == arena_for_chunk (mem2chunk (victim)));
++      if (mp_.arena_stickiness > 0)
++        arena_stickiness_track_alloc (victim);
+       return victim;
+     }
+ 
+@@ -3293,6 +3297,10 @@ __libc_malloc2 (size_t bytes)
+ 
+   assert (!victim || chunk_is_mmapped (mem2chunk (victim)) ||
+           ar_ptr == arena_for_chunk (mem2chunk (victim)));
++
++  if (mp_.arena_stickiness > 0)
++    arena_stickiness_track_alloc (victim);
++
+   return victim;
+ }
+ 
+@@ -3350,6 +3358,9 @@ __libc_free (void *mem)
+   /* Mark the chunk as belonging to the library again.  */
+   tag_region (chunk2mem (p), memsize (p));
+ 
++  if (mp_.arena_stickiness > 0)
++    arena_stickiness_track_free (p);
++
+   INTERNAL_SIZE_T size = chunksize (p);
+ 
+   if (__glibc_unlikely (misaligned_chunk (p)))
+@@ -3490,9 +3501,16 @@ __libc_realloc (void *oldmem, size_t bytes)
+       assert (!newp || chunk_is_mmapped (mem2chunk (newp)) ||
+ 	      ar_ptr == arena_for_chunk (mem2chunk (newp)));
+ 
++      if (mp_.arena_stickiness > 0) {
++        arena_stickiness_track_free (oldp);
++        arena_stickiness_track_alloc (newp);
++      }
++
+       return newp;
+     }
+ 
++  if (mp_.arena_stickiness > 0)
++    arena_stickiness_track_free (oldp);
+   __libc_lock_lock (ar_ptr->mutex);
+ 
+   newp = _int_realloc (ar_ptr, oldp, oldsize, nb);
+@@ -3515,6 +3533,9 @@ __libc_realloc (void *oldmem, size_t bytes)
+         }
+     }
+ 
++  if (mp_.arena_stickiness > 0)
++    arena_stickiness_track_alloc (newp);
++
+   return newp;
+ }
+ libc_hidden_def (__libc_realloc)
+@@ -3740,6 +3761,9 @@ __libc_calloc2 (size_t sz)
+       return mem;
+     }
+ 
++  if (mp_.arena_stickiness > 0)
++    arena_stickiness_track_alloc (mem);
++
+ #if MORECORE_CLEARS
+   if (perturb_byte == 0 && (p == oldtop && csz > oldtopsize))
+     {
+@@ -5076,6 +5100,15 @@ do_set_arena_max (size_t value)
+   return 1;
+ }
+ 
++static inline int
++__always_inline
++do_set_arena_stickiness (size_t value)
++{
++  LIBC_PROBE (memory_mallopt_arena_stickiness, 2, value, mp_.arena_stickiness);
++  mp_.arena_stickiness = value;
++  return 1;
++}
++
+ #if USE_TCACHE
+ static __always_inline int
+ do_set_tcache_max (size_t value)
+@@ -5202,6 +5235,11 @@ __libc_mallopt (int param_number, int value)
+       if (value > 0)
+ 	res = do_set_arena_max (value);
+       break;
++
++    case M_ARENA_STICKINESS:
++      if (value > 0)
++	res = do_set_arena_stickiness (value);
++      break;
+     }
+   __libc_lock_unlock (av->mutex);
+   return res;
+diff --git a/malloc/malloc.h b/malloc/malloc.h
+index c0de7451..8b2916c4 100644
+--- a/malloc/malloc.h
++++ b/malloc/malloc.h
+@@ -139,6 +139,7 @@ extern struct mallinfo2 mallinfo2 (void) __THROW;
+ #define M_PERTURB           -6
+ #define M_ARENA_TEST        -7
+ #define M_ARENA_MAX         -8
++#define M_ARENA_STICKINESS  -9
+ 
+ /* General SVID/XPG interface to tunable parameters. */
+ extern int mallopt (int __param, int __val) __THROW;
+-- 
+2.53.0
+

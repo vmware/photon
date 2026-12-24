@@ -1,0 +1,25 @@
+From 41a489d0532d145601f74809a03f8c3df971a0b6 Mon Sep 17 00:00:00 2001
+From: Aurelien Jarno <aurelien@aurel32.net>
+Date: Wed, 25 Nov 2026 23:16:48 +0100
+Subject: [PATCH] Add BZ entries for recent commit to NEWS
+
+BZ 34993
+BZ 35053
+---
+ NEWS | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/NEWS b/NEWS
+index 15ec6606689ef60a8fd1ca877e3d375345a308bf..65e019801651b6c3d545bb93e9c362b77acfc1e4 100644
+--- a/NEWS
++++ b/NEWS
+@@ -93,6 +93,9 @@ The following bugs are resolved with this release:
+     past the destination (CVE-2026-115819)
+   [34991] regex: regex: double free after partial realloc failure
+     (CVE-2026-100290)
++  [34993] glob: double free in prefix_array after a memory allocation
++    failure (CVE-2026-126765)
++  [35053] math: math: lgammaf@GLIBC_2.23 writes to signgam since 2.43
+ 
+ Version 2.43
+ 
