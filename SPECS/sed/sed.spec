@@ -1,7 +1,9 @@
+%global build_if %{photon_subrelease} >= 92
+
 Summary:    Stream editor
 Name:       sed
 Version:    4.8
-Release:    6%{?dist}
+Release:    7%{?dist}
 URL:        http://www.gnu.org/software/sed
 Group:      Applications/Editors
 Vendor:     VMware, Inc.
@@ -13,6 +15,11 @@ Source1: license.txt
 %include %{SOURCE1}
 
 BuildRequires:  libacl-devel
+
+# libselinux is built with sed in its chroot. ExtraBuildRequires keeps
+# libselinux-devel out of the dependency graph to avoid a cycle. No need to
+# add libselinux to Requires, libsolv will auto resolve it.
+%define ExtraBuildRequires libselinux-devel
 
 Requires:       libacl
 
@@ -39,7 +46,8 @@ These are the additional language files of sed.
 %build
 %configure \
     --htmldir=%{_defaultdocdir}/%{name}-%{version} \
-    --disable-silent-rules
+    --disable-silent-rules \
+    --with-selinux
 
 %make_build
 
@@ -65,6 +73,8 @@ make check %{?_smp_mflags}
 %defattr(-,root,root)
 
 %changelog
+* Thu Dec 24 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 4.8-7
+- Enable selinux support (92+)
 * Wed Apr 15 2026 Mukul Sikka <mukul.sikka@broadcom.com> 4.8-6
 - CVE-2026-5958
 * Wed Dec 11 2024 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 4.8-5
