@@ -8,7 +8,7 @@
 Summary:        Samba Client Programs
 Name:           samba-client
 Version:        4.24.5
-Release:        6%{?dist}
+Release:        7%{?dist}
 Group:          Productivity/Networking
 Vendor:         VMware, Inc.
 Distribution:   Photon
@@ -33,7 +33,6 @@ BuildRequires: gcc
 BuildRequires: gnutls-devel
 BuildRequires: jansson-devel
 BuildRequires: libxml2-devel
-BuildRequires: lmdb
 BuildRequires: openldap-devel
 BuildRequires: libxcrypt-devel
 BuildRequires: perl-Parse-Yapp
@@ -59,7 +58,6 @@ Requires: libxslt
 Requires: gnutls
 Requires: jansson
 Requires: libxml2
-Requires: lmdb
 Requires: openldap
 Requires: dbus
 Requires: libtalloc
@@ -587,6 +585,8 @@ rm -rf %{buildroot}/*
 %{_libdir}/samba/libpyldb-util.cpython-*-private-samba.so
 
 %changelog
+* Wed Dec 23 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.24.5-7
+- Remove stale lmdb r=build requires and requires
 * Wed Nov 04 2026 Vamsi Krishna Brahmajosyula <vamsi-krishna.brahmajosyula@broadcom.com> 4.24.5-6
 - extend release to 91
 * Mon Sep 21 2026 Brennan Lamoreaux <brennan.lamoreaux@broadcom.com> 4.24.5-5

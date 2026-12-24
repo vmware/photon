@@ -1,0 +1,72 @@
+From: Debian Berkeley DB Group <pkg-db-devel@lists.alioth.debian.org>
+Date: Tue, 22 Dec 2015 09:36:38 +0100
+Subject: Debian quirks to make shared library versioned
+
+---
+ libraries/liblmdb/Makefile | 28 +++++++++++++++++-----------
+ 1 file changed, 17 insertions(+), 11 deletions(-)
+
+diff --git a/libraries/liblmdb/Makefile b/libraries/liblmdb/Makefile
+index 000f1f9..871cc0a 100644
+--- a/libraries/liblmdb/Makefile
++++ b/libraries/liblmdb/Makefile
+@@ -27,10 +27,11 @@ CFLAGS	= $(THREADS) $(OPT) $(W) $(XCFLAGS)
+ LDLIBS	=
+ SOLIBS	=
+ SOEXT	= .so
+-prefix	= /usr/local
++SOVER   = 0
++prefix	= /usr
+ exec_prefix = $(prefix)
+ bindir = $(exec_prefix)/bin
+-libdir = $(exec_prefix)/lib
++libdir = $(exec_prefix)/lib/$(DEB_HOST_MULTIARCH)
+ includedir = $(prefix)/include
+ datarootdir = $(prefix)/share
+ mandir = $(datarootdir)/man
+@@ -38,7 +39,7 @@ mandir = $(datarootdir)/man
+ ########################################################################
+ 
+ IHDRS	= lmdb.h
+-ILIBS	= liblmdb.a liblmdb$(SOEXT)
++ILIBS	= liblmdb.a liblmdb$(SOEXT) liblmdb$(SOEXT).$(SOVER) liblmdb$(SOEXT).$(SOVER).0.0
+ IPROGS	= mdb_stat mdb_copy mdb_dump mdb_load
+ IDOCS	= mdb_stat.1 mdb_copy.1 mdb_dump.1 mdb_load.1
+ PROGS	= $(IPROGS) mtest mtest2 mtest3 mtest4 mtest5
+@@ -49,13 +50,13 @@ install: $(ILIBS) $(IPROGS) $(IHDRS)
+ 	mkdir -p $(DESTDIR)$(libdir)
+ 	mkdir -p $(DESTDIR)$(includedir)
+ 	mkdir -p $(DESTDIR)$(mandir)/man1
+-	for f in $(IPROGS); do cp $$f $(DESTDIR)$(bindir); done
+-	for f in $(ILIBS); do cp $$f $(DESTDIR)$(libdir); done
+-	for f in $(IHDRS); do cp $$f $(DESTDIR)$(includedir); done
+-	for f in $(IDOCS); do cp $$f $(DESTDIR)$(mandir)/man1; done
++	for f in $(IPROGS); do cp -pP $$f $(DESTDIR)$(bindir); done
++	for f in $(ILIBS); do cp -pP $$f $(DESTDIR)$(libdir); done
++	for f in $(IHDRS); do cp -pP $$f $(DESTDIR)$(includedir); done
++	for f in $(IDOCS); do cp -pP $$f $(DESTDIR)$(mandir)/man1; done
+ 
+ clean:
+-	rm -rf $(PROGS) *.[ao] *.[ls]o *~ testdb
++	rm -rf $(PROGS) *.[ao] *.[ls]o *.[ls]o.* *~ testdb
+ 
+ test:	all
+ 	rm -rf testdb && mkdir testdb
+@@ -64,9 +65,14 @@ test:	all
+ liblmdb.a:	mdb.o midl.o
+ 	$(AR) rs $@ mdb.o midl.o
+ 
+-liblmdb$(SOEXT):	mdb.lo midl.lo
+-#	$(CC) $(LDFLAGS) -pthread -shared -Wl,-Bsymbolic -o $@ mdb.o midl.o $(SOLIBS)
+-	$(CC) $(LDFLAGS) -pthread -shared -o $@ mdb.lo midl.lo $(SOLIBS)
++liblmdb$(SOEXT).$(SOVER).0.0:	mdb.lo midl.lo
++	$(CC) $(LDFLAGS) -fPIC -Wl,-soname,liblmdb$(SOEXT).$(SOVER) -pthread -Wl,-Bsymbolic -shared -o $@ mdb.lo midl.lo $(SOLIBS)
++
++liblmdb$(SOEXT).$(SOVER):	liblmdb$(SOEXT).$(SOVER).0.0
++	ln -sf liblmdb$(SOEXT).$(SOVER).0.0 liblmdb$(SOEXT).$(SOVER)
++
++liblmdb$(SOEXT):	liblmdb$(SOEXT).$(SOVER)
++	ln -sf liblmdb$(SOEXT).$(SOVER) liblmdb$(SOEXT)
+ 
+ mdb_stat: mdb_stat.o liblmdb.a
+ mdb_copy: mdb_copy.o liblmdb.a

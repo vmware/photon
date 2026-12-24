@@ -1,9 +1,11 @@
+%global build_if %{photon_subrelease} >= 91
+
 %define socket_dir  /run/saslauthd
 
 Summary:        Cyrus Simple Authentication Service Layer (SASL) library
 Name:           cyrus-sasl
 Version:        2.1.28
-Release:        7%{?dist}
+Release:        8%{?dist}
 URL:            https://github.com/cyrusimap/cyrus-sasl
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -156,6 +158,8 @@ rm -rf %{buildroot}/*
 %{_includedir}/*
 
 %changelog
+* Sun Dec 20 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 2.1.28-8
+- Bump as a part of lmdb upgrade
 * Mon Sep 28 2026 Dweep Advani <dweep.advani@broadcom.com> 2.1.28-7
 - Fix issue of pluginviewer not able to detect all plugins
 * Tue Sep 16 2025 Francisco Jose Mulero <francisco-jose.mulero@broadcom.com> 2.1.28-6
