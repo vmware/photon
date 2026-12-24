@@ -79,3 +79,5 @@ Patch3151: 0003-nvme-fix-cdev-lifetime.patch
 Patch3152: 0004-nvme-work-around-Wformat-security-warning.patch
 Patch3153: 0005-nvme-Do-not-drop-the-cdev-reference-twice-when-cdev.patch
 # END CVE-2026-98815
+# Fixes CVE-2026-74314
+Patch3154: 0001-bpf-Cancel-special-fields-on-map-value-recycle.patch

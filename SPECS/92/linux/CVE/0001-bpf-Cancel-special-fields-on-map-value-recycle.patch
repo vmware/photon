@@ -1,0 +1,221 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Justin Suess <utilityemal77@gmail.com>
+Date: Tue, 9 Jun 2026 22:25:44 +0200
+Subject: [PATCH] bpf: Cancel special fields on map value recycle
+
+commit a3a81d247651218e47153f2d2afd7aee236726fd upstream.
+
+Map update and delete paths currently call bpf_obj_free_fields() when a
+value is being replaced or recycled. That makes field destruction depend
+on the context of the update/delete operation. For tracing programs this
+can include NMI context, where referenced kptr destructors, uptr
+unpinning, and graph root destruction are not generally safe.
+
+Introduce bpf_obj_cancel_fields() for the reusable-value path. It only
+performs NMI-safe cleanup for timer, workqueue, and task_work fields.
+Fields that need full destruction are left attached to the recycled value
+and are destroyed by the final cleanup path instead.
+
+Switch array and hashtab update/delete/recycle paths to this cancel
+helper. Keep bpf_obj_free_fields() for final map destruction and for
+bpf_mem_alloc destructors. Preallocated hashtabs do not have allocator
+destructors, so teardown continues to walk the normal and extra elements
+and fully destroy their fields.
+
+This deliberately relaxes the eager-free semantics of map update/delete
+for special fields. Programs that relied on a recycled map slot becoming
+empty immediately after update/delete were relying on behavior that
+cannot be implemented safely from every BPF execution context without
+offloading arbitrary destructors.
+
+There is a chance this change breaks programs making assumptions
+regarding the eager freeing of fields. If so, we can relax semantics to
+cancellation only when irqs_disabled() is true in the future. However,
+theoretically, map values that get reused eagerly already have weaker
+guarantees as parallel users can recreate freed fields before the new
+element becomes visible again.
+
+Fixes: 14a324f6a67e ("bpf: Wire up freeing of referenced kptr")
+Signed-off-by: Justin Suess <utilityemal77@gmail.com>
+Co-developed-by: Kumar Kartikeya Dwivedi <memxor@gmail.com>
+Signed-off-by: Kumar Kartikeya Dwivedi <memxor@gmail.com>
+Link: https://lore.kernel.org/r/20260609202548.3571690-3-memxor@gmail.com
+Signed-off-by: Alexei Starovoitov <ast@kernel.org>
+[ 6.12: 6.12 has no bpf_map_free_internal_structs(), BPF_TASK_WORK or
+  BPF_F_ALL_CPUS, so bpf_obj_cancel_fields() cancels only timer and
+  workqueue fields, and the single-cpu update hunks do not apply.
+  Final destruction is unchanged: array_map_free(),
+  htab_free_prealloced_fields() and the htab bpf_mem_alloc destructors
+  (451a84a3ad3c) still call bpf_obj_free_fields(). Selftest changes
+  dropped. ]
+---
+ include/linux/bpf.h   |  1 +
+ kernel/bpf/arraymap.c |  6 +++---
+ kernel/bpf/hashtab.c  | 26 +++++++++++++++-----------
+ kernel/bpf/syscall.c  |  8 ++++++++
+ 4 files changed, 27 insertions(+), 14 deletions(-)
+
+diff --git a/include/linux/bpf.h b/include/linux/bpf.h
+index f659415ec419..9e78e0d6bf07 100644
+--- a/include/linux/bpf.h
++++ b/include/linux/bpf.h
+@@ -2315,6 +2315,7 @@ struct btf_record *btf_record_dup(const struct btf_record *rec);
+ bool btf_record_equal(const struct btf_record *rec_a, const struct btf_record *rec_b);
+ void bpf_obj_free_timer(const struct btf_record *rec, void *obj);
+ void bpf_obj_free_workqueue(const struct btf_record *rec, void *obj);
++void bpf_obj_cancel_fields(struct bpf_map *map, void *obj);
+ void bpf_obj_free_fields(const struct btf_record *rec, void *obj);
+ void __bpf_obj_drop_impl(void *p, const struct btf_record *rec, bool percpu);
+ 
+diff --git a/kernel/bpf/arraymap.c b/kernel/bpf/arraymap.c
+index 44bae020a2ad..db90f304f20e 100644
+--- a/kernel/bpf/arraymap.c
++++ b/kernel/bpf/arraymap.c
+@@ -368,7 +368,7 @@ static long array_map_update_elem(struct bpf_map *map, void *key, void *value,
+ 	if (array->map.map_type == BPF_MAP_TYPE_PERCPU_ARRAY) {
+ 		val = this_cpu_ptr(array->pptrs[index & array->index_mask]);
+ 		copy_map_value(map, val, value);
+-		bpf_obj_free_fields(array->map.record, val);
++		bpf_obj_cancel_fields(map, val);
+ 	} else {
+ 		val = array->value +
+ 			(u64)array->elem_size * (index & array->index_mask);
+@@ -376,7 +376,7 @@ static long array_map_update_elem(struct bpf_map *map, void *key, void *value,
+ 			copy_map_value_locked(map, val, value, false);
+ 		else
+ 			copy_map_value(map, val, value);
+-		bpf_obj_free_fields(array->map.record, val);
++		bpf_obj_cancel_fields(map, val);
+ 	}
+ 	return 0;
+ }
+@@ -413,7 +413,7 @@ int bpf_percpu_array_update(struct bpf_map *map, void *key, void *value,
+ 	pptr = array->pptrs[index & array->index_mask];
+ 	for_each_possible_cpu(cpu) {
+ 		copy_map_value_long(map, per_cpu_ptr(pptr, cpu), value + off);
+-		bpf_obj_free_fields(array->map.record, per_cpu_ptr(pptr, cpu));
++		bpf_obj_cancel_fields(map, per_cpu_ptr(pptr, cpu));
+ 		off += size;
+ 	}
+ 	rcu_read_unlock();
+diff --git a/kernel/bpf/hashtab.c b/kernel/bpf/hashtab.c
+index 43c794906f41..08cf420ec30e 100644
+--- a/kernel/bpf/hashtab.c
++++ b/kernel/bpf/hashtab.c
+@@ -260,6 +260,10 @@ static void htab_free_prealloced_fields(struct bpf_htab *htab)
+ 
+ 	if (IS_ERR_OR_NULL(htab->map.record))
+ 		return;
++	/*
++	 * Preallocated maps do not have a bpf_mem_alloc destructor, so fully
++	 * destroy every element, including the extra elements.
++	 */
+ 	if (htab_has_extra_elems(htab))
+ 		num_entries += num_possible_cpus();
+ 	for (i = 0; i < num_entries; i++) {
+@@ -864,19 +868,19 @@ static int htab_lru_map_gen_lookup(struct bpf_map *map,
+ 	return insn - insn_buf;
+ }
+ 
+-static void check_and_free_fields(struct bpf_htab *htab,
+-				  struct htab_elem *elem)
++static void check_and_cancel_fields(struct bpf_htab *htab,
++				    struct htab_elem *elem)
+ {
+ 	if (htab_is_percpu(htab)) {
+ 		void __percpu *pptr = htab_elem_get_ptr(elem, htab->map.key_size);
+ 		int cpu;
+ 
+ 		for_each_possible_cpu(cpu)
+-			bpf_obj_free_fields(htab->map.record, per_cpu_ptr(pptr, cpu));
++			bpf_obj_cancel_fields(&htab->map, per_cpu_ptr(pptr, cpu));
+ 	} else {
+ 		void *map_value = htab_elem_value(elem, htab->map.key_size);
+ 
+-		bpf_obj_free_fields(htab->map.record, map_value);
++		bpf_obj_cancel_fields(&htab->map, map_value);
+ 	}
+ }
+ 
+@@ -904,7 +908,7 @@ static bool htab_lru_map_delete_node(void *arg, struct bpf_lru_node *node)
+ 	hlist_nulls_for_each_entry_rcu(l, n, head, hash_node)
+ 		if (l == tgt_l) {
+ 			hlist_nulls_del_rcu(&l->hash_node);
+-			check_and_free_fields(htab, l);
++			check_and_cancel_fields(htab, l);
+ 			bpf_map_dec_elem_count(&htab->map);
+ 			break;
+ 		}
+@@ -975,7 +979,7 @@ static int htab_map_get_next_key(struct bpf_map *map, void *key, void *next_key)
+ 
+ static void htab_elem_free(struct bpf_htab *htab, struct htab_elem *l)
+ {
+-	check_and_free_fields(htab, l);
++	check_and_cancel_fields(htab, l);
+ 
+ 	migrate_disable();
+ 	if (htab->map.map_type == BPF_MAP_TYPE_PERCPU_HASH)
+@@ -1033,7 +1037,7 @@ static void free_htab_elem(struct bpf_htab *htab, struct htab_elem *l)
+ 
+ 	if (htab_is_prealloc(htab)) {
+ 		bpf_map_dec_elem_count(&htab->map);
+-		check_and_free_fields(htab, l);
++		check_and_cancel_fields(htab, l);
+ 		pcpu_freelist_push(&htab->freelist, &l->fnode);
+ 	} else {
+ 		dec_elem_count(htab);
+@@ -1050,7 +1054,7 @@ static void pcpu_copy_value(struct bpf_htab *htab, void __percpu *pptr,
+ 		/* copy true value_size bytes */
+ 		ptr = this_cpu_ptr(pptr);
+ 		copy_map_value(&htab->map, ptr, value);
+-		bpf_obj_free_fields(htab->map.record, ptr);
++		bpf_obj_cancel_fields(&htab->map, ptr);
+ 	} else {
+ 		u32 size = round_up(htab->map.value_size, 8);
+ 		int off = 0, cpu;
+@@ -1058,7 +1062,7 @@ static void pcpu_copy_value(struct bpf_htab *htab, void __percpu *pptr,
+ 		for_each_possible_cpu(cpu) {
+ 			ptr = per_cpu_ptr(pptr, cpu);
+ 			copy_map_value_long(&htab->map, ptr, value + off);
+-			bpf_obj_free_fields(htab->map.record, ptr);
++			bpf_obj_cancel_fields(&htab->map, ptr);
+ 			off += size;
+ 		}
+ 	}
+@@ -1290,7 +1294,7 @@ static long htab_map_update_elem(struct bpf_map *map, void *key, void *value,
+ 		if (htab_is_prealloc(htab)) {
+ 			if (map->ops->map_fd_put_ptr)
+ 				old_map_ptr = fd_htab_map_get_ptr(map, l_old);
+-			check_and_free_fields(htab, l_old);
++			check_and_cancel_fields(htab, l_old);
+ 			WRITE_ONCE(*this_cpu_ptr(htab->extra_elems), l_old);
+ 		}
+ 	}
+@@ -1309,7 +1313,7 @@ static long htab_map_update_elem(struct bpf_map *map, void *key, void *value,
+ 
+ static void htab_lru_push_free(struct bpf_htab *htab, struct htab_elem *elem)
+ {
+-	check_and_free_fields(htab, elem);
++	check_and_cancel_fields(htab, elem);
+ 	bpf_map_dec_elem_count(&htab->map);
+ 	bpf_lru_push_free(&htab->lru, &elem->lru_node);
+ }
+diff --git a/kernel/bpf/syscall.c b/kernel/bpf/syscall.c
+index 9148b287b984..f517b2b6daa4 100644
+--- a/kernel/bpf/syscall.c
++++ b/kernel/bpf/syscall.c
+@@ -672,6 +672,14 @@ void bpf_obj_free_workqueue(const struct btf_record *rec, void *obj)
+ 	bpf_wq_cancel_and_free(obj + rec->wq_off);
+ }
+ 
++void bpf_obj_cancel_fields(struct bpf_map *map, void *obj)
++{
++	if (btf_record_has_field(map->record, BPF_TIMER))
++		bpf_obj_free_timer(map->record, obj);
++	if (btf_record_has_field(map->record, BPF_WORKQUEUE))
++		bpf_obj_free_workqueue(map->record, obj);
++}
++
+ void bpf_obj_free_fields(const struct btf_record *rec, void *obj)
+ {
+ 	const struct btf_field *fields;
