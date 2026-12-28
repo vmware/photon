@@ -16,11 +16,42 @@ else
   ret=""
 fi
 
+wget_retry() {
+  local url="$1"
+  local out="$2"
+  local max_attempts="${3:-8}"
+  local attempt
+
+  for attempt in $(seq 1 "${max_attempts}"); do
+    if wget -q -O "${out}" "${url}"; then
+      return 0
+    fi
+
+    if [ "${attempt}" -lt "${max_attempts}" ]; then
+      sleep_sec=$((attempt * 10))
+      echo "WARN: wget attempt ${attempt}/${max_attempts} failed for ${url}; retrying in ${sleep_sec}s..." >&2
+      sleep "${sleep_sec}"
+    fi
+  done
+
+  return 1
+}
+
 if [ "${ret}" != "${img_url}" ]; then
   docker rmi -f "${img_tag}" "${ph_builder_tag}"
 
   echo "Creating photon builder docker image ..."
-  if ! docker import "${img_url}" "${img_tag}"; then
+
+  tmp_dir="${PWD}"
+  tmp_tar="$(mktemp -p "${tmp_dir}" photon-rootfs.XXXXXX.tar.gz)" || exit 1
+  trap 'rm -f "${tmp_tar}"' EXIT
+
+  if ! wget_retry "${img_url}" "${tmp_tar}"; then
+    echo "ERROR: wget of ${img_url} failed" >&2
+    exit 1
+  fi
+
+  if ! docker import "${tmp_tar}" "${img_tag}"; then
     echo "ERROR: docker import of ${img_url} docker image failed" 1>&2
     exit 1
   fi
