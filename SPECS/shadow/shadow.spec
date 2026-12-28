@@ -1,7 +1,7 @@
 Summary:        Programs for handling passwords in a secure way
 Name:           shadow
 Version:        4.13
-Release:        3%{?dist}
+Release:        4%{?dist}
 URL:            https://github.com/shadow-maint/shadow
 License:        BSD
 Group:          Applications/System
@@ -24,9 +24,29 @@ Source10:       system-password
 Source11:       system-session
 Source12:       useradd
 
-Patch0:         CVE-2023-29383.patch
-Patch1:         CVE-2023-29383.1.patch
-Patch2:         CVE-2023-4641.patch
+Patch0: CVE-2023-29383.patch
+Patch1: CVE-2023-29383.1.patch
+Patch2: CVE-2023-4641.patch
+Patch3: CVE-2026-150246-1.patch
+Patch4: CVE-2026-150246-2.patch
+Patch5: CVE-2026-150246-3.patch
+Patch6: CVE-2026-150246-4.patch
+Patch7: CVE-2026-150246-5.patch
+Patch8: CVE-2026-150246-6.patch
+Patch9: CVE-2026-150246-7.patch
+Patch10: CVE-2026-150246-8.patch
+Patch11: CVE-2026-150246-9.patch
+Patch12: CVE-2026-150246-10.patch
+Patch13: CVE-2026-150246-11.patch
+Patch14: CVE-2026-150246-12.patch
+Patch15: CVE-2026-150246-13.patch
+Patch16: CVE-2026-150246-14.patch
+Patch17: CVE-2026-150246-15.patch
+Patch18: CVE-2026-150246-16.patch
+Patch19: CVE-2026-150246-17.patch
+Patch20: CVE-2026-150246-18.patch
+Patch21: CVE-2026-150246-19.patch
+Patch22: CVE-2026-150246-20.patch
 
 BuildRequires:  cracklib-devel
 BuildRequires:  Linux-PAM-devel
@@ -44,7 +64,6 @@ in a secure way.
 
 %package     tools
 Summary:     Contains subset of tools which might be replaced by toybox
-Group:       Applications/System
 Requires:    %{name}-libs = %{version}-%{release}
 Requires:    %{name} = %{version}-%{release}
 Conflicts:   toybox < 0.8.2-2
@@ -54,7 +73,6 @@ Contains subset of tools which might be replaced by toybox
 
 %package     lang
 Summary:     Additional language files for shadow
-Group:       Applications/System
 Requires:    %{name} = %{version}-%{release}
 
 %description lang
@@ -85,7 +103,6 @@ sed -i 's@DICTPATH.*@DICTPATH\t/usr/share/cracklib/pw_dict@' \
 
 %build
 %configure \
-    $(test %{_host} != %{_build} && echo "--with-sysroot=/target-%{_arch}") \
     --with-libpam \
     --with-libcrack \
     --with-group-name-max-length=32
@@ -207,6 +224,8 @@ rm -rf %{buildroot}/*
 %defattr(-,root,root)
 
 %changelog
+* Mon Dec 28 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.13-4
+- Fix CVE-2026-150246
 * Mon Apr 08 2024 Prashant S Chauhan <prashant.singh-chauhan@broadcom.com> 4.13-3
 - Use pam_umask.so to set system-wide umask
 * Sat Dec 16 2023 Srish Srinivasan <srish.srinivasan@broadcom.com> 4.13-2
