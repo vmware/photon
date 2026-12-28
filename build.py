@@ -6,6 +6,7 @@ import json
 import os
 import shutil
 import sys
+import time
 import traceback
 from argparse import ArgumentParser
 from contextlib import suppress
@@ -1040,7 +1041,15 @@ class CheckTools:
         imgFile = f"{buildImgsPath}/{baseImgTarball}"
 
         if not os.path.exists(imgFile):
-            runCmd(["wget", "-P", buildImgsPath, baseImgPath])
+            for attempt in range(8):
+                try:
+                    runCmd(["wget", "-P", buildImgsPath, baseImgPath])
+                    break
+                except Exception:
+                    print(f"wget failed, retrying (count: {attempt}")
+                    if attempt == 7:
+                        raise Exception("wget retries exceeded while fetching docker image")
+                    time.sleep(attempt * 10)
 
         cmd = [scriptPath, imgFile, imgName]
 
