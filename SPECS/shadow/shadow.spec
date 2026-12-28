@@ -4,8 +4,8 @@
 
 Summary:        Programs for handling passwords in a secure way
 Name:           shadow
-Version:        4.20.3
-Release:        2%{?dist}
+Version:        4.21.1
+Release:        1%{?dist}
 URL:            https://github.com/shadow-maint/shadow
 Group:          Applications/System
 Vendor:         VMware, Inc.
@@ -220,6 +220,8 @@ rm -rf %{buildroot}/*
 %defattr(-,root,root)
 
 %changelog
+* Mon Dec 28 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.21.1-1
+- Upgrade to v4.21.1
 * Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 4.20.3-2
 - Enable selinux support (92+)
 * Wed Nov 11 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 4.20.3-1

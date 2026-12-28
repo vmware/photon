@@ -1,4 +1,4 @@
-From 392f0ee243c9d199d59e0653c1186b6bf6b2e93e Mon Sep 17 00:00:00 2001
+From 53b06a9537b30353e221cf127771cad549121c27 Mon Sep 17 00:00:00 2001
 From: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
 Date: Mon, 28 Sep 2026 19:09:20 +0530
 Subject: [PATCH] login.defs config changes
@@ -16,7 +16,7 @@ Signed-off-by: Shreenidhi Shedi <shreenidhi.shedi@broadcom.com>
  1 file changed, 34 insertions(+), 21 deletions(-)
 
 diff --git a/etc/login.defs b/etc/login.defs
-index c052d5b..07c11ab 100644
+index 388a774..7b00e40 100644
 --- a/etc/login.defs
 +++ b/etc/login.defs
 @@ -9,12 +9,12 @@
@@ -59,8 +59,8 @@ index c052d5b..07c11ab 100644
  #
  # Enable checking of time restrictions specified in /etc/porttime.
  #
--PORTTIME_CHECKS_ENAB	yes
-+# PORTTIME_CHECKS_ENAB	yes
+-PORTTIME_CHECKS_ENAB	no
++# PORTTIME_CHECKS_ENAB	no
  
  #
  # Enable setting of ulimit, umask, and niceness from passwd(5) gecos field.
@@ -204,5 +204,5 @@ index c052d5b..07c11ab 100644
  #
  # If set to a non-zero number, the shadow utilities will make sure that
 -- 
-2.53.0
+2.98.0
 

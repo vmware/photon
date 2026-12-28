@@ -1,12 +1,12 @@
 sources:
-- archive: shadow-4.20.3.tar.xz
+- archive: shadow-4.21.1.tar.xz
   archive_type: upstream
-  archive_sha512sum: 1ae3cf1e0a2538133f17a79f87728264adb44fed74527055dab172958d75a67714a2288ec641475163cb64434b0841a59d78e28c37b628e79d46ea48f68d5934
-  name: shadow-4.20.3
-  version: 4.20.3
-  url: https://github.com/shadow-maint/shadow/releases/download/4.20.3/shadow-4.20.3.tar.xz
+  archive_sha512sum: 7185c6e9a2c3b047b0d213522a42e0cb74c14821b36940e730083844b1261280fbade3aad5df7dbf1b612cf326974a3d768dee2a947cc394a97d5a594d387ad5
+  name: shadow-4.21.1
+  version: 4.21.1
+  url: https://github.com/shadow-maint/shadow/releases/download/4.21.1/shadow-4.21.1.tar.xz
   repo_url: https://github.com/shadow-maint/shadow.git
-  commit_id: 7188fbf46f397ab40d2e77d6f0bb8ebbe479cc0c
+  commit_id: a2aac013bfbd3eaf385ace6cbb47a14ff46bf5fe
   missing: ['*.gmo', Makefile.in, Makefile.in.in, README, contributions, config.h.in, man5, passwd.1, README.skey, stats, STABLE.md, m4, en@boldquot.header, share, README.md, .github, remove-potcdate.sin, groupmems.8, boldquot.sed, insert-header.sin, en@quot.header, man8, groupmems, aclocal.m4, SECURITY.md, build-aux, keys, logoutd.8, .editorconfig, config.xml, ABOUT-NLS, .gitignore, autogen.sh, configure, chfn.1, Rules-quot, quot.sed, newgrp.1, man3, stamp-po, man1, subid.h]
   skip_list: ['*.po', '*.pot']
   spdx:
