@@ -1,6 +1,6 @@
 Summary:        An URL retrieval utility and library
 Name:           curl
-Version:        8.23.0
+Version:        8.24.0
 Release:        1%{?dist}
 License:        MIT
 URL:            http://curl.haxx.se
@@ -9,7 +9,7 @@ Vendor:         VMware, Inc.
 Distribution:   Photon
 
 Source0: http://curl.haxx.se/download/%{name}-%{version}.tar.xz
-%define sha512 %{name}=69cf0feafdc79fbad007cf2fc977b777ce6ccb05d01afd17b5a42f8bedbfcc342fc3a48193faa7f3eafe6800cd7d07948916e8733db1b9de60287ed06219b840
+%define sha512 %{name}=531973c6eaaa93bb8951c8f8a9e625eead002f729fa4a9cc6dd1d57f11df1f3c4e9f24d6c494e122a876034248dce4817b67c724ac429b44707225afd30da52c
 
 BuildRequires: ca-certificates
 BuildRequires: openssl-devel
@@ -107,6 +107,8 @@ rm -rf %{buildroot}/*
 %{_libdir}/libcurl.so.*
 
 %changelog
+* Tue Dec 29 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 8.24.0-1
+- Upgrade to v8.24.0
 * Tue Nov 17 2026 Dweep Advani <dweep.advani@broadcom.com> 8.23.0-1
 - Upgrade to 8.23.0 to fix CVEs
 * Tue Oct 20 2026 Dweep Advani <dweep.advani@broadcom.com> 8.22.0-1
