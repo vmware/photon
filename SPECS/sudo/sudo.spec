@@ -2,8 +2,8 @@
 
 Summary:        Sudo
 Name:           sudo
-Version:        1.9.15p5
-Release:        8%{?dist}
+Version:        1.9.17p2
+Release:        1%{?dist}
 URL:            https://www.sudo.ws/
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -22,11 +22,11 @@ BuildRequires:  libselinux-devel
 Requires:       Linux-PAM
 Requires:       shadow
 
-Patch0:         sudo-CVE-2025-32462.patch
-Patch1:         sudo-CVE-2025-32463.patch
-Patch2:         sudo-CVE-2026-35535.patch
-Patch3:         sudo-CVE-2026-82474.patch
-Patch4:         sudo-CVE-2026-96512.patch
+Patch0:         sudo-CVE-2026-35535.patch
+Patch1:         sudo-CVE-2026-82474.patch
+Patch2:         sudo-CVE-2026-96512.patch
+Patch3:         sudo-CVE-2026-155025.patch
+Patch4:         sudo-CVE-2026-149763.patch
 
 %description
 The Sudo package allows a system administrator to give certain users (or groups of users)
@@ -120,6 +120,9 @@ rm -rf %{buildroot}/*
 %exclude  %{_sysconfdir}/sudoers.dist
 
 %changelog
+* Mon Dec 28 2026 Michelle Wang <michelle.wang@broadcom.com> 1.9.17p2-1
+- Upgrade to v1.9.17p2 and Fix for CVE-2026-155025 and CVE-2026-149763
+- Drop CVE-2025-32462 and CVE-2025-32463 patches (fixed upstream)
 * Tue Dec 15 2026 Alexey Makhalov <alexey.makhalov@broadcom.com> 1.9.15p5-8
 - Enable selinux support (92+)
 * Mon Nov 23 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.9.15p5-7
