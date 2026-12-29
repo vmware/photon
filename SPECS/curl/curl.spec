@@ -2,7 +2,7 @@
 
 Summary:        An URL retrieval utility and library
 Name:           curl
-Version:        8.23.0
+Version:        8.24.0
 Release:        1%{?dist}
 URL:            http://curl.haxx.se
 Group:          System Environment/NetworkingLibraries
@@ -106,6 +106,8 @@ rm -rf %{buildroot}/*
 %{_libdir}/libcurl.so.*
 
 %changelog
+* Tue Dec 29 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 8.24.0-1
+- Upgrade to v8.24.0
 * Tue Nov 03 2026 Dweep Advani <dweep.advani@broadcom.com> 8.23.0-1
 - Upgrade to 8.23.0
 * Thu Sep 17 2026 Dweep Advani <dweep.advani@broadcom.com> 8.22.0-1
