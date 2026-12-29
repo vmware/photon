@@ -15,8 +15,8 @@
 
 Summary:        Go
 Name:           go
-Version:        1.26.11
-Release:        2%{?dist}
+Version:        1.26.12
+Release:        1%{?dist}
 URL:            https://golang.org
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -127,6 +127,8 @@ rm -rf %{buildroot}/*
 %{_bindir}/*
 
 %changelog
+* Tue Dec 29 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.26.12-1
+- Upgrade to 1.26.12
 * Sun Dec 13 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 1.26.11-2
 - Add provides go.126
 * Wed Nov 11 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.26.11-1
