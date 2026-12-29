@@ -1,7 +1,9 @@
+%global build_if %{photon_subrelease} >= 92
+
 Summary:        ALSA Utilities
 Name:           alsa-utils
 Version:        1.2.8
-Release:        4%{?dist}
+Release:        5%{?dist}
 URL:            http://alsa-project.org
 Group:          Applications/Internet
 Vendor:         VMware, Inc.
@@ -18,7 +20,6 @@ BuildRequires: alsa-lib-devel
 BuildRequires: ncurses-devel
 BuildRequires: systemd-devel
 
-Requires: linux-drivers-sound
 Requires: alsa-lib
 Requires: ncurses
 
@@ -57,6 +58,8 @@ alsactl -L store
 %exclude %dir %{_libdir}/debug
 
 %changelog
+* Tue Dec 29 2026 Michelle Wang <michelle.wang@broadcom.com> 1.2.8-5
+- Drop Requires on linux-drivers-sound, it is not a runtime dependency
 * Tue Aug 26 2025 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 1.2.8-4
 - Bump version as a part of ncurses upgrade
 * Wed Dec 11 2024 HarinadhD <harinadh.dommaraju@broadcom.com> 1.2.8-3
