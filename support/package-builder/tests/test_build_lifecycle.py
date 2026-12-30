@@ -116,7 +116,7 @@ class RPMExecutionTests(BuildFixture):
             self.build(["feature 1", "path /some directory"])
         args, kwargs = self.sandbox.runCmd.call_args
         command = args[0]
-        for value in ("__spec_prep_cmd /bin/true", "feature 1", "path /some directory"):
+        for value in ("--noprep", "feature 1", "path /some directory"):
             self.assertIn(value, command)
         self.assertTrue(kwargs["network_required"])
 
