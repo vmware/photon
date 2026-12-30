@@ -14,44 +14,58 @@ if [ $? -ne 0 ]; then
   exit 1
 fi
 
+# Run package-builder unit tests when package-builder code changes.
+pb_ret=0
+modified_pb_files=$(echo ${modified_files} | tr ' ' '\n' | grep 'support/package-builder/')
+if [ -n "${modified_pb_files}" ]; then
+  echo "package-builder changed -> running unit tests..."
+  ( cd ${COMM_REPO_DIR} && python3 -B -m unittest discover -s support/package-builder/tests )
+  pb_ret="$?"
+  if [ "$pb_ret" -ne 0 ]; then
+    echo "ERROR: package-builder tests failed" >&2
+  fi
+fi
+
+retVal=0
 modified_spec_files=$(echo ${modified_files} | grep '\.spec')
-if [ -z "${modified_spec_files}" ]; then
-  exit 0
-fi
+if [ -n "${modified_spec_files}" ]; then
+  python3 ${COMM_REPO_DIR}/support/spec-checker/check_spec.py ${modified_spec_files}
+  retVal="$?"
+  if [ "$retVal" -ne 0 ]; then
+    echo "ERROR: spec check failed" >&2
+  fi
 
-python3 ${COMM_REPO_DIR}/support/spec-checker/check_spec.py ${modified_spec_files}
-retVal="$?"
-if [ "$retVal" -ne 0 ]; then
-  echo "ERROR: spec check failed" >&2
-fi
-
-# run this only in console sessions
-if [ -t 1 ]; then
-  python3 ${COMM_REPO_DIR}/support/spec-checker/check_spec_backup_diffs.py
-  back_diff_ret="$?"
-  while true; do
-    if [ -n "${IGNORE_SPLIT_SPEC_DIFF}" ] || [ "${back_diff_ret}" -eq 0 ]; then
-      break
-    fi
-    printf "Differences detected in micro branched specs. Continue? [y/N]: "
-    read ans < /dev/tty
-
-    case "$ans" in
-      y|Y)
-        echo "Proceeding by ignoring extra diffs as instructed by user"
+  # run this only in console sessions
+  if [ -t 1 ]; then
+    python3 ${COMM_REPO_DIR}/support/spec-checker/check_spec_backup_diffs.py
+    back_diff_ret="$?"
+    while true; do
+      if [ -n "${IGNORE_SPLIT_SPEC_DIFF}" ] || [ "${back_diff_ret}" -eq 0 ]; then
         break
-        ;;
-      n|N)
-        echo "ERROR: failing spec check" >&2
-        retVal=1
-        break
-        ;;
-      *)
-        sleep 0.5
-        echo "Invalid input. Please enter y or n" >&2
-        ;;
-    esac
-  done
+      fi
+      printf "Differences detected in micro branched specs. Continue? [y/N]: "
+      read ans < /dev/tty
+
+      case "$ans" in
+        y|Y)
+          echo "Proceeding by ignoring extra diffs as instructed by user"
+          break
+          ;;
+        n|N)
+          echo "ERROR: failing spec check" >&2
+          retVal=1
+          break
+          ;;
+        *)
+          sleep 0.5
+          echo "Invalid input. Please enter y or n" >&2
+          ;;
+      esac
+    done
+  fi
 fi
 
+if [ "$pb_ret" -ne 0 ]; then
+  retVal="$pb_ret"
+fi
 exit $retVal
