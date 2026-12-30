@@ -25,16 +25,24 @@ class CommandContracts(unittest.TestCase):
         return CommandUtils.runCmd([sys.executable, "-c", code], **kwargs)
 
     def test_capture_separates_stdout_stderr_and_exit_status(self):
-        self.assertEqual(self.python(
-            "import sys; print('output'); print('error', file=sys.stderr)",
-            capture=True, timeout=5,
-        ), ("output\n", "error\n", 0))
+        self.assertEqual(
+            self.python(
+                "import sys; print('output'); print('error', file=sys.stderr)",
+                capture=True,
+                timeout=5,
+            ),
+            ("output\n", "error\n", 0),
+        )
 
     def test_nonzero_status_is_explicit_or_raises(self):
         code = "import sys; print('diagnostic'); sys.exit(7)"
-        self.assertEqual(self.python(code, capture=True, ignore_rc=True, timeout=5),
-                         ("diagnostic\n", "", 7))
-        with patch("builtins.print"), self.assertRaisesRegex(Exception, "Error while running"):
+        self.assertEqual(
+            self.python(code, capture=True, ignore_rc=True, timeout=5),
+            ("diagnostic\n", "", 7),
+        )
+        with patch("builtins.print"), self.assertRaisesRegex(
+            Exception, "Error while running"
+        ):
             self.python(code, capture=True, timeout=5)
 
     def test_log_callback_receives_stdout(self):
@@ -47,7 +55,8 @@ class CommandContracts(unittest.TestCase):
         with tempfile.TemporaryFile() as output:
             result = self.python(
                 "import os; os.write(1, b'out\\n'); os.write(2, b'err\\n')",
-                logfile=output, timeout=5,
+                logfile=output,
+                timeout=5,
             )
             output.seek(0)
             self.assertEqual(output.read(), b"out\nerr\n")
@@ -56,7 +65,9 @@ class CommandContracts(unittest.TestCase):
     def test_conflicting_capture_and_file_rejected_before_execution(self):
         with patch("CommandUtils.subprocess.Popen") as popen:
             for options in ({"capture": True}, {"logfn": Mock()}):
-                with self.subTest(options=options), self.assertRaisesRegex(Exception, "Cannot specify both"):
+                with self.subTest(options=options), self.assertRaisesRegex(
+                    Exception, "Cannot specify both"
+                ):
                     self.python("raise AssertionError", logfile=io.BytesIO(), **options)
             popen.assert_not_called()
 
@@ -67,26 +78,37 @@ class CommandContracts(unittest.TestCase):
                 for clean in (False, True):
                     with self.subTest(clean=clean):
                         output, _, rc = self.python(
-                            "import os; print(os.getcwd()); print(os.getenv('BUILDER_TEST_PARENT', 'absent')); print(os.environ['BUILDER_TEST_CHILD'])",
-                            cwd=directory, env={"BUILDER_TEST_CHILD": "child"},
-                            clean_env=clean, capture=True, timeout=5,
+                            "import os; print(os.getcwd()); print(os.getenv('BUILDER_TEST_PARENT', 'absent')); print(os.environ['BUILDER_TEST_CHILD'])",  # noqa: E501
+                            cwd=directory,
+                            env={"BUILDER_TEST_CHILD": "child"},
+                            clean_env=clean,
+                            capture=True,
+                            timeout=5,
                         )
-                        self.assertEqual(output.splitlines(),
-                                         [directory, "absent" if clean else "visible", "child"])
+                        self.assertEqual(
+                            output.splitlines(),
+                            [
+                                directory,
+                                "absent" if clean else "visible",
+                                "child",
+                            ],
+                        )
                         self.assertEqual(rc, 0)
 
     def test_timeout_kills_process_group_and_reaps_direct_child(self):
         real_popen = subprocess.Popen
         children = []
+
         def record(*args, **kwargs):
             process = real_popen(*args, **kwargs)
             children.append(process)
             return process
+
         with tempfile.TemporaryDirectory() as directory:
             pidfile = Path(directory, "child.pid")
             code = (
                 "import pathlib, subprocess, sys, time; "
-                "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "
+                "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "  # noqa: E501
                 f"pathlib.Path({str(pidfile)!r}).write_text(str(child.pid)); "
                 "time.sleep(60)"
             )
@@ -125,9 +147,13 @@ class CommandContracts(unittest.TestCase):
 
     def test_timeout_reaps_child_even_if_process_group_already_gone(self):
         process = Mock(pid=12345)
-        process.communicate.side_effect = [subprocess.TimeoutExpired("test", 1), (b"", b"")]
-        with patch("CommandUtils.subprocess.Popen", return_value=process), \
-             patch("CommandUtils.os.killpg", side_effect=ProcessLookupError):
+        process.communicate.side_effect = [
+            subprocess.TimeoutExpired("test", 1),
+            (b"", b""),
+        ]
+        with patch("CommandUtils.subprocess.Popen", return_value=process), patch(
+            "CommandUtils.os.killpg", side_effect=ProcessLookupError
+        ):
             with self.assertRaises(subprocess.TimeoutExpired):
                 CommandUtils.runCmd(["mock-command"], timeout=1)
         self.assertEqual(process.communicate.call_count, 2)
@@ -141,28 +167,38 @@ class CommandContracts(unittest.TestCase):
             expected.write_text("source")
             (root / "source.tar").mkdir()
             (root / "link").symlink_to(expected.parent, target_is_directory=True)
-            self.assertEqual(set(CommandUtils.findFile("source.tar", directory)),
-                             {str(expected), str(root / "link" / "source.tar")})
+            self.assertEqual(
+                set(CommandUtils.findFile("source.tar", directory)),
+                {str(expected), str(root / "link" / "source.tar")},
+            )
 
     def test_find_preserves_partial_results_from_nonzero_find(self):
-        result = subprocess.CompletedProcess([], 1, b"/tmp/found\x00", b"transient disappearance")
+        result = subprocess.CompletedProcess(
+            [], 1, b"/tmp/found\x00", b"transient disappearance"
+        )
         with patch("CommandUtils.subprocess.run", return_value=result):
             self.assertEqual(CommandUtils.findFile("found", "/tmp"), ["/tmp/found"])
 
     def test_unmount_retries_busy_mount_without_real_mounts_or_sleeps(self):
         responses = [("", "", 0), ("", "busy", 1), ("", "", 0), ("", "", 0)]
-        with patch.object(CommandUtils, "runCmd", side_effect=responses) as run, \
-             patch("CommandUtils.time.sleep") as sleep, patch("builtins.print"):
+        with patch.object(CommandUtils, "runCmd", side_effect=responses) as run, patch(
+            "CommandUtils.time.sleep"
+        ) as sleep, patch("builtins.print"):
             CommandUtils.umountWithRetry("/mock/root", retries=3)
-        self.assertEqual([call.args[0][0] for call in run.call_args_list],
-                         ["mountpoint", "umount", "mountpoint", "umount"])
+        self.assertEqual(
+            [call.args[0][0] for call in run.call_args_list],
+            ["mountpoint", "umount", "mountpoint", "umount"],
+        )
         sleep.assert_called_once_with(10)
 
     def test_unmounted_path_is_not_unmounted_again(self):
-        with patch.object(CommandUtils, "runCmd", return_value=("", "", 1)) as run, \
-             patch("CommandUtils.time.sleep") as sleep:
+        with patch.object(
+            CommandUtils, "runCmd", return_value=("", "", 1)
+        ) as run, patch("CommandUtils.time.sleep") as sleep:
             CommandUtils.umountWithRetry("/mock/root")
-        run.assert_called_once_with(["mountpoint", "/mock/root"], ignore_rc=True, capture=True)
+        run.assert_called_once_with(
+            ["mountpoint", "/mock/root"], ignore_rc=True, capture=True
+        )
         sleep.assert_not_called()
 
 

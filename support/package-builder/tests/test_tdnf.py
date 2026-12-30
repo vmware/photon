@@ -23,10 +23,16 @@ class TDNFTests(unittest.TestCase):
         self.repo = self.root / "RPMS"
         self.repo.mkdir()
         context = patch.multiple(
-            constants, create=True, stagePath=str(self.root), rpmPath=str(self.repo),
-            sandboxType=SandboxType.CHROOT, releaseVersionToConsume="5.0",
-            packageRepoPath="", packageRepoURL="https://packages.example.invalid",
-            packageRepoSnapshotURL="", bootstrapRepoPath="",
+            constants,
+            create=True,
+            stagePath=str(self.root),
+            rpmPath=str(self.repo),
+            sandboxType=SandboxType.CHROOT,
+            releaseVersionToConsume="5.0",
+            packageRepoPath="",
+            packageRepoURL="https://packages.example.invalid",
+            packageRepoSnapshotURL="",
+            bootstrapRepoPath="",
         )
         context.start()
         self.addCleanup(context.stop)
@@ -81,15 +87,28 @@ class TDNFTests(unittest.TestCase):
 
     def test_first_transaction_refreshes_only_local_then_reuses_metadata(self):
         helper = self.create()
-        args = ["install", "pkg", "--disablerepo=*", "--enablerepo=local",
-                "--enablerepo=packages-snapshot"]
+        args = [
+            "install",
+            "pkg",
+            "--disablerepo=*",
+            "--enablerepo=local",
+            "--enablerepo=packages-snapshot",
+        ]
         original = list(args)
         self.assertEqual(helper.run(args), "captured output")
         helper.run(args)
         refresh, first, second = self.commands()
-        self.assertEqual(refresh, ["tdnf", "makecache", "--refresh",
-                                  "--disablerepo=*", "--enablerepo=local",
-                                  "--installroot=/installRoot"])
+        self.assertEqual(
+            refresh,
+            [
+                "tdnf",
+                "makecache",
+                "--refresh",
+                "--disablerepo=*",
+                "--enablerepo=local",
+                "--installroot=/installRoot",
+            ],
+        )
         self.assertEqual(first, second)
         self.assertNotIn("--refresh", first)
         self.assertEqual(args, original)
@@ -97,7 +116,10 @@ class TDNFTests(unittest.TestCase):
     def test_metadata_change_refreshes_local_but_scope_change_does_not(self):
         helper = self.create()
         local = ["repoquery", "pkg", "--disablerepo=*", "--enablerepo=local"]
-        fallback = local + ["--enablerepo=packages-snapshot", "--enablerepo=packages"]
+        fallback = local + [
+            "--enablerepo=packages-snapshot",
+            "--enablerepo=packages",
+        ]
         helper.run(local)
         helper.run(fallback)
         self.assertEqual(sum("makecache" in cmd for cmd in self.commands()), 1)
@@ -123,8 +145,10 @@ class TDNFTests(unittest.TestCase):
         helper = self.create()
         helper.run(["list", "--installed"])
         helper.run(["upgrade", "-y"])
-        self.assertEqual([cmd[1] for cmd in self.commands()],
-                         ["list", "makecache", "upgrade"])
+        self.assertEqual(
+            [cmd[1] for cmd in self.commands()],
+            ["list", "makecache", "upgrade"],
+        )
 
     def test_failed_refresh_is_retried_and_does_not_run_transaction(self):
         helper = self.create()
@@ -136,22 +160,30 @@ class TDNFTests(unittest.TestCase):
         self.assertTrue(all("makecache" in cmd for cmd in self.commands()))
         self.container.runCmd.side_effect = self.success
         helper.run(["install", "pkg"])
-        self.assertEqual([cmd[1] for cmd in self.commands()],
-                         ["makecache", "makecache", "makecache", "install"])
+        self.assertEqual(
+            [cmd[1] for cmd in self.commands()],
+            ["makecache", "makecache", "makecache", "install"],
+        )
 
-    def test_failed_install_does_not_invalidate_successful_metadata_refresh(self):
+    def test_failed_install_does_not_invalidate_successful_metadata_refresh(
+        self,
+    ):
         helper = self.create()
+
         def run(command, **kwargs):
             if "install" in command:
                 return "", "package missing", 1
             return self.success(command, **kwargs)
+
         self.container.runCmd.side_effect = run
         with self.assertRaisesRegex(Exception, "cannot install"):
             helper.run(["install", "pkg"], errMsg="cannot install")
         self.container.runCmd.side_effect = self.success
         helper.run(["install", "pkg"])
-        self.assertEqual([cmd[1] for cmd in self.commands()],
-                         ["makecache", "install", "install"])
+        self.assertEqual(
+            [cmd[1] for cmd in self.commands()],
+            ["makecache", "install", "install"],
+        )
 
     def test_local_refresh_preserves_explicit_releasever(self):
         helper = self.create()
@@ -161,7 +193,7 @@ class TDNFTests(unittest.TestCase):
                 self.container.runCmd.reset_mock()
                 helper.run(["repoquery", "pkg"] + release_args)
                 refresh, query = self.commands()
-                self.assertEqual(refresh[-len(release_args):], release_args)
+                self.assertEqual(refresh[-len(release_args) :], release_args)
                 for arg in release_args:
                     self.assertIn(arg, query)
 
@@ -174,9 +206,12 @@ class TDNFTests(unittest.TestCase):
         helper.run(["install", "pkg", "--disablerepo=*", "--enablerepo=local"])
         self.assertEqual(self.commands()[-2][1], "makecache")
 
-    def test_repository_overrides_respect_order_globs_and_separate_arguments(self):
+    def test_repository_overrides_respect_order_globs_and_separate_arguments(
+        self,
+    ):
         for args, expected in (
-            ([], True), (["--disablerepo=*"], False),
+            ([], True),
+            (["--disablerepo=*"], False),
             (["--disablerepo=*", "--enablerepo=local"], True),
             (["--enablerepo=local", "--disablerepo=*"], False),
             (["--disablerepo=*", "--enablerepo=packages,loc*"], True),
@@ -188,8 +223,15 @@ class TDNFTests(unittest.TestCase):
 
     def test_explicit_refresh_is_preserved_without_duplicate_flags(self):
         helper = self.create()
-        helper.run(["install", "pkg", "--disablerepo=*",
-                    "--enablerepo=packages", "--refresh"])
+        helper.run(
+            [
+                "install",
+                "pkg",
+                "--disablerepo=*",
+                "--enablerepo=packages",
+                "--refresh",
+            ]
+        )
         self.assertEqual(len(self.commands()), 1)
         self.assertEqual(self.commands()[0].count("--refresh"), 1)
 
@@ -203,15 +245,23 @@ class TDNFTests(unittest.TestCase):
 
         self.container.runCmd.side_effect = run
         with ThreadPoolExecutor(max_workers=2) as pool:
-            results = [pool.submit(helper.run, ["list", "--installed"]) for _ in range(2)]
-            self.assertEqual([result.result(timeout=3) for result in results],
-                             ["captured output", "captured output"])
+            results = [
+                pool.submit(helper.run, ["list", "--installed"]) for _ in range(2)
+            ]
+            self.assertEqual(
+                [result.result(timeout=3) for result in results],
+                ["captured output", "captured output"],
+            )
 
     def test_cleanup_destroys_container_before_unmount_and_is_idempotent(self):
         helper = self.create()
         order = []
         self.container.destroy.side_effect = lambda: order.append("destroy")
-        with patch.object(helper.cmdUtils, "umountWithRetry", side_effect=lambda path: order.append("unmount")):
+        with patch.object(
+            helper.cmdUtils,
+            "umountWithRetry",
+            side_effect=lambda path: order.append("unmount"),
+        ):
             helper.clean()
             helper.clean()
         self.assertEqual(order, ["destroy", "unmount"])
@@ -256,8 +306,10 @@ class TDNFTests(unittest.TestCase):
         self.container.destroy.assert_called_once()
 
     def test_failed_mount_does_not_attempt_unmount_or_create_container(self):
-        with patch("TDNFSandbox.CommandUtils.runCmd", side_effect=RuntimeError("mount failed")), \
-             patch("TDNFSandbox.CommandUtils.umountWithRetry") as unmount:
+        with patch(
+            "TDNFSandbox.CommandUtils.runCmd",
+            side_effect=RuntimeError("mount failed"),
+        ), patch("TDNFSandbox.CommandUtils.umountWithRetry") as unmount:
             with self.assertRaisesRegex(RuntimeError, "mount failed"):
                 TDNF(logger=Mock(), installRoot=str(self.root / "demo"))
         unmount.assert_not_called()
@@ -266,10 +318,21 @@ class TDNFTests(unittest.TestCase):
 
     def test_installed_json_keeps_epoch_version_release_and_architecture(self):
         helper = self.create()
-        self.assertEqual(helper.processInstalled(json.dumps([
-            {"Name": "lib-demo", "Evr": "2:1.5-3.ph5", "Arch": "aarch64"},
-            {"Name": "data", "Evr": "1-1.ph5", "Arch": "noarch"},
-        ])), ["lib-demo-2:1.5-3.ph5.aarch64", "data-1-1.ph5.noarch"])
+        self.assertEqual(
+            helper.processInstalled(
+                json.dumps(
+                    [
+                        {
+                            "Name": "lib-demo",
+                            "Evr": "2:1.5-3.ph5",
+                            "Arch": "aarch64",
+                        },
+                        {"Name": "data", "Evr": "1-1.ph5", "Arch": "noarch"},
+                    ]
+                )
+            ),
+            ["lib-demo-2:1.5-3.ph5.aarch64", "data-1-1.ph5.noarch"],
+        )
         self.assertEqual(helper.processInstalled("{}"), [])
         with self.assertRaises(json.JSONDecodeError):
             helper.processInstalled("not json")

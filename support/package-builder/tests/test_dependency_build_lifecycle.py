@@ -19,7 +19,11 @@ class DependencyBuildLifecycleTests(BuildFixture):
         self.builder.logger, self.builder.sandbox = self.logger, self.sandbox
         self.builder.srp = MagicMock()
         self.builder.srp.isEnabled.return_value = False
-        self.tdnf, self.toolchain, self.utility = MagicMock(), MagicMock(), MagicMock()
+        self.tdnf, self.toolchain, self.utility = (
+            MagicMock(),
+            MagicMock(),
+            MagicMock(),
+        )
         self.tdnf.processInstalled.return_value = ["gcc-12-1.ph5.x86_64"]
         self.events = []
         self.toolchain.installToolchainRPMS.side_effect = self.install_toolchain
@@ -55,39 +59,74 @@ class DependencyBuildLifecycleTests(BuildFixture):
         self.events.append("build")
         return [], []
 
-    def test_upgrade_once_before_installs_and_capture_inputs_after_all_installs(self):
-        stages = (BuildStage.CORE_TOOLCHAIN, BuildStage.TOOLCHAIN, BuildStage.PACKAGES)
+    def test_upgrade_once_before_installs_and_capture_inputs_after_all_installs(
+        self,
+    ):
+        stages = (
+            BuildStage.CORE_TOOLCHAIN,
+            BuildStage.TOOLCHAIN,
+            BuildStage.PACKAGES,
+        )
         for stage, mode, core in product(stages, BuildMode, (False, True)):
             with self.subTest(stage=stage, mode=mode, core=core):
                 self.events.clear()
-                for mock in (self.tdnf, self.toolchain, self.builder.srp,
-                             self.builder._installDependencies,
-                             self.builder._enforceStrictDependencies):
+                for mock in (
+                    self.tdnf,
+                    self.toolchain,
+                    self.builder.srp,
+                    self.builder._installDependencies,
+                    self.builder._enforceStrictDependencies,
+                ):
                     mock.reset_mock()
                 self.builder.buildStage, self.builder.buildMode = stage, mode
-                with patch.object(constants, "listCoreToolChainPackages", ["demo"] if core else []):
+                with patch.object(
+                    constants,
+                    "listCoreToolChainPackages",
+                    ["demo"] if core else [],
+                ):
                     self.builder._buildPackage([])
-                self.assertEqual(self.events, [
-                    "upgrade", "toolchain", "strict" if core else "dependencies",
-                    "query", "clean", "build",
-                ])
-                commands = [call.kwargs["args"] for call in self.tdnf.run.call_args_list]
-                self.assertEqual(commands[0][:3],
-                                 ["upgrade", "-y", "--exclude=photon-release"])
-                self.assertEqual(commands[-1],
-                                 ["list", "--installed", "--disablerepo=*", "-j"])
-                self.toolchain.installToolchainRPMS.assert_called_once_with(
-                    self.sandbox, "demo", "1-1.ph5", tdnf=self.tdnf,
+                self.assertEqual(
+                    self.events,
+                    [
+                        "upgrade",
+                        "toolchain",
+                        "strict" if core else "dependencies",
+                        "query",
+                        "clean",
+                        "build",
+                    ],
                 )
-                helper = (self.builder._enforceStrictDependencies if core
-                          else self.builder._installDependencies)
+                commands = [
+                    call.kwargs["args"] for call in self.tdnf.run.call_args_list
+                ]
+                self.assertEqual(
+                    commands[0][:3],
+                    ["upgrade", "-y", "--exclude=photon-release"],
+                )
+                self.assertEqual(
+                    commands[-1],
+                    ["list", "--installed", "--disablerepo=*", "-j"],
+                )
+                self.toolchain.installToolchainRPMS.assert_called_once_with(
+                    self.sandbox,
+                    "demo",
+                    "1-1.ph5",
+                    tdnf=self.tdnf,
+                )
+                helper = (
+                    self.builder._enforceStrictDependencies
+                    if core
+                    else self.builder._installDependencies
+                )
                 helper.assert_called_once_with(constants.buildArch, tdnf=self.tdnf)
                 self.tdnf.clean.assert_called_once_with()
                 self.builder.srp.addInputRPMS.assert_called_once_with(
                     ["gcc-12-1.ph5.x86_64"],
                 )
 
-    def test_upgrade_failure_stops_before_installs_and_cleans_shared_helper(self):
+    def test_upgrade_failure_stops_before_installs_and_cleans_shared_helper(
+        self,
+    ):
         error = RuntimeError("upgrade failed")
         self.tdnf.run.side_effect = error
         with self.assertRaises(RuntimeError) as raised:
@@ -103,6 +142,7 @@ class DependencyBuildLifecycleTests(BuildFixture):
             if args[0] == "list":
                 raise RuntimeError("query failed")
             return self.run_tdnf(args, **kwargs)
+
         self.tdnf.run.side_effect = run
         with self.assertRaisesRegex(RuntimeError, "query failed"):
             self.builder._buildPackage([])

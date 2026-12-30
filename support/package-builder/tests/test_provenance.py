@@ -3,7 +3,6 @@
 import io
 import json
 from pathlib import Path
-import re
 import sys
 import tempfile
 import unittest
@@ -27,9 +26,19 @@ class ProvenanceTests(unittest.TestCase):
         self.data.isNetworkRequired.return_value = False
         for context in (
             patch("SRP.SPECS.getData", return_value=self.data),
-            patch.multiple(constants, create=True, srpcli="/mock/srpcli", stagePath=str(self.root),
-                           gitSourcePaths={"common": "/mock/common", "release": "/mock/release"},
-                           extraPackagesList=[], buildArch="x86_64", observationIgnHostPatterns=[]),
+            patch.multiple(
+                constants,
+                create=True,
+                srpcli="/mock/srpcli",
+                stagePath=str(self.root),
+                gitSourcePaths={
+                    "common": "/mock/common",
+                    "release": "/mock/release",
+                },
+                extraPackagesList=[],
+                buildArch="x86_64",
+                observationIgnHostPatterns=[],
+            ),
             patch.object(SRP, "msg_printed", False),
         ):
             context.start()
@@ -64,24 +73,47 @@ class ProvenanceTests(unittest.TestCase):
         self.assertIn("building", source["usages"])
 
     def test_output_descriptions_do_not_mutate_shared_spdx_template(self):
-        self.srp.addOutputRPMS(["demo-1-1.ph5.x86_64.rpm", "demo-debuginfo-1-1.ph5.x86_64.rpm", "demo-1-1.ph5.src.rpm"])
-        descriptions = {output["spdx_info"]["package"]["detailed_description"]
-                        for output in self.srp.schematic["outputs"].values()}
-        self.assertEqual(descriptions, {"Binary package", "Debuginfo for demo", "Source RPM for demo"})
-        self.assertNotIn("detailed_description", self.srp.spdx_package_common["package"])
-        self.assertTrue(all("source-comps" in output["merge_input_templates"]
-                            for output in self.srp.schematic["outputs"].values()))
+        self.srp.addOutputRPMS(
+            [
+                "demo-1-1.ph5.x86_64.rpm",
+                "demo-debuginfo-1-1.ph5.x86_64.rpm",
+                "demo-1-1.ph5.src.rpm",
+            ]
+        )
+        descriptions = {
+            output["spdx_info"]["package"]["detailed_description"]
+            for output in self.srp.schematic["outputs"].values()
+        }
+        self.assertEqual(
+            descriptions,
+            {"Binary package", "Debuginfo for demo", "Source RPM for demo"},
+        )
+        self.assertNotIn(
+            "detailed_description", self.srp.spdx_package_common["package"]
+        )
+        self.assertTrue(
+            all(
+                "source-comps" in output["merge_input_templates"]
+                for output in self.srp.schematic["outputs"].values()
+            )
+        )
 
     def test_repository_uids_distinguish_binary_debug_source_and_extras(self):
         for filename, repository in (
             ("demo-1-1.ph5.x86_64.rpm", "photon_5.0_x86_64"),
-            ("demo-debuginfo-1-1.ph5.x86_64.rpm", "photon_debuginfo_5.0_x86_64"),
+            (
+                "demo-debuginfo-1-1.ph5.x86_64.rpm",
+                "photon_debuginfo_5.0_x86_64",
+            ),
             ("demo-1-1.ph5.src.rpm", "photon_srpms_5.0_x86_64"),
         ):
             with self.subTest(filename=filename):
                 self.assertIn(repository, self.srp.rpmFileNameToUid(filename))
         with patch.object(constants, "extraPackagesList", ["extra"]):
-            self.assertIn("photon_extras_5.0_x86_64", self.srp.rpmFileNameToUid("extra-1-1.ph5.noarch.rpm"))
+            self.assertIn(
+                "photon_extras_5.0_x86_64",
+                self.srp.rpmFileNameToUid("extra-1-1.ph5.noarch.rpm"),
+            )
         with self.assertRaisesRegex(Exception, "dist tag"):
             self.srp.rpmFileNameToUid("demo-1-1.other.x86_64.rpm")
 
@@ -116,9 +148,14 @@ class ProvenanceTests(unittest.TestCase):
         self.srp.srpcli_run.side_effect = run
         self.srp.finalize()
         self.assertEqual(commands[0], ["provenance", "action", "stop"])
-        self.assertEqual([command[1] for command in commands], ["action", "schematic", "compile"])
+        self.assertEqual(
+            [command[1] for command in commands],
+            ["action", "schematic", "compile"],
+        )
         self.assertEqual(schematics, [self.srp.schematic])
-        self.assertFalse((Path(self.srp.srp_workdir) / "package.schematic.json").exists())
+        self.assertFalse(
+            (Path(self.srp.srp_workdir) / "package.schematic.json").exists()
+        )
 
     def test_observation_import_failure_still_closes_input_stream(self):
         stream = io.StringIO(json.dumps({"items": []}))
@@ -140,8 +177,10 @@ class ProvenanceTests(unittest.TestCase):
         self.assertFalse(imported_paths[0].exists())
 
     def test_invalid_observation_data_closes_stream_before_import(self):
-        for content, error in (("not JSON", json.JSONDecodeError),
-                               (json.dumps({"items": [{}]}), KeyError)):
+        for content, error in (
+            ("not JSON", json.JSONDecodeError),
+            (json.dumps({"items": [{}]}), KeyError),
+        ):
             with self.subTest(content=content):
                 stream = io.StringIO(content)
                 self.addCleanup(stream.close)
@@ -168,7 +207,9 @@ class ProvenanceTests(unittest.TestCase):
     def test_disabled_observation_needs_neither_input_nor_metadata(self):
         with patch.object(constants, "srpcli", None):
             disabled = SRP("demo-1-1.ph5", Mock())
-        self.data.isNetworkRequired.side_effect = AssertionError("disabled metadata query")
+        self.data.isNetworkRequired.side_effect = AssertionError(
+            "disabled metadata query"
+        )
         disabled.addObservation(None)
         self.data.isNetworkRequired.assert_not_called()
 

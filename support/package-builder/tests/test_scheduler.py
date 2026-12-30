@@ -21,8 +21,13 @@ class SchedulerTests(unittest.TestCase):
         self.contexts = [
             patch.object(SPECS, "getData", return_value=self.data),
             patch.object(Scheduler, "_parseWeights"),
-            patch.multiple(Scheduler, logger=Mock(), pkgWeights={},
-                           buildStage=BuildStage.PACKAGES, buildMode=BuildMode.STANDARD),
+            patch.multiple(
+                Scheduler,
+                logger=Mock(),
+                pkgWeights={},
+                buildStage=BuildStage.PACKAGES,
+                buildMode=BuildMode.STANDARD,
+            ),
             patch.object(constants, "rpmCheck", False),
         ]
         for context in self.contexts:
@@ -46,10 +51,21 @@ class SchedulerTests(unittest.TestCase):
             Scheduler.setParams([], [])
         Scheduler.setEvent(None)
 
-    def configure(self, graph, completed=(), runtime=None, stage=BuildStage.PACKAGES, weights=None):
-        self.data.getBuildRequiresTreeOfBasePkgsForPkg.side_effect = lambda package: graph[package]
+    def configure(
+        self,
+        graph,
+        completed=(),
+        runtime=None,
+        stage=BuildStage.PACKAGES,
+        weights=None,
+    ):
+        self.data.getBuildRequiresTreeOfBasePkgsForPkg.side_effect = (
+            lambda package: graph[package]
+        )
         self.data.getBuildRequiresForPkg.side_effect = lambda package: graph[package]
-        self.data.getRequiresAllForPkg.side_effect = lambda package: (runtime or {}).get(package, [])
+        self.data.getRequiresAllForPkg.side_effect = lambda package: (
+            runtime or {}
+        ).get(package, [])
         Scheduler.pkgWeights = dict(weights or {})
         Scheduler.setBuildStage(stage)
         Scheduler.setParams(list(graph), completed)
@@ -70,7 +86,10 @@ class SchedulerTests(unittest.TestCase):
         self.threads.append(thread)
         thread.start()
         self.assertTrue(entered.wait(1))
-        self.assertFalse(finished.wait(0.05), "waiting worker returned while work was active")
+        self.assertFalse(
+            finished.wait(0.05),
+            "waiting worker returned while work was active",
+        )
         return result, finished
 
     def test_dependency_completion_releases_parent_once(self):
@@ -112,7 +131,9 @@ class SchedulerTests(unittest.TestCase):
             self.assertEqual(Scheduler.getDoneList(), ["same-1"])
 
     def test_check_mode_ignores_build_dependency_cycles(self):
-        self.data.getBuildRequiresTreeOfBasePkgsForPkg.side_effect = AssertionError("graph should be skipped")
+        self.data.getBuildRequiresTreeOfBasePkgsForPkg.side_effect = AssertionError(
+            "graph should be skipped"
+        )
         with patch.object(constants, "rpmCheck", True):
             Scheduler.setParams(["a-1", "b-1"], [])
             self.assertEqual({self.next(), self.next()}, {"a-1", "b-1"})
@@ -124,8 +145,10 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(self.next(), "short-1")
 
     def test_dependency_critical_chain_outranks_unrelated_work(self):
-        self.configure({"root-1": ["base-1"], "base-1": [], "other-1": []},
-                       weights={"root": 20, "other": 2})
+        self.configure(
+            {"root-1": ["base-1"], "base-1": [], "other-1": []},
+            weights={"root": 20, "other": 2},
+        )
         self.assertEqual(self.next(), "base-1")
 
     def test_waiting_worker_wakes_when_dependency_finishes(self):
@@ -173,8 +196,11 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(Scheduler.getDoneList(), ["done-1"])
 
     def test_core_bootstrap_can_use_snapshot_runtime_dependencies(self):
-        self.configure({"a-1": [], "b-1": []}, runtime={"a-1": ["b-1"], "b-1": ["a-1"]},
-                       stage=BuildStage.CORE_TOOLCHAIN)
+        self.configure(
+            {"a-1": [], "b-1": []},
+            runtime={"a-1": ["b-1"], "b-1": ["a-1"]},
+            stage=BuildStage.CORE_TOOLCHAIN,
+        )
         first = self.next()
         self.assertIn(first, {"a-1", "b-1"})
         Scheduler.notifyPackageBuildCompleted(first)
@@ -214,7 +240,9 @@ class SchedulerTests(unittest.TestCase):
                 self.assertFalse(worker.is_alive())
         self.assertFalse(Scheduler.listOfFailedPackages)
         self.assertEqual(completed, {"left-1", "right-1", "app-1"})
-        self.assertEqual(parent_inputs, [({"left-1", "right-1"}, {"left-1", "right-1"})])
+        self.assertEqual(
+            parent_inputs, [({"left-1", "right-1"}, {"left-1", "right-1"})]
+        )
         self.assertFalse(ThreadPool.activeWorkerThreads)
         self.assertEqual(len(ThreadPool.inactiveWorkerThreads), 2)
 

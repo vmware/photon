@@ -22,8 +22,12 @@ class DependencyOrderTests(unittest.TestCase):
     def setUp(self):
         # Include a diamond, a disconnected component, and dependents before leaves.
         self.graph = {
-            "app": {"left", "right"}, "left": {"base"},
-            "right": {"base"}, "other": {"leaf"}, "base": set(), "leaf": set(),
+            "app": {"left", "right"},
+            "left": {"base"},
+            "right": {"base"},
+            "other": {"leaf"},
+            "base": set(),
+            "leaf": set(),
         }
 
     def generator(self, graph):
@@ -58,7 +62,9 @@ class DependencyOrderTests(unittest.TestCase):
         generator = self.generator({"a": {"b"}, "b": {"a"}})
         with self.assertRaisesRegex(Exception, "Build Time Circular Dependency"):
             generator._readDependencyGraphAndCyclesForGivenPackages([])
-        self.assertFalse(generator._PackageBuildDataGenerator__sortedBuildDependencyGraph)
+        self.assertFalse(
+            generator._PackageBuildDataGenerator__sortedBuildDependencyGraph
+        )
 
 
 class SchedulerContractTests(unittest.TestCase):
@@ -107,7 +113,9 @@ class SchedulerContractTests(unittest.TestCase):
             ("listOfPackagesCurrentlyBuilding", {"demo-1"}),
             ("listOfFailedPackages", ["demo-1"]),
         ):
-            with self.subTest(attribute=attribute), patch.object(Scheduler, attribute, value):
+            with self.subTest(attribute=attribute), patch.object(
+                Scheduler, attribute, value
+            ):
                 self.assertFalse(Scheduler.isAllPackagesBuilt())
 
     def run_failing_worker(self):
@@ -120,7 +128,9 @@ class SchedulerContractTests(unittest.TestCase):
         self.assertIs(worker.statusEvent, event)
         worker.daemon = True
         ThreadPool.startWorkerThread(worker.name)
-        self.assertTrue(event.wait(timeout=2), "worker failure did not wake the manager")
+        self.assertTrue(
+            event.wait(timeout=2), "worker failure did not wake the manager"
+        )
         worker.join(timeout=2)
         self.assertFalse(worker.is_alive())
         self.assertNotIn(worker.name, ThreadPool.activeWorkerThreads)
@@ -130,7 +140,10 @@ class SchedulerContractTests(unittest.TestCase):
         return worker
 
     def test_constructor_failure_sets_shared_event(self):
-        with patch("WorkerThread.PackageBuilder", side_effect=RuntimeError("constructor")):
+        with patch(
+            "WorkerThread.PackageBuilder",
+            side_effect=RuntimeError("constructor"),
+        ):
             self.run_failing_worker()
         self.assertEqual(Scheduler.listOfFailedPackages, ["demo-1"])
 
@@ -140,8 +153,14 @@ class SchedulerContractTests(unittest.TestCase):
             self.run_failing_worker()
         self.assertEqual(Scheduler.listOfFailedPackages, ["demo-1"])
 
-    def test_scheduling_failure_sets_shared_event_without_a_current_package(self):
-        with patch.object(Scheduler, "getNextPackageToBuild", side_effect=RuntimeError("schedule")):
+    def test_scheduling_failure_sets_shared_event_without_a_current_package(
+        self,
+    ):
+        with patch.object(
+            Scheduler,
+            "getNextPackageToBuild",
+            side_effect=RuntimeError("schedule"),
+        ):
             worker = self.run_failing_worker()
         self.assertEqual(Scheduler.listOfFailedPackages, [f"Worker {worker.name}"])
 
@@ -157,11 +176,17 @@ class SchedulerContractTests(unittest.TestCase):
             finally:
                 finished.set()
 
-        with patch("WorkerThread.PackageBuilder", side_effect=RuntimeError("constructor")):
+        with patch(
+            "WorkerThread.PackageBuilder",
+            side_effect=RuntimeError("constructor"),
+        ):
             manager_thread = threading.Thread(target=run_manager, daemon=True)
             manager_thread.start()
             try:
-                self.assertTrue(finished.wait(timeout=3), "manager did not return after failure")
+                self.assertTrue(
+                    finished.wait(timeout=3),
+                    "manager did not return after failure",
+                )
                 self.assertEqual(len(errors), 1)
                 self.assertRegex(str(errors[0]), "Failed during building package")
                 self.assertFalse(Scheduler.listOfPackagesToBuild)
@@ -170,7 +195,6 @@ class SchedulerContractTests(unittest.TestCase):
                 self.release_workers()
                 manager_thread.join(timeout=2)
             self.assertFalse(manager_thread.is_alive())
-
 
     def test_manager_joins_worker_before_reading_delayed_failure_record(self):
         signaled, record_failure = threading.Event(), threading.Event()
@@ -197,20 +221,39 @@ class SchedulerContractTests(unittest.TestCase):
             finally:
                 finished.set()
 
-        with patch.object(Scheduler, "getNextPackageToBuild", side_effect=RuntimeError("schedule")), \
-                patch.object(Scheduler, "notifyPackageBuildFailed", side_effect=delay_failure_record), \
-                patch.object(ThreadPool, "join_all", side_effect=record_join):
+        with patch.object(
+            Scheduler,
+            "getNextPackageToBuild",
+            side_effect=RuntimeError("schedule"),
+        ), patch.object(
+            Scheduler,
+            "notifyPackageBuildFailed",
+            side_effect=delay_failure_record,
+        ), patch.object(
+            ThreadPool, "join_all", side_effect=record_join
+        ):
             manager_thread = threading.Thread(target=run_manager, daemon=True)
             manager_thread.start()
             try:
-                self.assertTrue(signaled.wait(timeout=2), "failure did not signal the event")
-                self.assertTrue(joining.wait(timeout=2), "manager did not begin joining workers")
+                self.assertTrue(
+                    signaled.wait(timeout=2),
+                    "failure did not signal the event",
+                )
+                self.assertTrue(
+                    joining.wait(timeout=2),
+                    "manager did not begin joining workers",
+                )
                 self.assertTrue(Scheduler.event.is_set())
                 self.assertEqual(Scheduler.listOfFailedPackages, [])
-                self.assertFalse(finished.is_set(), "manager returned before failure was recorded")
+                self.assertFalse(
+                    finished.is_set(),
+                    "manager returned before failure was recorded",
+                )
                 record_failure.set()
                 self.assertTrue(finished.wait(timeout=2))
-                self.assertEqual(Scheduler.listOfFailedPackages, ["Worker WorkerThread0"])
+                self.assertEqual(
+                    Scheduler.listOfFailedPackages, ["Worker WorkerThread0"]
+                )
                 self.assertEqual(len(errors), 1)
                 self.assertRegex(str(errors[0]), "Failed during building package")
             finally:
@@ -221,11 +264,21 @@ class SchedulerContractTests(unittest.TestCase):
             self.assertFalse(manager_thread.is_alive())
 
     def test_manager_failure_wakes_idle_worker_and_joins_running_build(self):
-        graph = {"dependent-1": ["failed-1", "running-1"], "failed-1": [], "running-1": []}
+        graph = {
+            "dependent-1": ["failed-1", "running-1"],
+            "failed-1": [],
+            "running-1": [],
+        }
         self.manager.sortedPackageList = list(graph)
         data = Mock()
-        data.getBuildRequiresTreeOfBasePkgsForPkg.side_effect = lambda package: graph[package]
-        running, fail_build, finish_build = threading.Event(), threading.Event(), threading.Event()
+        data.getBuildRequiresTreeOfBasePkgsForPkg.side_effect = lambda package: graph[
+            package
+        ]
+        running, fail_build, finish_build = (
+            threading.Event(),
+            threading.Event(),
+            threading.Event(),
+        )
         waiting, idle_exited = threading.Event(), threading.Event()
         joining, finished = threading.Event(), threading.Event()
         errors, built, idle_names = [], [], []
@@ -272,24 +325,45 @@ class SchedulerContractTests(unittest.TestCase):
             finally:
                 finished.set()
 
-        with patch.object(constants, "rpmCheck", False), \
-                patch.object(Scheduler, "buildStage", BuildStage.PACKAGES), \
-                patch.object(Scheduler, "pkgWeights", {}), patch.object(Scheduler, "_parseWeights"), \
-                patch.object(SPECS, "getData", return_value=data), \
-                patch("WorkerThread.PackageBuilder", Builder), \
-                patch.object(Scheduler.condition, "wait", side_effect=record_wait), \
-                patch.object(ThreadPool, "makeWorkerThreadInActive", side_effect=record_inactive), \
-                patch.object(ThreadPool, "join_all", side_effect=record_join):
+        with patch.object(constants, "rpmCheck", False), patch.object(
+            Scheduler, "buildStage", BuildStage.PACKAGES
+        ), patch.object(Scheduler, "pkgWeights", {}), patch.object(
+            Scheduler, "_parseWeights"
+        ), patch.object(
+            SPECS, "getData", return_value=data
+        ), patch(
+            "WorkerThread.PackageBuilder", Builder
+        ), patch.object(
+            Scheduler.condition, "wait", side_effect=record_wait
+        ), patch.object(
+            ThreadPool, "makeWorkerThreadInActive", side_effect=record_inactive
+        ), patch.object(
+            ThreadPool, "join_all", side_effect=record_join
+        ):
             manager_thread = threading.Thread(target=run_manager, daemon=True)
             manager_thread.start()
             try:
                 self.assertTrue(running.wait(timeout=2), "second leaf did not start")
-                self.assertTrue(waiting.wait(timeout=2), "third worker did not wait for dependencies")
+                self.assertTrue(
+                    waiting.wait(timeout=2),
+                    "third worker did not wait for dependencies",
+                )
                 fail_build.set()
-                self.assertTrue(joining.wait(timeout=2), "manager did not react to the failure")
-                self.assertTrue(idle_exited.wait(timeout=2), "failure did not wake the idle worker")
-                self.assertFalse(finished.is_set(), "manager returned while a build remained active")
-                self.assertEqual(Scheduler.listOfPackagesCurrentlyBuilding, {"running-1"})
+                self.assertTrue(
+                    joining.wait(timeout=2),
+                    "manager did not react to the failure",
+                )
+                self.assertTrue(
+                    idle_exited.wait(timeout=2),
+                    "failure did not wake the idle worker",
+                )
+                self.assertFalse(
+                    finished.is_set(),
+                    "manager returned while a build remained active",
+                )
+                self.assertEqual(
+                    Scheduler.listOfPackagesCurrentlyBuilding, {"running-1"}
+                )
                 self.assertEqual(Scheduler.listOfPackagesToBuild, {"dependent-1"})
                 self.assertNotIn("dependent-1", built)
                 finish_build.set()
@@ -309,7 +383,6 @@ class SchedulerContractTests(unittest.TestCase):
                     self.release_workers()
                 manager_thread.join(timeout=2)
             self.assertFalse(manager_thread.is_alive())
-
 
 
 if __name__ == "__main__":

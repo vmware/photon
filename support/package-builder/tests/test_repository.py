@@ -21,8 +21,11 @@ from constants import BuildMode, BuildStage, constants
 
 
 def files_under(root):
-    return {str(path.relative_to(root)): path.read_bytes()
-            for path in root.rglob("*") if path.is_file()}
+    return {
+        str(path.relative_to(root)): path.read_bytes()
+        for path in root.rglob("*")
+        if path.is_file()
+    }
 
 
 class PublicationTests(unittest.TestCase):
@@ -36,12 +39,18 @@ class PublicationTests(unittest.TestCase):
         self.stage = self.root / "stage"
         for path in (self.sandbox, self.repo, self.srpms, self.stage):
             path.mkdir()
-        for name, value in (("rpmPath", self.repo), ("sourceRpmPath", self.srpms), ("stagePath", self.stage)):
+        for name, value in (
+            ("rpmPath", self.repo),
+            ("sourceRpmPath", self.srpms),
+            ("stagePath", self.stage),
+        ):
             patcher = patch.object(constants, name, str(value))
             patcher.start()
             self.addCleanup(patcher.stop)
-        self.rpms = ["/build/RPMS/x86_64/demo-1-1.x86_64.rpm",
-                     "/build/RPMS/noarch/data-1-1.noarch.rpm"]
+        self.rpms = [
+            "/build/RPMS/x86_64/demo-1-1.x86_64.rpm",
+            "/build/RPMS/noarch/data-1-1.noarch.rpm",
+        ]
         self.sources = ["/build/SRPMS/demo-1-1.src.rpm"]
         for index, path in enumerate(self.rpms + self.sources):
             original = self.sandbox / path.lstrip("/")
@@ -51,7 +60,9 @@ class PublicationTests(unittest.TestCase):
         signer = patch.object(RepoUtil, "signFile", side_effect=self.sign)
         self.signer = signer.start()
         self.addCleanup(signer.stop)
-        updater = patch.object(RepoUtil, "updateRepoData", side_effect=self.update_metadata)
+        updater = patch.object(
+            RepoUtil, "updateRepoData", side_effect=self.update_metadata
+        )
         self.updater = updater.start()
         self.addCleanup(updater.stop)
 
@@ -68,11 +79,16 @@ class PublicationTests(unittest.TestCase):
 
     def destination(self, path, source=False):
         filename = Path(path).name
-        return (self.srpms if source else self.repo / filename.rsplit(".", 2)[-2]) / filename
+        return (
+            self.srpms if source else self.repo / filename.rsplit(".", 2)[-2]
+        ) / filename
 
     def publish(self, rpms=None, sources=None):
-        RepoUtil.signAndMoveRPMsToRepo(str(self.sandbox), self.rpms if rpms is None else rpms,
-                                      self.sources if sources is None else sources)
+        RepoUtil.signAndMoveRPMsToRepo(
+            str(self.sandbox),
+            self.rpms if rpms is None else rpms,
+            self.sources if sources is None else sources,
+        )
 
     def seed_existing_repository(self):
         for path in self.rpms:
@@ -94,15 +110,21 @@ class PublicationTests(unittest.TestCase):
         for prefix in (".publish-*", ".metadata-*"):
             self.assertEqual(list(self.root.rglob(prefix)), [])
 
-    def test_binary_architecture_and_source_destinations_preserve_originals(self):
+    def test_binary_architecture_and_source_destinations_preserve_originals(
+        self,
+    ):
         self.publish()
         for index, path in enumerate(self.rpms + self.sources):
             destination = self.destination(path, source=path in self.sources)
-            self.assertEqual(destination.read_bytes(), f"original-{index}|signed".encode())
+            self.assertEqual(
+                destination.read_bytes(), f"original-{index}|signed".encode()
+            )
         self.updater.assert_called_once_with(rebuild=False)
         self.assert_clean_staging_and_preserved_originals()
 
-    def test_all_artifacts_are_staged_and_signed_before_any_become_visible(self):
+    def test_all_artifacts_are_staged_and_signed_before_any_become_visible(
+        self,
+    ):
         signed = []
 
         def signer(path):
@@ -117,24 +139,36 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(len(signed), len(self.rpms + self.sources))
         self.assert_clean_staging_and_preserved_originals()
 
-    def test_existing_destinations_are_replaced_and_force_metadata_rebuild(self):
+    def test_existing_destinations_are_replaced_and_force_metadata_rebuild(
+        self,
+    ):
         self.seed_existing_repository()
         self.publish()
-        self.assertEqual(self.destination(self.rpms[0]).read_bytes(), b"original-0|signed")
-        self.assertEqual(self.destination(self.sources[0], source=True).read_bytes(), b"original-2|signed")
+        self.assertEqual(
+            self.destination(self.rpms[0]).read_bytes(), b"original-0|signed"
+        )
+        self.assertEqual(
+            self.destination(self.sources[0], source=True).read_bytes(),
+            b"original-2|signed",
+        )
         self.updater.assert_called_once_with(rebuild=True)
         self.assert_clean_staging_and_preserved_originals()
 
     def test_duplicate_input_destination_is_safe(self):
         self.publish(rpms=[self.rpms[0], self.rpms[0]], sources=[])
-        self.assertEqual(self.destination(self.rpms[0]).read_bytes(), b"original-0|signed")
+        self.assertEqual(
+            self.destination(self.rpms[0]).read_bytes(), b"original-0|signed"
+        )
         self.assert_clean_staging_and_preserved_originals()
 
     def test_source_only_publication_does_not_regenerate_binary_metadata(self):
         self.publish(rpms=[])
         self.updater.assert_not_called()
         self.assertFalse((self.repo / "repodata").exists())
-        self.assertEqual(self.destination(self.sources[0], source=True).read_bytes(), b"original-2|signed")
+        self.assertEqual(
+            self.destination(self.sources[0], source=True).read_bytes(),
+            b"original-2|signed",
+        )
         self.assert_clean_staging_and_preserved_originals()
 
     def test_signing_failure_leaves_repository_and_originals_unchanged(self):
@@ -160,10 +194,16 @@ class PublicationTests(unittest.TestCase):
         self.seed_existing_repository()
         before = self.snapshot()
         replace = os.replace
-        for failed_target in [self.destination(path) for path in self.rpms] + [self.destination(self.sources[0], True)]:
+        for failed_target in [self.destination(path) for path in self.rpms] + [
+            self.destination(self.sources[0], True)
+        ]:
             with self.subTest(destination=failed_target.name):
+
                 def fail_one_rename(source, destination):
-                    if Path(source).name == "artifact" and Path(destination) == failed_target:
+                    if (
+                        Path(source).name == "artifact"
+                        and Path(destination) == failed_target
+                    ):
                         raise OSError("commit rename failed")
                     return replace(source, destination)
 
@@ -213,9 +253,11 @@ class PublicationTests(unittest.TestCase):
     def test_failed_metadata_final_rename_restores_missing_generation(self):
         self.seed_existing_repository()
         before = self.snapshot()
+
         def fail(**_):
             (self.repo / "repodata").rename(self.repo / "repodata.old")
             raise OSError("final metadata rename failed")
+
         self.updater.side_effect = fail
         with self.assertRaisesRegex(OSError, "final metadata rename failed"):
             self.publish()
@@ -233,7 +275,9 @@ class PublicationTests(unittest.TestCase):
         self.updater.assert_not_called()
         self.assert_clean_staging_and_preserved_originals()
 
-    def test_failed_first_generation_removes_new_rpms_srpms_and_partial_metadata(self):
+    def test_failed_first_generation_removes_new_rpms_srpms_and_partial_metadata(
+        self,
+    ):
         before = self.snapshot()
 
         def fail(**_):
@@ -250,7 +294,10 @@ class PublicationTests(unittest.TestCase):
     def test_timeout_and_interrupt_restore_existing_publication(self):
         self.seed_existing_repository()
         before = self.snapshot()
-        for error in (subprocess.TimeoutExpired("createrepo_c", 600), KeyboardInterrupt("interrupted")):
+        for error in (
+            subprocess.TimeoutExpired("createrepo_c", 600),
+            KeyboardInterrupt("interrupted"),
+        ):
             with self.subTest(error=type(error).__name__):
                 self.updater.side_effect = error
                 with self.assertRaises(type(error)):
@@ -258,7 +305,9 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(self.snapshot(), before)
                 self.assert_clean_staging_and_preserved_originals()
 
-    def test_duplicate_destination_rolls_back_to_original_on_metadata_failure(self):
+    def test_duplicate_destination_rolls_back_to_original_on_metadata_failure(
+        self,
+    ):
         self.seed_existing_repository()
         before = self.snapshot()
         self.updater.side_effect = RuntimeError("metadata failed")
@@ -274,10 +323,15 @@ class RepositoryLockTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.directory = temp.name
 
-    def test_shared_readers_overlap_and_exclude_writer_until_both_release(self):
+    def test_shared_readers_overlap_and_exclude_writer_until_both_release(
+        self,
+    ):
         reader1_ready, reader2_ready = threading.Event(), threading.Event()
         release1, release2 = threading.Event(), threading.Event()
-        writer_attempted, writer_acquired = threading.Event(), threading.Event()
+        writer_attempted, writer_acquired = (
+            threading.Event(),
+            threading.Event(),
+        )
 
         def reader(ready, release):
             with RepoUtil.RepoLock(self.directory, shared=True):
@@ -341,7 +395,9 @@ class RepositoryLockTests(unittest.TestCase):
 
 class RepositoryCommandTests(unittest.TestCase):
     def test_metadata_command_flags_rebuild_and_timeout(self):
-        with patch.object(constants, "rpmPath", "/test/repository"), patch.object(RepoUtil.cmdUtils, "runCmd", return_value=("", "", 0)) as run:
+        with patch.object(constants, "rpmPath", "/test/repository"), patch.object(
+            RepoUtil.cmdUtils, "runCmd", return_value=("", "", 0)
+        ) as run:
             for rebuild in (False, True):
                 with self.subTest(rebuild=rebuild):
                     RepoUtil.updateRepoData(rebuild=rebuild)
@@ -349,11 +405,18 @@ class RepositoryCommandTests(unittest.TestCase):
                     self.assertEqual(command[0], "createrepo_c")
                     self.assertEqual(command[-1], "/test/repository")
                     self.assertEqual("--skip-stat" in command, not rebuild)
-                    self.assertEqual(run.call_args.kwargs, {"capture": True, "timeout": 600, "ignore_rc": True})
+                    self.assertEqual(
+                        run.call_args.kwargs,
+                        {"capture": True, "timeout": 600, "ignore_rc": True},
+                    )
 
     def test_metadata_command_nonzero_exit_is_an_explicit_error(self):
-        with patch.object(RepoUtil.cmdUtils, "runCmd", return_value=("stdout", "stderr", 7)), patch("sys.stderr", new_callable=io.StringIO) as output:
-            with self.assertRaisesRegex(RuntimeError, "createrepo_c failed with exit status 7"):
+        with patch.object(
+            RepoUtil.cmdUtils, "runCmd", return_value=("stdout", "stderr", 7)
+        ), patch("sys.stderr", new_callable=io.StringIO) as output:
+            with self.assertRaisesRegex(
+                RuntimeError, "createrepo_c failed with exit status 7"
+            ):
                 RepoUtil.updateRepoData()
             self.assertIn("stdout", output.getvalue())
             self.assertIn("stderr", output.getvalue())
@@ -367,24 +430,44 @@ class RepositoryCommandTests(unittest.TestCase):
     def test_repository_selection_for_stages_modes_and_check_builds(self):
         with patch.object(constants, "rpmCheck", False):
             for stage, enabled in RepoUtil.STAGE_REPOS.items():
-                self.assertEqual(RepoUtil.getRepoArgs(stage, BuildMode.STANDARD), ["--disablerepo=*", *enabled])
-                self.assertEqual(RepoUtil.getRepoArgs(stage, BuildMode.BOOTSTRAP), ["--disablerepo=*", *enabled, RepoUtil.REPO_BOOTSTRAP])
+                self.assertEqual(
+                    RepoUtil.getRepoArgs(stage, BuildMode.STANDARD),
+                    ["--disablerepo=*", *enabled],
+                )
+                self.assertEqual(
+                    RepoUtil.getRepoArgs(stage, BuildMode.BOOTSTRAP),
+                    ["--disablerepo=*", *enabled, RepoUtil.REPO_BOOTSTRAP],
+                )
             with self.assertRaisesRegex(Exception, "invalid build stage"):
                 RepoUtil.getRepoArgs(BuildStage.NONE, BuildMode.STANDARD)
         with patch.object(constants, "rpmCheck", True):
-            self.assertEqual(RepoUtil.getRepoArgs(BuildStage.NONE, BuildMode.STANDARD),
-                             ["--disablerepo=*", RepoUtil.REPO_LOCAL, RepoUtil.REPO_PACKAGES])
+            self.assertEqual(
+                RepoUtil.getRepoArgs(BuildStage.NONE, BuildMode.STANDARD),
+                [
+                    "--disablerepo=*",
+                    RepoUtil.REPO_LOCAL,
+                    RepoUtil.REPO_PACKAGES,
+                ],
+            )
 
     def test_repository_baseurl_uses_mount_when_local_path_exists(self):
         with patch.object(constants, "packageRepoPath", "/host/packages"):
             self.assertEqual(RepoUtil.getPackageRepoBaseurl(), "file:///packages")
-        with patch.object(constants, "packageRepoPath", None), patch.object(constants, "packageRepoURL", "https://packages.example"):
-            self.assertEqual(RepoUtil.getPackageRepoBaseurl(), "https://packages.example")
+        with patch.object(constants, "packageRepoPath", None), patch.object(
+            constants, "packageRepoURL", "https://packages.example"
+        ):
+            self.assertEqual(
+                RepoUtil.getPackageRepoBaseurl(), "https://packages.example"
+            )
 
 
 class SigningTests(unittest.TestCase):
     def setUp(self):
-        for name, value in (("signingOptsHost", {}), ("signingOptsSandbox", {}), ("rpmSigningCmd", [])):
+        for name, value in (
+            ("signingOptsHost", {}),
+            ("signingOptsSandbox", {}),
+            ("rpmSigningCmd", []),
+        ):
             patcher = patch.object(signing, name, value)
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -395,11 +478,18 @@ class SigningTests(unittest.TestCase):
             signing.signFile("another.rpm")
         run.assert_not_called()
 
-    def test_configured_signing_preserves_paths_as_arguments_and_cached_command(self):
-        for key, path in (("srp-signing-script", "/scripts/sign rpm"),
-                          ("srp-signing-params", "/config/parameters"),
-                          ("srp-signing-auth", "/config/auth")):
-            signing.setScriptToCopy(key, {"src": path, "dest": "/sandbox/" + path.rsplit("/", 1)[-1]})
+    def test_configured_signing_preserves_paths_as_arguments_and_cached_command(
+        self,
+    ):
+        for key, path in (
+            ("srp-signing-script", "/scripts/sign rpm"),
+            ("srp-signing-params", "/config/parameters"),
+            ("srp-signing-auth", "/config/auth"),
+        ):
+            signing.setScriptToCopy(
+                key,
+                {"src": path, "dest": "/sandbox/" + path.rsplit("/", 1)[-1]},
+            )
         command = list(signing.getSigningCmd())
         with patch.object(signing.CommandUtils, "runCmd") as run:
             signing.signFile("artifact one.rpm")
@@ -409,7 +499,13 @@ class SigningTests(unittest.TestCase):
         self.assertEqual(signing.getSigningCmd(), command)
 
     def test_signing_command_failure_propagates(self):
-        with patch.object(signing, "getSigningCmd", return_value=["sign", "--artifact"]), patch.object(signing.CommandUtils, "runCmd", side_effect=RuntimeError("signing failed")):
+        with patch.object(
+            signing, "getSigningCmd", return_value=["sign", "--artifact"]
+        ), patch.object(
+            signing.CommandUtils,
+            "runCmd",
+            side_effect=RuntimeError("signing failed"),
+        ):
             with self.assertRaisesRegex(RuntimeError, "signing failed"):
                 signing.signFile("artifact.rpm")
 

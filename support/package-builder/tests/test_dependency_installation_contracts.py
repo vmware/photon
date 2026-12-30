@@ -25,32 +25,43 @@ def dependency(name, operator, version):
 class DependencyInstallationContracts(unittest.TestCase):
     def setUp(self):
         self.tdnf = MagicMock()
-        self.tdnf.run.side_effect = (
-            lambda args, **kwargs: args[1] if args[0] == "repoquery" else ""
+        self.tdnf.run.side_effect = lambda args, **kwargs: (
+            args[1] if args[0] == "repoquery" else ""
         )
         self.tdnf.processInstalled.return_value = []
         self.sandbox = MagicMock()
         self.sandbox.getRootPath.return_value = "/mock/installroot"
         self.data = SpecData.__new__(SpecData)
         dependencies = SimpleNamespace(
-            buildRequires=[dependency("gcc", "=", "12"), dependency("make", ">=", "4")],
+            buildRequires=[
+                dependency("gcc", "=", "12"),
+                dependency("make", ">=", "4"),
+            ],
             extraBuildRequires=[
-                dependency("binutils", "=", "2.4"), dependency("cmake", ">=", "3"),
+                dependency("binutils", "=", "2.4"),
+                dependency("cmake", ">=", "3"),
             ],
             extraBuildRequiresSansSnapshot=[
-                dependency("rust", "=", "1.8"), dependency("cargo", ">=", "1.8"),
+                dependency("rust", "=", "1.8"),
+                dependency("cargo", ">=", "1.8"),
             ],
         )
         self.data._getSpecObjField = lambda package, version, field: field(dependencies)
-        self.data.getBuildRequiresForPackage = MagicMock(return_value=["gcc-12", "make-4"])
+        self.data.getBuildRequiresForPackage = MagicMock(
+            return_value=["gcc-12", "make-4"]
+        )
         self.data.isNetworkRequired = MagicMock(return_value=False)
         for context in (
             patch("Logger.Logger.getLogger", return_value=MagicMock()),
             patch.object(SPECS, "getData", return_value=self.data),
             patch.multiple(
-                constants, create=True, rpmCheck=False, listCoreToolChainPackages=[],
+                constants,
+                create=True,
+                rpmCheck=False,
+                listCoreToolChainPackages=[],
                 listToolChainRPMsToInstall=["gcc", "make"],
-                listOptionalToolChainRPMsToInstall=[], CopyToSandboxDict={},
+                listOptionalToolChainRPMsToInstall=[],
+                CopyToSandboxDict={},
                 releaseVersionToConsume="5.0",
             ),
         ):
@@ -63,7 +74,10 @@ class DependencyInstallationContracts(unittest.TestCase):
     def builder(self):
         builder = PackageBuilder.__new__(PackageBuilder)
         builder.package, builder.version = "example", "1"
-        builder.buildStage, builder.buildMode = BuildStage.PACKAGES, BuildMode.STANDARD
+        builder.buildStage, builder.buildMode = (
+            BuildStage.PACKAGES,
+            BuildMode.STANDARD,
+        )
         builder.logName, builder.logPath = "mock-build", "/mock/logs"
         builder.logger, builder.sandbox = MagicMock(), self.sandbox
         builder.srp = MagicMock()
@@ -71,9 +85,17 @@ class DependencyInstallationContracts(unittest.TestCase):
         return builder
 
     def test_shared_build_upgrades_once_and_enforces_final_constraints(self):
-        stages = (BuildStage.CORE_TOOLCHAIN, BuildStage.TOOLCHAIN, BuildStage.PACKAGES)
-        for stage, mode, core, resolved in product(stages, BuildMode, (False, True), (False, True)):
-            with self.subTest(stage=stage, mode=mode, core_toolchain=core, resolved=resolved):
+        stages = (
+            BuildStage.CORE_TOOLCHAIN,
+            BuildStage.TOOLCHAIN,
+            BuildStage.PACKAGES,
+        )
+        for stage, mode, core, resolved in product(
+            stages, BuildMode, (False, True), (False, True)
+        ):
+            with self.subTest(
+                stage=stage, mode=mode, core_toolchain=core, resolved=resolved
+            ):
                 self.tdnf.reset_mock()
                 self.data.getBuildRequiresForPackage.reset_mock()
                 # Strict dependencies can exist even without a matching local spec.
@@ -86,26 +108,45 @@ class DependencyInstallationContracts(unittest.TestCase):
                 def build_after_constraints(*args, **kwargs):
                     # Check at the build boundary: later installs must not undo pins.
                     commands = self.commands()
-                    self.assertEqual(commands[-1],
-                                     ["list", "--installed", "--disablerepo=*", "-j"])
-                    installs = [command for command in commands if command[0] == "install"]
-                    for requirement in ("gcc-12", "make >= 4", "binutils-2.4", "cmake >= 3"):
+                    self.assertEqual(
+                        commands[-1],
+                        ["list", "--installed", "--disablerepo=*", "-j"],
+                    )
+                    installs = [
+                        command for command in commands if command[0] == "install"
+                    ]
+                    for requirement in (
+                        "gcc-12",
+                        "make >= 4",
+                        "binutils-2.4",
+                        "cmake >= 3",
+                    ):
                         self.assertIn(requirement, installs[-2])
-                    for requirement in ("rust-1.8", "cargo >= 1.8", "--enablerepo=packages"):
+                    for requirement in (
+                        "rust-1.8",
+                        "cargo >= 1.8",
+                        "--enablerepo=packages",
+                    ):
                         self.assertIn(requirement, installs[-1])
                     self.assertNotIn("--enablerepo=packages-snapshot", installs[-1])
                     self.tdnf.clean.assert_called_once_with()
                     return [], []
 
                 with (
-                    patch.object(constants, "listCoreToolChainPackages",
-                                 ["example"] if core else []),
+                    patch.object(
+                        constants,
+                        "listCoreToolChainPackages",
+                        ["example"] if core else [],
+                    ),
                     patch("PackageBuilder.TDNF", return_value=self.tdnf),
                     patch("ToolChainUtils.TDNF") as toolchain_factory,
                     patch("PackageUtils.TDNF") as dependencies_factory,
                     patch.object(PackageUtils, "adjustGCCSpecs"),
-                    patch.object(PackageUtils, "buildRPMSForGivenPackage",
-                                 side_effect=build_after_constraints) as build,
+                    patch.object(
+                        PackageUtils,
+                        "buildRPMSForGivenPackage",
+                        side_effect=build_after_constraints,
+                    ) as build,
                     patch("RepoUtil.signAndMoveRPMsToRepo"),
                 ):
                     builder._buildPackage([])
@@ -117,30 +158,47 @@ class DependencyInstallationContracts(unittest.TestCase):
                 self.assertIn("--exclude=photon-release", upgrades[0])
                 installs = [command for command in commands if command[0] == "install"]
                 self.assertEqual(installs[0][3:6], ["gcc", "make", "build-essential"])
-                # Only the default toolchain and ordinary BR transactions lack nogpgcheck.
-                ordinary = [command for command in installs[1:] if "--nogpgcheck" not in command]
+                # Only the default toolchain and ordinary BR transactions lack nogpgcheck.  # noqa: E501
+                ordinary = [
+                    command for command in installs[1:] if "--nogpgcheck" not in command
+                ]
                 self.assertEqual(len(ordinary), int(resolved and not core))
                 if ordinary:
-                    suffixes = ("", "") if stage is BuildStage.CORE_TOOLCHAIN else ("-12", "-4")
+                    suffixes = (
+                        ("", "")
+                        if stage is BuildStage.CORE_TOOLCHAIN
+                        else ("-12", "-4")
+                    )
                     self.assertIn("gcc" + suffixes[0], ordinary[0])
                     self.assertIn("make" + suffixes[1], ordinary[0])
-                    self.assertLess(commands.index(ordinary[0]), commands.index(installs[-2]))
+                    self.assertLess(
+                        commands.index(ordinary[0]),
+                        commands.index(installs[-2]),
+                    )
                 toolchain_factory.assert_not_called()
                 dependencies_factory.assert_not_called()
                 self.tdnf.clean.assert_called_once_with()
 
     def test_regular_buildrequires_pins_reach_normal_and_core_builds(self):
-        with tempfile.TemporaryDirectory(prefix="builder-regular-br-") as temporary, patch.multiple(
-            constants, userDefinedMacros={}, buildOptions={}, stagePath="",
-            providedBy=defaultdict(list), providedByUserOverride={},
-            listToolChainRPMsToInstall=["gcc", "binutils", "make", "sed"],
+        with (
+            tempfile.TemporaryDirectory(prefix="builder-regular-br-") as temporary,
+            patch.multiple(
+                constants,
+                userDefinedMacros={},
+                buildOptions={},
+                stagePath="",
+                providedBy=defaultdict(list),
+                providedByUserOverride={},
+                listToolChainRPMsToInstall=["gcc", "binutils", "make", "sed"],
+            ),
         ):
             directory = Path(temporary)
 
             def write_spec(name, version, release="1.ph5", requirements=""):
                 (directory / f"{name}-{version}-{release}.spec").write_text(
                     f"Name: {name}\nVersion: {version}\nRelease: {release}\n"
-                    "Summary: Regression fixture\nLicense: MIT\n" + requirements
+                    "Summary: Regression fixture\nLicense: MIT\n"
+                    + requirements
                     + "\n%description\nFixture package.\n%files\n/usr/share/fixture\n"
                 )
 
@@ -151,33 +209,53 @@ class DependencyInstallationContracts(unittest.TestCase):
             for version in ("4.3", "4.4"):
                 write_spec("make", version)
             write_spec("sed", "4.9")
-            write_spec("example", "1", requirements=(
-                "BuildRequires: gcc = 12.2.0-6.ph5\n"
-                "BuildRequires: binutils < 2.42\n"
-                "BuildRequires: make >= 4.3\n"
-                "BuildRequires: sed\n"
-            ))
+            write_spec(
+                "example",
+                "1",
+                requirements=(
+                    "BuildRequires: gcc = 12.2.0-6.ph5\n"
+                    "BuildRequires: binutils < 2.42\n"
+                    "BuildRequires: make >= 4.3\n"
+                    "BuildRequires: sed\n"
+                ),
+            )
             data = SpecData(constants.buildArch, temporary, [temporary])
             expected = ["gcc-12.2.0-6.ph5", "binutils < 2.42", "make >= 4.3"]
-            self.assertCountEqual(data.getStrictBRsForPkg("example", "1-1.ph5"), expected)
-            self.assertCountEqual(data.getBuildRequiresForPackage("example", "1-1.ph5"),
-                                  ["gcc-12.2.0-6.ph5", "binutils-2.40-1.ph5",
-                                   "make-4.4-1.ph5", "sed-4.9-1.ph5"])
+            self.assertCountEqual(
+                data.getStrictBRsForPkg("example", "1-1.ph5"), expected
+            )
+            self.assertCountEqual(
+                data.getBuildRequiresForPackage("example", "1-1.ph5"),
+                [
+                    "gcc-12.2.0-6.ph5",
+                    "binutils-2.40-1.ph5",
+                    "make-4.4-1.ph5",
+                    "sed-4.9-1.ph5",
+                ],
+            )
 
             for core, unavailable in product((False, True), repeat=2):
                 with self.subTest(core=core, constraint_unavailable=unavailable):
                     self.tdnf.reset_mock()
                     builder = self.builder()
                     builder.version = "1-1.ph5"
-                    builder.buildStage = BuildStage.CORE_TOOLCHAIN if core else BuildStage.PACKAGES
+                    builder.buildStage = (
+                        BuildStage.CORE_TOOLCHAIN if core else BuildStage.PACKAGES
+                    )
 
                     def run(args, **kwargs):
                         if unavailable and "--setopt=reposdir=/etc/yum.repos.d" in args:
-                            raise RuntimeError("regular BuildRequires constraint unavailable")
+                            raise RuntimeError(
+                                "regular BuildRequires constraint unavailable"
+                            )
                         return args[1] if args[0] == "repoquery" else ""
 
                     def build_after_pins(*args, **kwargs):
-                        installs = [command for command in self.commands() if command[0] == "install"]
+                        installs = [
+                            command
+                            for command in self.commands()
+                            if command[0] == "install"
+                        ]
                         for requirement in expected:
                             self.assertIn(requirement, installs[-1])
                         self.assertNotIn("sed", installs[-1])
@@ -186,16 +264,28 @@ class DependencyInstallationContracts(unittest.TestCase):
                     self.tdnf.run.side_effect = run
                     with (
                         patch.object(SPECS, "getData", return_value=data),
-                        patch.object(constants, "listCoreToolChainPackages", ["example"] if core else []),
+                        patch.object(
+                            constants,
+                            "listCoreToolChainPackages",
+                            ["example"] if core else [],
+                        ),
                         patch("PackageBuilder.TDNF", return_value=self.tdnf),
                         patch.object(PackageUtils, "adjustGCCSpecs"),
-                        patch.object(PackageUtils, "buildRPMSForGivenPackage",
-                                     side_effect=build_after_pins) as build,
-                        patch("PackageBuilder.CommandUtils.runCmd", return_value=("", "", 0)),
+                        patch.object(
+                            PackageUtils,
+                            "buildRPMSForGivenPackage",
+                            side_effect=build_after_pins,
+                        ) as build,
+                        patch(
+                            "PackageBuilder.CommandUtils.runCmd",
+                            return_value=("", "", 0),
+                        ),
                         patch("RepoUtil.signAndMoveRPMsToRepo") as publish,
                     ):
                         if unavailable:
-                            with self.assertRaisesRegex(RuntimeError, "constraint unavailable"):
+                            with self.assertRaisesRegex(
+                                RuntimeError, "constraint unavailable"
+                            ):
                                 builder._buildPackage([])
                             build.assert_not_called()
                             publish.assert_not_called()
@@ -220,14 +310,18 @@ class DependencyInstallationContracts(unittest.TestCase):
                     utility.prepRPMforInstall("gcc-12")
                     with patch("PackageUtils.TDNF", return_value=self.tdnf) as factory:
                         if fails:
-                            with self.assertRaisesRegex(RuntimeError, "installation failed"):
+                            with self.assertRaisesRegex(
+                                RuntimeError, "installation failed"
+                            ):
                                 utility.installRPMSInOneShot(
-                                    self.sandbox, constants.buildArch,
+                                    self.sandbox,
+                                    constants.buildArch,
                                     tdnf=None if owned else self.tdnf,
                                 )
                         else:
                             utility.installRPMSInOneShot(
-                                self.sandbox, constants.buildArch,
+                                self.sandbox,
+                                constants.buildArch,
                                 tdnf=None if owned else self.tdnf,
                             )
                     actions = [command[0] for command in self.commands()]
@@ -245,12 +339,15 @@ class DependencyInstallationContracts(unittest.TestCase):
                 with patch("ToolChainUtils.TDNF", return_value=self.tdnf) as factory:
                     with self.assertRaisesRegex(Exception, "install failed"):
                         utility.installToolchainRPMS(
-                            self.sandbox, tdnf=None if owned else self.tdnf,
+                            self.sandbox,
+                            tdnf=None if owned else self.tdnf,
                         )
                 self.assertEqual(factory.call_count, int(owned))
                 self.assertEqual(self.tdnf.clean.call_count, int(owned))
 
-    def test_repository_probe_preserves_ranges_and_treats_query_errors_as_missing(self):
+    def test_repository_probe_preserves_ranges_and_treats_query_errors_as_missing(
+        self,
+    ):
         utility = ToolChainUtils(BuildStage.PACKAGES, BuildMode.STANDARD)
 
         def query(args, **kwargs):
@@ -259,12 +356,22 @@ class DependencyInstallationContracts(unittest.TestCase):
             return "make-4.4-1.ph5.x86_64"
 
         self.tdnf.run.side_effect = query
-        self.assertEqual(utility._findMissingFromRepo(
-            self.tdnf, ["make >= 4", "missing >= 2"], ["--enablerepo=local"],
-        ), ["missing >= 2"])
-        self.assertEqual(self.commands()[0], ["repoquery", "make >= 4", "--enablerepo=local"])
+        self.assertEqual(
+            utility._findMissingFromRepo(
+                self.tdnf,
+                ["make >= 4", "missing >= 2"],
+                ["--enablerepo=local"],
+            ),
+            ["missing >= 2"],
+        )
+        self.assertEqual(
+            self.commands()[0],
+            ["repoquery", "make >= 4", "--enablerepo=local"],
+        )
 
-    def test_missing_extra_dependency_falls_back_with_original_constraints(self):
+    def test_missing_extra_dependency_falls_back_with_original_constraints(
+        self,
+    ):
         utility = ToolChainUtils(BuildStage.PACKAGES, BuildMode.STANDARD)
 
         def run(args, **kwargs):
@@ -285,10 +392,20 @@ class DependencyInstallationContracts(unittest.TestCase):
 
     def test_empty_sans_snapshot_dependencies_do_not_create_repository(self):
         utility = ToolChainUtils(BuildStage.PACKAGES, BuildMode.STANDARD)
-        with patch.object(self.data, "getExtraBuildRequiresSansSnapshotForPackage", return_value=[]):
-            self.assertEqual(utility._installExtraToolchainRPMS(
-                self.tdnf, "example", "1", sansSnapshot=True,
-            ), [])
+        with patch.object(
+            self.data,
+            "getExtraBuildRequiresSansSnapshotForPackage",
+            return_value=[],
+        ):
+            self.assertEqual(
+                utility._installExtraToolchainRPMS(
+                    self.tdnf,
+                    "example",
+                    "1",
+                    sansSnapshot=True,
+                ),
+                [],
+            )
         self.tdnf.run.assert_not_called()
         self.tdnf.createPackagesRepoFile.assert_not_called()
 
@@ -314,8 +431,9 @@ class DependencyInstallationContracts(unittest.TestCase):
                 self.assertIs(raised.exception, original)
                 self.tdnf.clean.assert_called_once_with()
                 utility.logger.exception.assert_called()
-                self.assertEqual([command[0] for command in self.commands()],
-                                 ["install"])
+                self.assertEqual(
+                    [command[0] for command in self.commands()], ["install"]
+                )
 
     def test_cleanup_failure_after_successful_installation_is_reported(self):
         utility = PackageUtils(BuildStage.PACKAGES, BuildMode.STANDARD)
@@ -329,16 +447,22 @@ class DependencyInstallationContracts(unittest.TestCase):
         self.assertEqual([command[0] for command in self.commands()], ["install"])
         self.tdnf.clean.assert_called_once_with()
 
-    def test_borrowed_helper_is_never_cleaned_even_when_cleanup_would_fail(self):
+    def test_borrowed_helper_is_never_cleaned_even_when_cleanup_would_fail(
+        self,
+    ):
         self.tdnf.clean.side_effect = RuntimeError("cleanup must belong to caller")
         utility = PackageUtils(BuildStage.PACKAGES, BuildMode.STANDARD)
         utility.prepRPMforInstall("gcc-12")
         with patch("PackageUtils.TDNF") as factory:
-            utility.installRPMSInOneShot(self.sandbox, constants.buildArch, tdnf=self.tdnf)
+            utility.installRPMSInOneShot(
+                self.sandbox, constants.buildArch, tdnf=self.tdnf
+            )
             original = RuntimeError("install failed")
             self.tdnf.run.side_effect = original
             with self.assertRaises(RuntimeError) as raised:
-                utility.installRPMSInOneShot(self.sandbox, constants.buildArch, tdnf=self.tdnf)
+                utility.installRPMSInOneShot(
+                    self.sandbox, constants.buildArch, tdnf=self.tdnf
+                )
         self.assertIs(raised.exception, original)
         self.tdnf.clean.assert_not_called()
         factory.assert_not_called()
@@ -350,7 +474,8 @@ class DependencyInstallationContracts(unittest.TestCase):
                 builder = self.builder()
                 with patch("PackageBuilder.TDNF", return_value=self.tdnf) as factory:
                     builder._enforceStrictDependencies(
-                        constants.buildArch, tdnf=None if owned else self.tdnf,
+                        constants.buildArch,
+                        tdnf=None if owned else self.tdnf,
                     )
                 # Owned strict and sans-snapshot paths each acquire their own helper.
                 self.assertEqual(factory.call_count, 2 if owned else 0)
