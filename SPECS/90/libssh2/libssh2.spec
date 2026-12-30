@@ -3,7 +3,7 @@
 Summary:        libssh2 is a library implementing the SSH2 protocol.
 Name:           libssh2
 Version:        1.11.0
-Release:        4.2%{?dist}
+Release:        4.3%{?dist}
 URL:            https://www.libssh2.org
 Group:          System Environment/NetworkingLibraries
 Vendor:         VMware, Inc.
@@ -29,6 +29,8 @@ Patch5: CVE-2026-66034.patch
 Patch6: CVE-2026-66035.patch
 # Fix CVE-2026-58051
 Patch7: CVE-2026-58051.patch
+# Fix CVE-2026-55199
+Patch8: CVE-2026-55199.patch
 
 BuildRequires:  openssl-devel
 BuildRequires:  zlib-devel
@@ -79,6 +81,10 @@ fi
 %{_mandir}/man3/*
 
 %changelog
+* Wed Dec 30 2026 Harinadh Dommaraju <harinadh.dommaraju@broadcom.com> 1.11.0-4.3
+- Fix CVE-2026-55199
+- CVE-2026-55200 is not applicable to 1.11.0: the packet_length upper bound
+  check is already present in upstream 1.11.0 transport.c
 * Mon Aug 31 2026 Harinadh Dommaraju <harinadh.dommaraju@broadcom.com> 1.11.0-4.2
 - Fix CVE-2026-58051,Fix CVE-2026-7598, CVE-2026-58050, CVE-2026-66032,
   CVE-2026-66033, CVE-2026-66034,CVE-2026-66035
