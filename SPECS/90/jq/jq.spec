@@ -3,7 +3,7 @@
 Summary:       jq is a lightweight and flexible command-line JSON processor.
 Name:          jq
 Version:       1.8.1
-Release:       2.1%{?dist}
+Release:       2.2%{?dist}
 Group:         Applications/System
 Vendor:        VMware, Inc.
 URL:           https://github.com/stedolan/jq
@@ -18,6 +18,13 @@ Patch3: CVE-2026-33948.patch
 Patch4: CVE-2026-39956.patch
 Patch5: CVE-2026-39979.patch
 Patch6: CVE-2026-40164.patch
+Patch7: CVE-2026-43894.patch
+Patch8: CVE-2026-43895.patch
+Patch9: CVE-2026-43896.patch
+Patch10: CVE-2026-44777.patch
+Patch11: CVE-2026-40612.patch
+Patch12: CVE-2026-41256.patch
+Patch13: CVE-2026-41257.patch
 
 Source1: license.txt
 %include %{SOURCE1}
@@ -76,6 +83,8 @@ rm -rf %{buildroot}/*
 %{_includedir}/*
 
 %changelog
+* Wed Dec 30 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.8.1-2.2
+- Fix multiple CVE's
 * Mon Jun 01 2026 Bo Gan <bo.gan@broadcom.com> 1.8.1-2.1
 - Bump after moving to SPECS/90
 * Fri Apr 17 2026 Mukul Sikka <mukul.sikka@broadcom.com> 1.8.1-2
