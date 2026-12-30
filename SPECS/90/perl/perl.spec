@@ -14,7 +14,7 @@
 Summary:        Practical Extraction and Report Language
 Name:           perl
 Version:        5.40.2
-Release:        3.1.2%{?dist}
+Release:        3.1.3%{?dist}
 URL:            http://www.perl.org/
 Group:          Development/Languages
 Vendor:         VMware, Inc.
@@ -35,6 +35,8 @@ Patch1:         make-check-failure2.patch
 Patch2:         0001-Remove-libdb-support.patch
 Patch3:         perl-CVE-2026-4176.patch
 Patch4:         perl-CVE-2026-8376.patch
+Patch5:         perl-01-CVE-2026-57432.patch
+Patch6:         perl-02-CVE-2026-57432.patch
 
 Provides:       perl >= 0:5.003000
 Provides:       perl(getopts.pl)
@@ -61,7 +63,7 @@ sed -i 's/-fstack-protector/&-all/' Configure
 %if 0%{?with_check}
 %autopatch -p1 -m0 -M1
 %endif
-%autopatch -p1 -m2 -M4
+%autopatch -p1 -m2 -M6
 
 %build
 export BUILD_ZLIB=False
@@ -113,6 +115,8 @@ make test TEST_SKIP_VERSION_CHECK=1 %{?_smp_mflags}
 %{_mandir}/*/*
 
 %changelog
+* Wed Dec 30 2026 Guruswamy Basavaiah <guruswamy.basavaiah@broadcom.com> 5.40.2-3.1.3
+- Fix CVE-2026-57432
 * Mon Aug 03 2026 Dweep Advani <dweep.advani@broadcom.com> 5.40.2-3.1.2
 - Fix CVE-2026-8376
 * Thu Apr 09 2026 Dweep Advani <dweep.advani@broadcom.com> 5.40.2-3.1.1
