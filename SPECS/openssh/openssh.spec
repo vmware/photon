@@ -1,5 +1,8 @@
 %global build_if %{photon_subrelease} >= 92
-%define STIG_HARDEN 0
+# Default off, but overridable from pkg_build_options.json / rpmbuild -D.
+# A plain define of STIG_HARDEN here would win over -D and make every
+# STIG conditional in this spec permanently unreachable, and untested.
+%{!?STIG_HARDEN: %global STIG_HARDEN 0}
 
 %define privsep_path %{_datadir}/empty.sshd
 %global sshd_services sshd.service sshd-keygen.service
@@ -7,7 +10,7 @@
 Summary:        Free version of the SSH connectivity tools
 Name:           openssh
 Version:        10.6p2
-Release:        2%{?dist}
+Release:        3%{?dist}
 URL:            https://www.openssh.com
 Group:          System Environment/Security
 Vendor:         VMware, Inc.
@@ -251,6 +254,8 @@ rm -rf %{buildroot}/*
 %{_unitdir}/sshd@.service
 
 %changelog
+* Thu Dec 24 2026 Daniel Casota <dcasota@gmail.com> 10.6p2-3
+- Define STIG_HARDEN only if unset; default build unchanged
 * Wed Dec 16 2026 Shreenidhi Shedi <shreenidhi.shedi@broadcom.com> 10.6p2-2
 - Remove ecdh-sha2-nistp256 from KEX algorithms
 - Set HostKeyAlgorithms to prefer RSA over ECDSA over Ed25519
