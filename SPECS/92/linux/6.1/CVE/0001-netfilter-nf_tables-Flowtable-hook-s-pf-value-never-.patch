@@ -1,0 +1,51 @@
+From 2a67414a143e120527e17f8372f13d3b31eeb5a3 Mon Sep 17 00:00:00 2001
+From: Phil Sutter <phil@nwl.cc>
+Date: Thu, 9 Jan 2025 18:31:32 +0100
+Subject: [PATCH] netfilter: nf_tables: Flowtable hook's pf value never varies
+
+commit 2a67414a143e120527e17f8372f13d3b31eeb5a3 upstream.
+
+When checking for duplicate hooks in nft_register_flowtable_net_hooks(),
+comparing ops.pf value is pointless as it is always NFPROTO_NETDEV with
+flowtable hooks.
+
+Dropping the check leaves the search identical to the one in
+nft_hook_list_find() so call that function instead of open coding.
+
+Signed-off-by: Phil Sutter <phil@nwl.cc>
+Signed-off-by: Pablo Neira Ayuso <pablo@netfilter.org>
+[ Ajay Kaher: Modified to apply on v6.1 ]
+Signed-off-by: Ajay Kaher <ajay.kaher@broadcom.com>
+---
+ net/netfilter/nf_tables_api.c | 11 ++++-------
+ 1 file changed, 4 insertions(+), 7 deletions(-)
+
+diff --git a/net/netfilter/nf_tables_api.c b/net/netfilter/nf_tables_api.c
+index 1bf44559e00fd..844f197cfbe81 100644
+--- a/net/netfilter/nf_tables_api.c
++++ b/net/netfilter/nf_tables_api.c
+@@ -8114,7 +8114,7 @@ static int nft_register_flowtable_net_hooks(struct net *net,
+ 					    struct list_head *hook_list,
+ 					    struct nft_flowtable *flowtable)
+ {
+-	struct nft_hook *hook, *hook2, *next;
++	struct nft_hook *hook, *next;
+ 	struct nft_flowtable *ft;
+ 	int err, i = 0;
+ 
+@@ -8123,12 +8123,9 @@ static int nft_register_flowtable_net_hooks(struct net *net,
+ 			if (!nft_is_active_next(net, ft))
+ 				continue;
+ 
+-			list_for_each_entry(hook2, &ft->hook_list, list) {
+-				if (hook->ops.dev == hook2->ops.dev &&
+-				    hook->ops.pf == hook2->ops.pf) {
+-					err = -EEXIST;
+-					goto err_unregister_net_hooks;
+-				}
++			if (nft_hook_list_find(&ft->hook_list, hook)) {
++				err = -EEXIST;
++				goto err_unregister_net_hooks;
+ 			}
+ 		}
+ 
